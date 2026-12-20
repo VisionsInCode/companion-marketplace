@@ -1,4 +1,4 @@
-export const COMPANION_VERSION = '0.2.89';
+export const COMPANION_VERSION = '0.2.90';
 
 const timeout = 8000, maxBuffer = 256 * 1024;
 const versionPattern = /^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/;

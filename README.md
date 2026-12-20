@@ -20,13 +20,13 @@ If Companion is already installed through a setup program or local marketplace f
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source**. Leave **Git ref** and **Sparse paths** empty, then select **Add marketplace**.
 3. In **Plugins → Browse directory**, search for **Companion League** and select **+** to install it.
 4. Open a new local chat and choose **Companion** from the chat's panel menu.
-5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.89**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
+5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.90**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
 
 ### Upgrade an existing Git installation
 
 For installations under `companion-codex-marketplace` (0.2.88 or later), pause voice and close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion** on 0.2.88 or **Companion League** on later versions. If the plugin is missing from **Plugins** after the upgrade, find **Companion League** in **Browse directory** and select **+**.
 
-Open **Companion** from the panel menu in a new chat. Use **About Companion → Check versions** to confirm **0.2.89**. Restart Codex if About still shows the old version.
+Open **Companion** from the panel menu in a new chat. Use **About Companion → Check versions** to confirm **0.2.90**. Restart Codex if About still shows the old version.
 
 #### Migrate the older marketplace
 

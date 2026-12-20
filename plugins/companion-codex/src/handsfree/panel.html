@@ -64,6 +64,37 @@
     .avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
     .workspace:has(#view-body[aria-pressed="true"]) .avatar { height: clamp(275px, 82vw, 410px); }
     .cartoon-svg { display: block; width: 100%; height: 100%; }
+    /* The header carries the accessible label. Keep the shelf and the animal's hit areas clear. */
+    .work-reaction { position: absolute; z-index: 1; pointer-events: none; right: 4%; bottom: clamp(125px, 39vw, 175px); width: clamp(46px, 15vw, 74px); }
+    .work-reaction svg { display: block; width: 100%; overflow: visible; }
+    .work-reaction .thought { fill: var(--field); stroke: var(--line); stroke-width: 1.8; }
+    .work-reaction .mark { stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+    .work-reaction .mark > g { display: none; }
+    .work-reaction[data-kind="read"] .book, .work-reaction[data-kind="search"] .lens, .work-reaction[data-kind="command"] .terminal,
+    .work-reaction[data-kind="edit"] .code, .work-reaction[data-kind="test"] .flask, .work-reaction[data-kind="test-ok"] .success,
+    .work-reaction[data-kind="test-failed"] .concern, .work-reaction[data-kind="team"] .relay { display: inline; }
+    @media (prefers-reduced-motion: no-preference) {
+      .work-reaction .mark > g { transform-box: fill-box; transform-origin: center; animation: thought-pop .38s ease-out both; }
+      .work-reaction .page { transform-box: fill-box; transform-origin: left; animation: turn-page 1.6s ease-in-out 2; }
+      .work-reaction .glass { animation: look-around 1.45s ease-in-out 2; }
+      .work-reaction .cursor { animation: cursor-blink .95s steps(2) 3; }
+      .work-reaction .spark { transform-box: fill-box; transform-origin: center; animation: star-flash 1.1s ease-in-out 2; }
+      .work-reaction .drop { animation: puzzled .9s ease-out 2; }
+      .work-reaction .bubble { animation: rise .95s ease-out 3; }
+      .work-reaction .baton { animation: pass-baton 1.75s ease-in-out 3; }
+      .helper[data-status="working"] .helper-status::before { animation: activity-pulse 1.8s ease-in-out infinite; }
+      .helper[data-status="done"] .helper-badge { animation: thought-pop .45s ease-out both; }
+      .helper[data-status="done"] .helper-pet { animation: helper-hop .5s ease-out; }
+    }
+    @keyframes thought-pop { 0% { opacity: 0; transform: scale(.6); } 68% { transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes turn-page { 25%, 75% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+    @keyframes look-around { 25% { transform: translate(-4px, -2px); } 70% { transform: translate(3px, 1px); } }
+    @keyframes cursor-blink { 50% { opacity: 0; } }
+    @keyframes star-flash { 50% { transform: scale(.68) rotate(12deg); opacity: .6; } }
+    @keyframes puzzled { 45% { transform: translateY(3px); } }
+    @keyframes rise { to { transform: translateY(-10px); opacity: 0; } }
+    @keyframes pass-baton { 50% { transform: translateX(24px); } }
+    @keyframes helper-hop { 40% { transform: translateY(-5px); } 74% { transform: translateY(0); } 86% { transform: translateY(-1px); } }
     .avatar-scene { position: relative; isolation: isolate; border-radius: 18px; background: radial-gradient(ellipse at 50% 72%, var(--surface) 0%, transparent 72%); }
     .avatar-scene:has(.diary-notebook:not([hidden]), .battle-trophy:not([hidden]), .league-royale:not([hidden]), .challenge-envelope-btn:not([hidden])) { padding-top: 52px; }
     .battle-shelf { display: none; position: absolute; left: 8px; top: 51px; width: 50px; height: 6px; border-radius: 2px; background: #956744; box-shadow: 0 2px 3px #0003; pointer-events: none; }
@@ -351,6 +382,9 @@
     .helper:has(.helper-details-button[aria-expanded="true"]) .helper-pet { box-shadow: inset 0 0 0 1px var(--accent); }
     .helper-name { margin-top: 3px; overflow-wrap: anywhere; font-size: 12px; font-weight: 600; line-height: 16px; }
     .helper-status { display: block; color: var(--muted); font-size: 11px; line-height: 15px; }
+    .helper-role { display: block; font-size: 11px; font-weight: 600; line-height: 15px; color: var(--accent); overflow-wrap: anywhere; }
+    .helper-role:empty { display: none; }
+    .helper[data-status="working"] .helper-status::before { content: ""; display: inline-block; vertical-align: 1px; margin-right: 4px; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
     .helper-orphan-note { margin: 2px 0; color: var(--muted); font-size: 10px; text-align: center; }
     .helper-badge { position: absolute; top: 2px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #58705c; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; }
     .helper-badge:empty { display: none; }
@@ -537,6 +571,49 @@
             <button id="battle-trophy" class="battle-trophy" type="button" aria-controls="battle-mark-details" aria-expanded="false" hidden><span id="battle-trophy-icon" aria-hidden="true"></span><span id="battle-trophy-count" class="battle-trophy-count" aria-hidden="true"></span></button>
             <button id="league-royale" class="league-royale" type="button" aria-controls="league-details" aria-expanded="false" hidden><span class="league-royale-icon" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 12.2 7 7.6 10 9.6 13 7.6 14.5 12.2z" fill="currentColor"/></svg></span><span>League</span></button>
             <div id="avatar" class="avatar" aria-label="Cartoon cat"></div>
+            <div id="work-reaction" class="work-reaction" aria-hidden="true" hidden>
+              <svg viewBox="0 0 72 72" aria-hidden="true">
+                <g class="thought">
+                  <path d="M37 5C56 4 68 13 68 30S58 55 38 55 7 47 7 30 18 5 37 5Z"/>
+                  <ellipse cx="17" cy="57" rx="5.5" ry="4.5"/><circle cx="7" cy="65" r="2.8"/>
+                </g>
+                <g class="mark">
+                  <g class="book">
+                    <path fill="#8fc39d" d="M18 20q10-2 19 3 9-5 19-3v22q-9-2-19 2-10-4-19-2Z"/>
+                    <path fill="#fff2cc" d="M21 16q9-1 16 4 7-5 16-4v22q-9-1-16 3-7-4-16-3Z"/>
+                    <path class="page" fill="#ffdda0" d="M37 20q5-6 13-6v21q-7 0-13 6Z"/>
+                  </g>
+                  <g class="lens"><g class="glass">
+                    <path stroke-width="7" d="m41 35 10 10"/><path stroke="#ecad58" stroke-width="3" d="m41 35 10 10"/>
+                    <circle cx="33" cy="26" r="12" fill="#93d4df"/><path d="M26 26q0-5 5-6" stroke="white"/>
+                  </g></g>
+                  <g class="terminal">
+                    <rect x="18" y="16" width="38" height="28" rx="6" fill="#344939"/>
+                    <path d="m25 24 6 6-6 6" stroke="#fff4d8"/><path class="cursor" d="M37 36h10" stroke="#bce9a0"/>
+                  </g>
+                  <g class="code" stroke-width="3.6"><path d="m27 22-9 8 9 8m20-16 9 8-9 8"/><path class="cursor" stroke="#de8749" d="m40 18-6 24"/></g>
+                  <g class="flask">
+                    <path d="M31 15h12m-10 0v11L23 40q-2 5 4 5h20q6 0 4-5L41 26V15"/>
+                    <path d="M28 40l5-8q3 2 8 0l5 8Z" fill="#69bc89" stroke="#69bc89"/>
+                    <circle class="bubble" cx="37" cy="26" r="2.4" fill="#69bc89" stroke="none"/>
+                  </g>
+                  <g class="success">
+                    <circle cx="36" cy="30" r="14" fill="#84c998" stroke="#326147"/>
+                    <path d="m28 30 6 6 10-12" stroke="#244832" stroke-width="3.6"/>
+                    <path class="spark" fill="#ffca64" stroke="#ae7626" stroke-width="1.4" d="m52 9 2 6 5 2-5 2-2 6-2-6-5-2 5-2ZM20 33l1 4 4 1-4 2-1 4-2-4-4-2 4-1Z"/>
+                  </g>
+                  <g class="concern">
+                    <path d="M25 29v4m17-4v4M23 25l5-3m11 0 5 3M28 41q5-6 11 0" stroke-width="3.3"/>
+                    <path class="drop" d="M52 16q-10 12 0 13 10-1 0-13Z" stroke="#548ba5" fill="#9adbea" stroke-width="1.6"/>
+                  </g>
+                  <g class="relay">
+                    <path d="M25 26h24" stroke-dasharray="2 5"/><circle class="baton" cx="25" cy="21" r="3" fill="#eaba61" stroke="none"/>
+                    <path d="M16 42q0-9 9-9t9 9Z" fill="#e6aa61"/><circle cx="25" cy="29" r="6" fill="#ffdc99"/>
+                    <path d="M40 42q0-9 9-9t9 9Z" fill="#75b991"/><circle cx="49" cy="29" r="6" fill="#b3d89f"/>
+                  </g>
+                </g>
+              </svg>
+            </div>
             <div class="play-keepsake-props" aria-hidden="true">
               <span id="keepsake-cone-course" class="keepsake-cone-course"></span>
               <span id="keepsake-classic-mug" class="keepsake-classic-mug"></span>
@@ -965,7 +1042,7 @@
       for (const id of ['avatar-look-field', 'avatar-look', 'avatar-animation-field', 'avatar-animation', 'avatar-preview', 'avatar-preview-status', 'season-select', 'season-snow', 'marketplace-setup', 'marketplace-setup-start', 'speech-language-help', 'speech-language-auto']) elements[id] = document.getElementById(id);
       for (const id of ['stage', 'profile-setup', 'profile-form', 'animal-picker', 'profile-name', 'profile-look', 'profile-art', 'profile-greeting', 'profile-traits', 'profile-intro', 'save-profile', 'profile-status', 'avatar-visibility', 'show-avatar', 'show-avatar-label',
         'voice-entry', 'voice-entry-title', 'voice-entry-help', 'talk-summary', 'talk-state', 'read-replies', 'read-replies-status', 'read-replies-voice-help', 'enable-voice', 'meeting-status', 'meeting-download', 'meeting-start', 'meeting-download-files', 'meeting-continue', 'meeting-stop', 'meeting-file', 'capture-cancel', 'play-summary']) elements[id] = document.getElementById(id);
-      for (const id of ['avatar-scene', 'personalization-summary', 'avatar-summary-title', 'avatar-summary-state', 'your-name-state', 'meeting-summary-state',
+      for (const id of ['avatar-scene', 'work-reaction', 'personalization-summary', 'avatar-summary-title', 'avatar-summary-state', 'your-name-state', 'meeting-summary-state',
         'companion-name-label', 'save-companion-name', 'companion-name-status', 'companion-name-instruction', 'companion-instruction', 'battle-shelf', 'battle-trophy', 'battle-trophy-icon', 'battle-trophy-count',
         'battle-mark-details', 'battle-mark-title', 'battle-mark-close', 'battle-mark-list', 'battle-marks-setting', 'show-battle-marks',
         'battle-marks-info', 'battle-marks-diagnostics', 'battle-marks-id', 'battle-marks-counts', 'battle-marks-opens',
@@ -1081,6 +1158,19 @@
       // Older connected services did not return a preference and always spoke.
       const speakReplies = (value = current) => value?.readRepliesAloud !== false && replyOutputAttempt?.enabled !== false;
       const helperPets = new Map(), helperStatuses = new Set(['working', 'done', 'failed', 'cancelled', 'unknown']);
+      // Only display roles explicitly supplied by Codex. The role says
+      // what a helper was assigned, never which tool it is currently using.
+      const helperRoles = new Map([
+        ['sol_explorer', 'Explorer'], ['explorer', 'Explorer'], ['kimi_explorer', 'Explorer'],
+        ['sol_builder', 'Builder'], ['worker', 'Worker'], ['kimi_builder', 'Builder'],
+        ['sol_reviewer', 'Reviewer'], ['kimi_reviewer', 'Reviewer'], ['sol_verifier', 'Verifier'],
+        ['sol_dogfood', 'UX tester'], ['sol_oracle', 'Advisor'], ['luna_release', 'Release'],
+        ['terra_browser', 'Browser tester'], ['terra_copy', 'Copy editor'], ['terra_visual', 'Visual review'],
+      ]);
+      const workLabels = new Map([['search', 'Looking things up'], ['edit', 'Editing files'], ['test', 'Running tests']]);
+      const recentLabels = new Map([['read', 'Just read a file'], ['search', 'Just checked the workspace'],
+        ['command', 'Ran a command'], ['test-ok', 'Test command succeeded'], ['test-failed', 'Test command failed']]);
+      const reactionMs = 3500;
       const helperGreetings = new Map();
       const helperBadges = { done: '✓', failed: '✕', cancelled: '–' }, helperGestures = { done: 'thumbup', failed: 'thumbdown', cancelled: 'shrug' };
       let helpers = [], helperTimer = null, selectedHelper = null, helperInfoView = null, subagentNavigation = null, helperForest = null, helperOrphans = null;
@@ -2040,12 +2130,15 @@
           }
           return;
         }
+        const cue = next?.recentWork;
+        const recentWork = available && active && recentLabels.has(cue?.kind) && stamp(cue.at) &&
+          cue.at >= next.startedAt && cue.at <= at && at - cue.at < reactionMs ? { kind: cue.kind, at: cue.at } : null;
         const pendingQuestion = available && active && hasQuestion && hasOrder && !hasVerificationMarker &&
           typeof next.pendingQuestion === 'string' && /^[a-f0-9]{64}$/.test(next.pendingQuestion) &&
           Number.isSafeInteger(questionOrder) && questionOrder > 0 ? next.pendingQuestion : undefined;
         const hasNonQuestionWork = pendingQuestion && toolMetadata && typeof next.hasNonQuestionWork === 'boolean' ?
           next.hasNonQuestionWork : undefined;
-        conversation = valid ? { state: next.state, startedAt: next.startedAt, updatedAt: next.updatedAt, endedAt: next.endedAt, pendingQuestion, hasNonQuestionWork,
+        conversation = valid ? { state: next.state, startedAt: next.startedAt, updatedAt: next.updatedAt, endedAt: next.endedAt, pendingQuestion, hasNonQuestionWork, recentWork,
           ...(toolMetadata ? { prop: next.prop, tools: next.tools } : {}) } :
           Object.hasOwn(value, 'conversationAvailable') || Object.hasOwn(value, 'conversation') ? { state: 'unknown' } : null;
         if (!valid || value.bindingRefresh?.required || !['idle', 'done', 'interrupted'].includes(next.state)) observedIdle = null;
@@ -3777,19 +3870,23 @@
               if (!event.repeat) toggleHelperDetails(h.id, details);
             });
             el.appendChild(petBox); el.appendChild(badge); el.appendChild(label); el.appendChild(details);
-            el.appendChild(status);
+            const role = document.createElement('span'); role.className = 'helper-role';
+            el.appendChild(role); el.appendChild(status);
             const animal = helperAnimal(h.name);
             const branch = document.createElement('div'), children = document.createElement('div'), note = document.createElement('p');
             branch.className = 'helper-branch'; branch.setAttribute('role', 'listitem'); children.className = 'helper-children'; children.setAttribute('role', 'list'); note.className = 'helper-orphan-note'; note.textContent = 'Parent unavailable';
-            slot = { el, branch, children, note, badge, label, details, statusLabel: status, animal, status: null, season: null, seasonalHead: null, pet: new CartoonAvatars[animal](petBox, { cameraView: 'upper', quiet: true }) };
+            slot = { el, branch, children, note, badge, label, details, role, statusLabel: status, animal, status: null, season: null, seasonalHead: null, pet: new CartoonAvatars[animal](petBox, { cameraView: 'upper', quiet: true }) };
             slot.pet.opt.afterDraw = pet => frameSeason(pet, !!slot.seasonalHead);
             el.dataset.animal = animal; el.dataset.helperId = h.id; helperPets.set(h.id, slot);
           }
           slot.label.textContent = h.name;
           slot.startedAt = h.startedAt;
-          slot.el.title = `${h.name}: ${h.status} · Select the avatar for details`;
+          const role = helperRoles.get(h.type) || '';
+          slot.role.textContent = role;
+          const identity = role ? `${h.name}, ${role}` : h.name;
+          slot.el.title = `${identity}: ${h.status} · Select the avatar for details`;
           slot.statusLabel.textContent = h.status === 'done' ? 'Done' : h.status === 'unknown' ? 'Status unknown' : `${h.status[0].toUpperCase()}${h.status.slice(1)}`;
-          slot.details.setAttribute('aria-label', `Show details for ${h.name}: ${h.status}`);
+          slot.details.setAttribute('aria-label', `Show details for ${identity}: ${h.status}`);
           slot.details.title = `Show details for ${h.name}`;
           slot.details.setAttribute('aria-expanded', String(selectedHelper?.id === h.id && selectedHelper.startedAt === h.startedAt));
           slot.el.dataset.status = h.status;
@@ -3858,11 +3955,14 @@
         const writingDeadline = chatState === 'responding' && conversation.pendingQuestion ?
           (conversation.ancillaryWorkAt ?? conversation.updatedAt) + questionWritingMs : 0;
         const writingRecently = writingDeadline > now;
+        const recent = chatBusy && conversation.recentWork;
+        const reactionDeadline = recent ? recent.at + reactionMs : 0;
         const deadline = terminal ? conversation.endedAt + conversationDoneMs : chatBusy ? conversation.updatedAt + conversationStaleMs : null;
         if (deadline !== null) {
           if (deadline <= now) chatState = terminal ? 'idle' : 'unknown';
           else {
-            const refreshAt = writingRecently ? Math.min(writingDeadline, deadline) : deadline;
+            const refreshAt = Math.min(deadline, writingRecently ? writingDeadline : Infinity,
+              reactionDeadline > now ? reactionDeadline : Infinity);
             conversationTimer = setTimeout(() => { conversationTimer = null; renderActivity(); }, refreshAt - now);
           }
         }
@@ -3948,11 +4048,22 @@
         const knownActivity = headingState !== 'idle' || (!liveStatus && ['idle', 'done', 'interrupted'].includes(chatState));
         const name = names.companionName || 'Companion';
         const onboarding = profile?.onboarded === false;
-        const title = onboarding ? 'Pick your companion' : knownActivity ? `${name} ${stateWords[headingState]}` : name;
+        const teamOnly = headingState === 'idle' && chatState === 'idle' && helpersWorking > 0 && !liveStatus;
+        const title = onboarding ? 'Pick your companion' : teamOnly ? `${name}’s team is working` :
+          knownActivity ? `${name} ${stateWords[headingState]}` : name;
+        const team = helpersWorking ? `${helpersWorking} helper${helpersWorking === 1 ? '' : 's'} working` : '';
+        const tool = chatState === 'working' ? conversation.prop : '';
+        const lastWork = reactionDeadline > now && ['thinking', 'working'].includes(chatState) ? recent.kind : '';
+        const workDetail = workLabels.get(tool) || recentLabels.get(lastWork);
+        const reaction = elements['work-reaction'];
+        const showWork = (mainBusy || teamOnly) && !speaking && !onboarding && !connectionNotice && !current?.bindingRefresh?.required;
+        const kind = showWork && (tool || lastWork || (team && 'team'));
+        reaction.hidden = !kind || !avatarEnabled();
+        reaction.dataset.kind = kind || '';
         let detail = '';
         if (speaking) detail = 'Reading the reply aloud';
         else if (waitingForUser) detail = 'Answer in Codex';
-        else if (chatState === 'working') detail = conversation.prop || 'task';
+        else if (mainBusy) detail = [workDetail, team].filter(Boolean).join(' · ') || (chatState === 'working' ? 'Using a tool' : '');
         else if (headingState === 'listening' && recordingMeeting) detail = 'Writing down the meeting';
         else if (headingState === 'idle') {
           // Live snapshots can include queued audio or predate a newer microphone action.
@@ -3966,7 +4077,7 @@
           else if (visible && activityHealth === 'unavailable') detail = 'Chat activity unavailable';
           else if (chatState === 'done') detail = 'Reply completed';
           else if (chatState === 'interrupted') detail = 'Chat interrupted';
-          else if (helpersWorking) detail = `${helpersWorking} helper${helpersWorking === 1 ? '' : 's'} working`;
+          else if (helpersWorking) detail = team;
           else if (!knownActivity) detail = refreshing && !document.hidden ? 'Checking activity' : 'Chat activity unavailable';
         }
         elements['brand-mark'].dataset.activity = headingState;

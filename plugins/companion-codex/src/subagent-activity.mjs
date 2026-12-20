@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { isRawResponseUsage, threadId, UUID } from './contract.mjs';
-import { toolProp } from './tool-props.mjs';
+import { completedCommandKind, toolProp } from './tool-props.mjs';
 
 export const MAX_HELPERS = 12;
 export const HELPER_REFRESH_MS = 500;
@@ -12,6 +12,7 @@ export const CONVERSATION_DONE_MS = 6000;
 export const CONVERSATION_STALE_MS = 5 * 60 * 1000;
 const MAX_TRACKED = 64, MAX_REFRESH_BYTES = 32 * 1024 * 1024, CHUNK_BYTES = 64 * 1024;
 const MAX_LINE_BYTES = 16 * 1024 * 1024, MAX_COMPACTED_LINE_BYTES = 64 * 1024 * 1024, ANCHOR_BYTES = 256;
+const terminalEvents = new Set(['task_complete', 'turn_aborted', 'task_aborted', 'task_failed', 'turn_failed']);
 const SYNC_QUESTION_TOOL = 'request_user_input', ASYNC_QUESTION_TOOL = 'request_user_input_async';
 const QUESTION_REPLY_START = '<send_user_message_question_reply>';
 const QUESTION_REPLY_END = '</send_user_message_question_reply>';
@@ -86,8 +87,8 @@ function createConversationActivityParser(expectedThread) {
   let turn = null, uncertain = false;
   let activity = { state: 'idle', startedAt: null, updatedAt: null, endedAt: null };
   const calls = new Map(), questions = new Map(), openQuestions = new Map();
-  let tools = 0, questionOrder = 0;
-  const clearTurnData = () => { calls.clear(); questions.clear(); openQuestions.clear(); questionOrder = 0; };
+  let tools = 0, questionOrder = 0, recentWork = null;
+  const clearTurnData = () => { calls.clear(); questions.clear(); openQuestions.clear(); questionOrder = 0; recentWork = null; };
   const markUnknown = time => {
     uncertain = true; clearTurnData();
     activity = { ...activity, state: 'unknown', updatedAt: time, endedAt: null };
@@ -110,11 +111,13 @@ function createConversationActivityParser(expectedThread) {
         if (overlap) markUnknown(time);
         return;
       }
-      if (row.type === 'event_msg' && ['task_complete', 'turn_aborted', 'task_aborted', 'task_failed', 'turn_failed'].includes(p.type)) {
-        if (!turn || p.turn_id !== turn || (p.root_turn_id !== undefined && p.root_turn_id !== turn)) { markUnknown(time); return; }
+      if (row.type === 'event_msg' && terminalEvents.has(p.type)) {
+        if (!turn || p.turn_id !== turn || (p.root_turn_id !== undefined && p.root_turn_id !== turn) ||
+            (p.thread_id !== undefined && p.thread_id !== expectedThread)) { markUnknown(time); return; }
         const failed = p.type !== 'task_complete' || (p.error !== undefined && p.error !== null);
         activity = { ...activity, state: failed ? 'interrupted' : 'done', updatedAt: Math.max(time, activity.startedAt), endedAt: Math.max(time, activity.startedAt) };
-        turn = null; uncertain = false; clearTurnData(); return;
+        turn = null; uncertain = false; clearTurnData();
+        return true;
       }
       if (['token_usage_record', 'inter_agent_communication_metadata', 'world_state', 'compacted'].includes(row.type)) return;
       if (row.type === 'turn_context') {
@@ -137,8 +140,20 @@ function createConversationActivityParser(expectedThread) {
         }
         if (!['item_completed', 'item_started', 'agent_message', 'agent_reasoning', 'user_message'].includes(p.type)) { markUnknown(time); return; }
         if (!turn || !sameTurn(p)) { if (p.type !== 'user_message') markUnknown(time); return; }
-        // The desktop emits the rendered async card before returning its receipt.
         const item = p.item;
+        // Keep the brief reaction separate from call tracking. A completed
+        // command neither advances the turn clock nor resolves its wrapper.
+        if (p.type === 'item_completed' && item?.type === 'CommandExecution' && !uncertain &&
+            p.thread_id === expectedThread && p.turn_id === turn && Number.isSafeInteger(p.started_at_ms) &&
+            Number.isSafeInteger(p.completed_at_ms) && p.started_at_ms >= activity.startedAt &&
+            p.completed_at_ms >= p.started_at_ms && Math.abs(p.completed_at_ms - time) <= 1000 &&
+            (!recentWork || p.completed_at_ms >= recentWork.at)) {
+          const kind = completedCommandKind(item);
+          // Log delivery can lag or arrive out of order. Always age the
+          // reaction from the actual completion, never from delivery.
+          if (kind) recentWork = { kind, at: p.completed_at_ms };
+        }
+        // The desktop emits the rendered async card before returning its receipt.
         if (p.type === 'item_completed' && p.thread_id === expectedThread && p.turn_id === turn &&
             item?.type === 'AgentMessage' && item.delivery === 'async' && item.phase === 'final_answer') {
           const question = questions.get(item.id);
@@ -206,6 +221,7 @@ function createConversationActivityParser(expectedThread) {
         return { ...activity, state: 'unknown' };
       const [question, order] = [...openQuestions].at(-1) ?? [];
       return { ...activity, ...(tools && activity.state !== 'unknown' ? { prop: activity.state === 'working' ? [...calls.values()].reverse().find(Boolean) || '' : '', tools } : {}),
+        ...(recentWork && time >= recentWork.at && time - recentWork.at < 3500 ? { recentWork: { ...recentWork } } : {}),
         ...(question ? { pendingQuestion: question.key, pendingQuestionOrder: order,
           hasNonQuestionWork: [...calls.keys()].some(call => !questions.has(call)) } : {}) };
     },
@@ -250,8 +266,8 @@ export function createSubagentActivityParser(expectedThread) {
         return;
       }
       if (invalid) return;
-      if (sessions === 1) conversation.append(row, time);
-      if (row?.type === 'event_msg' && ['task_complete', 'turn_aborted', 'task_aborted'].includes(row.payload?.type)) {
+      const parentTurnEnded = sessions === 1 && conversation.append(row, time);
+      if (parentTurnEnded) {
         // A parent ending does not prove that a child completed or was cancelled.
         for (const id of helpers.keys()) end(id, 'unknown', time);
         pending.clear(); return;
