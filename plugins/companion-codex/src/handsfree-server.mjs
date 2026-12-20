@@ -113,7 +113,12 @@ export const handsfreeTools = [
       playbackId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' }, candidateId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },
       frontendId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' }, rendererGeneration: { type: 'integer', minimum: 0 },
       delegationId: { type: 'string', pattern: '^[a-zA-Z0-9_-]{1,200}$' }, draftSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
-      reconnect: { type: 'boolean', const: true }, liveSessionId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },
+      reconnect: { type: 'boolean', const: true },
+      recoverRenderer: { type: 'object', properties: { expectedThreadId: uuidProperty, previousFrontendId: uuidProperty },
+        required: ['expectedThreadId', 'previousFrontendId'], additionalProperties: false },
+      pinnedStatus: { type: 'object', properties: { threadId: uuidProperty, model: { type: 'string', minLength: 1, maxLength: 128 } },
+        required: ['threadId', 'model'], additionalProperties: false },
+      liveSessionId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },
       token: { type: 'string', pattern: '^[a-f0-9]{64}$' },
       voiceId: { type: 'string', minLength: 1, maxLength: 128 },
       engine: { type: 'string', enum: ['kokoro', 'kitten'] }, explicitUser: { type: 'boolean', const: true },
@@ -266,6 +271,33 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
         if (!helperControl && !['handsfree_open', 'handsfree_control', 'handsfree_subagent_target', 'handsfree_subagent_info', 'companion_activity'].includes(params.name)) return failure(id, -32602, 'Unknown tool.');
         if (params.name === 'handsfree_control' && object(args) && Object.hasOwn(args, 'reconnect') &&
             (args.reconnect !== true || args.action !== 'status')) return failure(id, -32602, 'Reconnect requires an explicit status request.');
+        if (params.name === 'handsfree_control' && object(args) && Object.hasOwn(args, 'recoverRenderer')) {
+          const proof = args.recoverRenderer;
+          if (args.action !== 'status' || Object.keys(args).length !== 4 || !uuid(args.frontendId) ||
+              !Number.isSafeInteger(args.rendererGeneration) || args.rendererGeneration < 1 ||
+              !object(proof) || Object.keys(proof).length !== 2 || !uuid(proof.expectedThreadId) || !uuid(proof.previousFrontendId) ||
+              args.frontendId.toLowerCase() === proof.previousFrontendId.toLowerCase())
+            return failure(id, -32602, 'Renderer recovery requires a pinned status request.');
+          try {
+            const threadId = hostThreadId(request);
+            if (threadId !== proof.expectedThreadId.toLowerCase() || typeof controllerOrSelector?.recoverRenderer !== 'function')
+              throw new ChatBindingError('Could not confirm this Companion tab. Close it and reopen Companion from the intended chat.');
+            return success(id, result(await controllerOrSelector.recoverRenderer(threadId, args)));
+          } catch (error) { return bindingFailure(id, error); }
+        }
+        if (params.name === 'handsfree_control' && object(args) && Object.hasOwn(args, 'pinnedStatus')) {
+          const pin = args.pinnedStatus;
+          if (args.action !== 'status' || Object.keys(args).length !== 4 || !uuid(args.frontendId) ||
+              !Number.isSafeInteger(args.rendererGeneration) || args.rendererGeneration < 0 || !object(pin) ||
+              Object.keys(pin).length !== 2 || !uuid(pin.threadId) || typeof pin.model !== 'string' || !/\S/.test(pin.model) || pin.model.length > 128)
+            return failure(id, -32602, 'Pinned status requires a verified renderer.');
+          try {
+            const threadId = hostThreadId(request);
+            if (threadId !== pin.threadId.toLowerCase() || typeof controllerOrSelector?.readPinnedStatus !== 'function')
+              throw new ChatBindingError('Could not confirm this Companion tab. Close it and reopen Companion from the intended chat.');
+            return success(id, result(await controllerOrSelector.readPinnedStatus(threadId, args)));
+          } catch (error) { return bindingFailure(id, error); }
+        }
         const helperInfo = params.name === 'handsfree_subagent_info';
         if (helperControl) {
           if (!validHelperToolArguments(params.name, args)) return failure(id, -32602, 'Invalid helper arguments.');

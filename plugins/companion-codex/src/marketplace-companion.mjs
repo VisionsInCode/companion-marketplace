@@ -28,8 +28,9 @@ export function createMarketplaceCompanion(deps = {}) {
   const profiles = createCompanionProfile(profileRoot, projectRoot);
   const localRoot = projectRoot && join(projectRoot, '.local');
   const captureSupport = getCaptureStatus(deps.platform);
-  const entries = new Map(), renderers = new Map(), stop = new AbortController();
+  const entries = new Map(), renderers = new Map(), retiredRenderers = new Set(), stop = new AbortController();
   let inspection, availability, installing = null, captureOwner = null;
+  const recordRenderer = (id, threadId, generation) => renderers.set(id, { ...renderers.get(id), threadId, generation });
   const helperParent = async (threadId, pinned) => {
     const codex = pinned?.codex ?? await (deps.findDesktopCodex ?? findDesktopCodex)(deps);
     const metadata = await verifiedMetadata({ codex }, threadId, deps.readThreadMetadata);
@@ -132,6 +133,22 @@ export function createMarketplaceCompanion(deps = {}) {
       }
     })();
   }
+  function quietStatus(threadId, entry, value, helperSnapshot = entry?.helperSnapshot) {
+    const visible = profileStatus(value);
+    const pending = visible.voiceEnabled && Boolean(entry?.task || !availability || installing);
+    return { quietCompanion: true, marketplaceCompanion: true, phase: 'off', mode: false, sendEnabled: false,
+      savedAvailable: false, audioReady: false, binding: { threadId, expectedModel: null },
+      profile: visible, appearance: visible.appearance, names: visible.names, captureSupport,
+      ...(visible.avatarEnabled ? { activityHealth: 'unavailable', conversationAvailable: false, ...helperSnapshot } : null),
+      ...(entry?.capture ? { capture: entry?.capture } : {}),
+      initialVoiceSetup: {
+        pending,
+        canSetup: visible.voiceEnabled && !pending && !installing && availability?.canSetup === true,
+        installed: availability?.ready === true,
+        message: !visible.voiceEnabled ? 'Voice is off.' : entry?.task ? 'Preparing local voice for this chat…' : !availability ? 'Checking local voice setup…' :
+          entry?.error || (installing ? 'Local voice setup is running in another chat.' : availability.message),
+      } };
+  }
   const select = async request => {
     stop.signal.throwIfAborted();
     const threadId = hostThreadId(request);
@@ -147,7 +164,7 @@ export function createMarketplaceCompanion(deps = {}) {
     let rendererId;
     const verifyRenderer = (generation, required = false) => {
       const renderer = renderers.get(rendererId);
-      if (renderer ? renderer.threadId !== threadId || generation < renderer.generation : required || renderers.size >= 128) {
+      if (renderer ? renderer.threadId !== threadId || generation < renderer.generation : required || renderers.size >= 128 || retiredRenderers.has(rendererId)) {
         const error = new ChatBindingError('Reopen Companion from the intended chat.');
         error.reason = 'quiet-renderer-conflict';
         throw error;
@@ -161,33 +178,36 @@ export function createMarketplaceCompanion(deps = {}) {
       rendererId = args.frontendId.toLowerCase();
       verifyRenderer(args.rendererGeneration, args.action !== 'status');
       if (args.action === 'status' && Object.keys(args).every(key => controlKeys.includes(key) || key === 'reconnect'))
-        renderers.set(rendererId, { threadId, generation: args.rendererGeneration });
+        recordRenderer(rendererId, threadId, args.rendererGeneration);
     }
     let entry = entries.get(threadId);
     if (!entry) {
       if (entries.size >= 128) throw new ChatBindingError('Close and reopen Companion to connect another chat.');
-      entry = { router: null, task: null, work: null, restoring: null, error: null, capture: null };
+      entry = { router: null, task: null, work: null, restoring: null, restoreRevision: null, error: null, capture: null };
       entries.set(threadId, entry);
     }
     const profile = await syncPermission(threadId, passive);
     if (passive && profile?.voiceEnabled) {
-      const checkAgain = args?.reconnect === true && !entry.router && !entry.task && !installing;
-      if (checkAgain) { entry.restoring = null; entry.error = null; }
+      const checkAgain = args?.reconnect === true && !entry.router && !entry.task && !entry.restoring && !installing;
+      if (checkAgain) { entry.restoreRevision = null; entry.error = null; }
       inspect(checkAgain, profile);
-      if (availability?.ready && !entry.router && !entry.task && entry.restoring?.revision !== profile.voiceRevision) {
-        entry.restoring = voice.retained(threadId).then(retained => {
-          if (retained && !entry.router && !entry.task && !stop.signal.aborted) prepare(entry, threadId, false, profile);
-        }).catch(error => { entry.error = marketplaceSetupMessage(error); });
-        entry.restoring.revision = profile.voiceRevision;
-        await entry.restoring;
+      if (availability?.ready && !entry.router && !entry.task && !entry.restoring && entry.restoreRevision !== profile.voiceRevision) {
+        entry.restoreRevision = profile.voiceRevision;
+        entry.restoring = voice.retained(threadId).then(async retained => {
+          if (!retained || stop.signal.aborted) return;
+          const latest = await profiles.load(threadId);
+          if (latest?.voiceEnabled && latest.voiceRevision === profile.voiceRevision && !entry.router && !entry.task && !stop.signal.aborted)
+            prepare(entry, threadId, false, latest);
+        }).catch(error => { entry.error = marketplaceSetupMessage(error); }).finally(() => { entry.restoring = null; });
       }
+      if (entry.restoring) await entry.restoring;
     }
     if (entry.router) {
       if (control) {
         if (args.action.startsWith('live-') || args.action === 'marketplace-setup')
           throw new ChatBindingError('Use the local voice controls in this Companion panel.');
         verifyRenderer(args.rendererGeneration, args.action !== 'status');
-        renderers.set(rendererId, { threadId, generation: args.rendererGeneration });
+        recordRenderer(rendererId, threadId, args.rendererGeneration);
       }
       const bound = await entry.router(request);
       const localState = async ({ liveVoice: _liveVoice, ...state }) => {
@@ -202,28 +222,13 @@ export function createMarketplaceCompanion(deps = {}) {
           return localState(await bound.control(command));
         } };
     }
-    const status = (value = profile, helperSnapshot = entry.helperSnapshot) => {
-      const visible = profileStatus(value);
-      const pending = visible.voiceEnabled && Boolean(entry.task || !availability || installing);
-      return { quietCompanion: true, marketplaceCompanion: true, phase: 'off', mode: false, sendEnabled: false,
-        savedAvailable: false, audioReady: false, binding: { threadId, expectedModel: null },
-        profile: visible, appearance: visible.appearance, names: visible.names, captureSupport,
-        ...(visible.avatarEnabled ? { activityHealth: 'unavailable', conversationAvailable: false, ...helperSnapshot } : null),
-        ...(entry.capture ? { capture: entry.capture } : {}),
-        initialVoiceSetup: {
-          pending,
-          canSetup: visible.voiceEnabled && !pending && !installing && availability?.canSetup === true,
-          installed: availability?.ready === true,
-          message: !visible.voiceEnabled ? 'Voice is off.' : entry.task ? 'Preparing local voice for this chat…' : !availability ? 'Checking local voice setup…' :
-            entry.error || (installing ? 'Local voice setup is running in another chat.' : availability.message),
-        } };
-    };
+    const status = (value = profile, helperSnapshot = entry.helperSnapshot) => quietStatus(threadId, entry, value, helperSnapshot);
     if (!control) return { status };
     return { status, control: async command => {
       const { action, rendererGeneration } = command;
       verifyRenderer(rendererGeneration, action !== 'status');
       if (action === 'status' && Object.keys(command).every(key => controlKeys.includes(key) || key === 'reconnect')) {
-        renderers.set(rendererId, { threadId, generation: rendererGeneration });
+        recordRenderer(rendererId, threadId, rendererGeneration);
         if (profile?.avatarEnabled) {
           const reconnect = command.reconnect === true;
           const verifyPending = !reconnect && entry.helperSnapshot?.conversationAvailable === true;
@@ -235,7 +240,7 @@ export function createMarketplaceCompanion(deps = {}) {
       if (action === 'marketplace-setup' && command.explicitUser === true &&
           Object.keys(command).every(key => controlKeys.includes(key) || key === 'explicitUser') &&
           profile?.voiceEnabled && availability?.canSetup && !entry.router && !entry.task && !installing && !stop.signal.aborted) {
-        renderers.set(rendererId, { threadId, generation: rendererGeneration });
+        recordRenderer(rendererId, threadId, rendererGeneration);
         prepare(entry, threadId, true, profile);
         return status();
       }
@@ -243,7 +248,7 @@ export function createMarketplaceCompanion(deps = {}) {
         const { frontendId: _frontendId, rendererGeneration: _rendererGeneration, ...fields } = command;
         const changingReplyStyle = action === 'set-reply-style';
         const update = changingReplyStyle || revokesVoice(fields) ? explicitProfileCommand(fields) : fields;
-        renderers.set(rendererId, { threadId, generation: rendererGeneration });
+        recordRenderer(rendererId, threadId, rendererGeneration);
         await profiles.update(update, threadId);
         const latest = await syncPermission(threadId);
         if (!changingReplyStyle && latest?.voiceEnabled) inspect(false, latest);
@@ -271,6 +276,52 @@ export function createMarketplaceCompanion(deps = {}) {
       }
       throw new Error('The quiet panel refused this action.');
     } };
+  };
+  // Only the quiet marketplace path can prove its state without opening,
+  // migrating or restoring a local voice controller.
+  select.recoverRenderer = async (threadId, args) => {
+    const rendererId = args.frontendId.toLowerCase();
+    const previousId = args.recoverRenderer.previousFrontendId.toLowerCase();
+    const unavailable = () => new ChatBindingError('Could not confirm this Companion tab. Close it and reopen Companion from the intended chat.');
+    const profile = await profiles?.load(threadId);
+    if (!profile || profile.unavailable) throw unavailable();
+    const checkedAvailability = availability;
+    if (profile.voiceEnabled !== false) {
+      if (checkedAvailability?.ready !== false || checkedAvailability.canSetup !== true ||
+          await voice.retained(threadId) !== false) throw unavailable();
+      const latest = await profiles.load(threadId);
+      if (latest.unavailable || latest.voiceRevision !== profile.voiceRevision || latest.voiceEnabled !== profile.voiceEnabled)
+        throw unavailable();
+    }
+    const entry = entries.get(threadId);
+    const candidate = renderers.get(rendererId), previous = renderers.get(previousId);
+    const retirePrevious = !candidate && (!previous || previous.threadId === threadId);
+    if (stop.signal.aborted || checkedAvailability !== availability ||
+        entry?.router || entry?.task || entry?.restoring || inspection || installing || captureOwner ||
+        (candidate && (candidate.threadId !== threadId || candidate.generation !== args.rendererGeneration || candidate.replacedId !== previousId)) ||
+        (retiredRenderers.has(rendererId) || !candidate && retiredRenderers.has(previousId)) ||
+        (retirePrevious && retiredRenderers.size >= 128) ||
+        (previous?.threadId === threadId ? previous.generation >= args.rendererGeneration : !candidate && renderers.size >= 128))
+      throw unavailable();
+    // Keep retired IDs for this selector's lifetime. Evicting one would let
+    // an old queued status pin that ID to a different chat.
+    if (retirePrevious) {
+      renderers.delete(previousId);
+      retiredRenderers.add(previousId);
+    }
+    renderers.set(rendererId, { threadId, generation: args.rendererGeneration, replacedId: previousId });
+    if (entry?.helperRefresh || entry?.helperActivity) refreshQuietHelpers(entry, threadId, true, false);
+    return { ...quietStatus(threadId, entry, profile), frontend: { frontendId: rendererId,
+      rendererGeneration: args.rendererGeneration, audioOwner: false, ownerPresent: false } };
+  };
+  select.readPinnedStatus = async (threadId, args) => {
+    const renderer = renderers.get(args.frontendId.toLowerCase());
+    const router = entries.get(threadId)?.router;
+    if (stop.signal.aborted || renderer?.threadId !== threadId || renderer.generation !== args.rendererGeneration || !router?.readPinnedStatus)
+      throw new ChatBindingError('Could not confirm this Companion tab. Close it and reopen Companion from the intended chat.');
+    const { liveVoice: _liveVoice, ...state } = await router.readPinnedStatus(threadId, args);
+    const profile = state.profile ?? profileStatus(await profiles?.load(threadId));
+    return { ...state, profile, appearance: profile.appearance, names: profile.names, marketplaceCompanion: true };
   };
   select.close = async () => {
     stop.abort();

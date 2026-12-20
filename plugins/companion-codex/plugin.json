@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "voicecompanion-codex",
-  "version": "0.2.87",
-  "description": "Meet an illustrated companion who reacts to your Codex chat, with local play and optional voice.",
+  "version": "0.2.88",
+  "description": "Meet an illustrated companion who reacts to your work, trains with you and competes in the Companion League.",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Companion",
-        "shortDescription": "Meet an illustrated companion who reacts to your Codex chat, with local play and optional voice."
+        "shortDescription": "Meet an illustrated companion who reacts to your work, trains with you and competes in the Companion League."
       }
     }
   }

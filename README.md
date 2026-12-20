@@ -14,13 +14,19 @@ Use Codex desktop on an Intel or AMD Windows x64 PC. Node.js is bundled.
 
 Accept your GitHub repository invitation and check that you can open the repository with your tester account. Local Git on this PC also needs access. If Codex reports an authentication error, set up GitHub authentication for Git with your tester account and verify repository access from Git before retrying.
 
-If Companion is already installed on this Codex profile through a setup program or local marketplace folder, keep that source. Use a separate test profile for this beta to avoid adding a second source with the same marketplace identity.
+If Companion is already installed through a setup program or local marketplace folder, use a separate Codex test profile for the Git beta. If you already installed from this private Git repository, follow the upgrade steps below.
 
 1. In Codex desktop, open **Plugins → Add → Add a marketplace**.
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source**. Leave **Git ref** and **Sparse paths** empty, then select **Add marketplace**.
 3. Choose the **Companion** marketplace and install **Companion**.
 4. Open a new local chat and choose **Companion** from the chat's panel menu. If Plugins shows Companion as installed and enabled but the menu still omits it, try restarting Codex.
 5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and compare the running and installed versions with the announced beta version.
+
+### Upgrade an existing Git installation
+
+If this Codex profile has the previous Git marketplace, pause voice and close the Companion panel. In **Plugins**, verify that the old marketplace `voicecompanion-codex-marketplace` points to the Git URL above. Turn off its **Companion** plugin, then remove that old marketplace in Codex. Keep the local Companion data folder.
+
+Add the same Git URL again using the steps above. It now registers as `companion-codex-marketplace` and displays as **Companion**. Install Companion once and open its panel in a new local chat. If the panel menu still omits Companion, restart Codex. Your animal, name, diary, Play progress and preferences should still be there. If onboarding appears, stop before saving a new profile.
 
 ## Local access, diary and voice
 

@@ -924,7 +924,8 @@
           <div class="actions"><button id="about-refresh" type="button">Check versions</button></div>
         </div></details>
         <details id="tools"><summary>Tools &amp; connection</summary><div class="detail-content">
-          <div class="actions tool-controls"><button id="refresh-status" type="button" disabled>Refresh status</button></div>
+          <div class="actions tool-controls"><button id="refresh-status" type="button" aria-describedby="connection-status" disabled>Refresh status</button></div>
+          <p id="connection-status" class="field-help" role="status"></p>
           <details id="activity-receipt" hidden><summary>Visible avatar activity</summary><div class="detail-content"><p class="field-help">This is a fictional animation, not a real game or feed. You may copy and send this receipt yourself.</p><pre id="activity-text" class="name-instruction" tabindex="0"></pre></div></details>
           <h2 class="connection-heading" data-voice-only>Bound chat · <span id="model-summary">checking model</span></h2>
           <dl><dt>Chat</dt><dd id="bound-chat">Not verified</dd><dt>Thread UUID</dt><dd id="thread">Not verified</dd><dt data-voice-only>Selected model</dt><dd id="selected-model" data-voice-only>Not verified</dd><dt data-voice-only>Bound model</dt><dd id="expected-model" data-voice-only>Not verified</dd><dt data-voice-only>Reply model</dt><dd id="execution-model" data-voice-only>No reply loaded</dd></dl>
@@ -959,7 +960,7 @@
       const PROTOCOL = '2026-01-26', RPC_TIMEOUT = 12000, AUDIO_TIMEOUT = 8000;
       const MODEL_SHA256 = '0358f68989b5861f9b7d18871b010fa6cbf88a53bda4954a954d8c548bbcf251';
       const VISEME_NAMES = ['aa', 'E', 'I', 'O', 'U', 'PP', 'SS', 'TH', 'DD', 'FF', 'kk', 'nn', 'RR', 'CH', 'sil'];
-      const elements = Object.fromEntries(['about-companion', 'about-running', 'about-installed', 'about-status', 'about-refresh', 'phase', 'presence', 'brand-mark', 'conversation-activity', 'reconnect-activity', 'bound-chat', 'avatar', 'helpers', 'avatar-select', 'view-head', 'view-body', 'voice-select', 'voice-help', 'settings-status', 'companion-title', 'user-name', 'companion-name', 'save-names', 'names-status', 'names-instruction', 'name-instruction', 'loyal', 'loyal-state', 'loyal-status', 'loyal-enroll', 'loyal-add', 'loyal-check', 'loyal-cancel', 'loyal-forget', 'loyal-forget-cancel', 'loyal-profile', 'loyal-prompt', 'loyal-threshold-field', 'loyal-threshold', 'loyal-threshold-value', 'loyal-threshold-help', 'status', 'send-banner', 'voice', 'stop', 'play', 'resume-audio', 'mic-test', 'saved', 'model-summary', 'thread', 'expected-model', 'execution-model', 'transcript', 'input-section', 'input-text', 'final-section', 'final-text', 'refresh-status', 'voice-setup', 'setup-status', 'setup-progress', 'setup-download', 'setup-items', 'setup-install', 'setup-cancel', 'setup-check', 'setup-engine', 'wake-mode', 'speech-language', 'wake-help', 'wake-notice', 'capture-state', 'capture-status', 'capture-photo', 'capture-screen', 'capture-preview', 'capture-path', 'activity-receipt', 'activity-text'].map(id => [id, document.getElementById(id)]));
+      const elements = Object.fromEntries(['about-companion', 'about-running', 'about-installed', 'about-status', 'about-refresh', 'phase', 'presence', 'brand-mark', 'conversation-activity', 'reconnect-activity', 'bound-chat', 'avatar', 'helpers', 'avatar-select', 'view-head', 'view-body', 'voice-select', 'voice-help', 'settings-status', 'companion-title', 'user-name', 'companion-name', 'save-names', 'names-status', 'names-instruction', 'name-instruction', 'loyal', 'loyal-state', 'loyal-status', 'loyal-enroll', 'loyal-add', 'loyal-check', 'loyal-cancel', 'loyal-forget', 'loyal-forget-cancel', 'loyal-profile', 'loyal-prompt', 'loyal-threshold-field', 'loyal-threshold', 'loyal-threshold-value', 'loyal-threshold-help', 'status', 'send-banner', 'voice', 'stop', 'play', 'resume-audio', 'mic-test', 'saved', 'model-summary', 'thread', 'expected-model', 'execution-model', 'connection-status', 'transcript', 'input-section', 'input-text', 'final-section', 'final-text', 'refresh-status', 'voice-setup', 'setup-status', 'setup-progress', 'setup-download', 'setup-items', 'setup-install', 'setup-cancel', 'setup-check', 'setup-engine', 'wake-mode', 'speech-language', 'wake-help', 'wake-notice', 'capture-state', 'capture-status', 'capture-photo', 'capture-screen', 'capture-preview', 'capture-path', 'activity-receipt', 'activity-text'].map(id => [id, document.getElementById(id)]));
       const put = (id, value) => { elements[id].textContent = value; };
       for (const id of ['avatar-look-field', 'avatar-look', 'avatar-animation-field', 'avatar-animation', 'avatar-preview', 'avatar-preview-status', 'season-select', 'season-snow', 'marketplace-setup', 'marketplace-setup-start', 'speech-language-help', 'speech-language-auto']) elements[id] = document.getElementById(id);
       for (const id of ['stage', 'profile-setup', 'profile-form', 'animal-picker', 'profile-name', 'profile-look', 'profile-art', 'profile-greeting', 'profile-traits', 'profile-intro', 'save-profile', 'profile-status', 'avatar-visibility', 'show-avatar', 'show-avatar-label',
@@ -1002,7 +1003,10 @@
       const INITIAL_STATUS_RETRYABLE = new Set(['initialization-timeout', 'transport-timeout', 'transport-unavailable', 'request-failed', 'local-service-unavailable', 'binding-refusal']);
       const phases = new Set(['off', 'paused', 'armed', 'preparing-input', 'listening', 'enrolling', 'checking', 'transcribing', 'ready', 'sending', 'waiting', 'reply-complete', 'synthesizing', 'speaking', 'buffering', 'error']);
       const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      const frontendId = window.crypto.randomUUID();
+      let frontendId = window.crypto.randomUUID();
+      let bindingStale = false, bindingAttempted = false, reconnecting = false, connectionNotice = '', passiveVoiceOff = false;
+      const reconnectProgress = 'Reconnecting to this chat…';
+      const bindingGuidance = 'Close just this Companion tab, then reopen Companion from the intended Codex chat.';
       let rendererGeneration = 0, statusTimer = null, statusPending = false;
       let sequence = 0, generation = 0, alive = true, connected = false, busy = false, acquiring = false, mode = false, micTest = false, previousActive = false;
       let current = null, binding = null, passiveThread = null, verificationGrant = null, sourceKind = null, pollTimer = null, heartbeatTimer = null, audio = null, audioPending = false, attempted = null;
@@ -1366,7 +1370,7 @@
         const setupEnabled = onboarding && localIdle();
         elements['profile-setup'].hidden = !onboarding;
         elements.presence.hidden = onboarding;
-        elements.stage.hidden = (!current && !passiveThread) || (profile !== null && (!profile.onboarded || !profile.avatarEnabled));
+        elements.stage.hidden = (!current && (!passiveThread || !profile)) || (profile !== null && (!profile.onboarded || !profile.avatarEnabled));
         document.documentElement.dataset.profileOnboarding = String(onboarding);
         document.documentElement.dataset.quietCompanion = String(!current || !voiceEnabled() || current.quietCompanion === true);
         if (onboarding) {
@@ -1809,7 +1813,7 @@
           value.mode && (value.sendEnabled || value.bindingRefresh?.required === true) && value.chatState === 'active' && validArmDeadline(value) &&
           UUID.test(value.sessionId) && UUID.test(value.operationId) && !value.audioReady;
       }
-      function checkState(value) {
+      function checkState(value, rendererId = frontendId) {
         if (!value || !phases.has(value.phase) || typeof value.mode !== 'boolean' || typeof value.sendEnabled !== 'boolean' || typeof value.savedAvailable !== 'boolean' || typeof value.audioReady !== 'boolean' || !UUID.test(value.binding?.threadId)) throw new Error('Invalid state');
         if (value.readRepliesAloud !== undefined && typeof value.readRepliesAloud !== 'boolean') throw new Error('Invalid reply output preference');
         if (value.phase === 'reply-complete' && (!value.mode || value.audioReady || typeof value.readRepliesAloud !== 'boolean' || typeof value.finalText !== 'string' ||
@@ -1849,11 +1853,11 @@
               !UUID.test(prior.operationId) || prior.operationId === value.operationId || !['written', 'muted'].includes(prior.reason) ||
               (prior.playbackId !== undefined && !UUID.test(prior.playbackId))) throw new Error('Invalid reply advance proof');
         }
-        if (value.frontend !== undefined && (!value.frontend || typeof value.frontend.audioOwner !== 'boolean' || typeof value.frontend.ownerPresent !== 'boolean' || value.frontend.frontendId !== frontendId || !Number.isSafeInteger(value.frontend.rendererGeneration) || value.frontend.rendererGeneration < 0)) throw new Error('Invalid renderer ownership');
+        if (value.frontend !== undefined && (!value.frontend || typeof value.frontend.audioOwner !== 'boolean' || typeof value.frontend.ownerPresent !== 'boolean' || value.frontend.frontendId !== rendererId || !Number.isSafeInteger(value.frontend.rendererGeneration) || value.frontend.rendererGeneration < 0)) throw new Error('Invalid renderer ownership');
         const boundAfterSetup = binding?.expectedModel === null && current?.initialVoiceSetup && value.marketplaceCompanion === true && value.quietCompanion !== true;
         checkPassiveThread(value.binding.threadId);
-        if (binding && (value.binding.threadId !== binding.threadId || !boundAfterSetup && value.binding.expectedModel !== binding.expectedModel)) { recentHelpers.clear(); recentHelperTurn = null; clearHelperDetails(); const error = new Error('Binding changed'); error.invalidBinding = true; throw error; }
-        if (binding && (value.verification?.grantId ?? null) !== verificationGrant) throw new Error('Verification grant changed');
+        if (binding && (value.binding.threadId !== binding.threadId || !boundAfterSetup && value.binding.expectedModel !== binding.expectedModel ||
+            (value.verification?.grantId ?? null) !== verificationGrant)) throw bindingChanged();
         for (const key of ['inputText', 'finalText']) if (value[key] !== undefined && typeof value[key] !== 'string') throw new Error('Invalid text');
         if (value.speechChunks !== undefined) {
           const chunks = value.speechChunks;
@@ -1908,13 +1912,13 @@
         }
         return value;
       }
-      async function control(action, expected = ids(), allowAdvance = false, renderer = rendererGeneration, allowPreview = false) {
-        const result = await request('tools/call', { name: 'handsfree_control', arguments: { action, ...expected, frontendId, rendererGeneration: renderer } });
+      async function control(action, expected = ids(), allowAdvance = false, renderer = rendererGeneration, allowPreview = false, rendererId = frontendId) {
+        const result = await request('tools/call', { name: 'handsfree_control', arguments: { action, ...expected, frontendId: rendererId, rendererGeneration: renderer } });
         const snapshot = result?._meta?.handsfree;
         if (allowPreview && !result?.isError && snapshot?.passiveOpen === true && !current && !binding &&
             typeof snapshot.binding?.threadId === 'string' && UUID.test(snapshot.binding.threadId) && validProfile(snapshot.profile)) return snapshot;
         let value;
-        try { value = checkState(snapshot); }
+        try { value = checkState(snapshot, rendererId); }
         catch (error) { error.diagnostic = error.invalidBinding ? 'binding-mismatch' : result?.isError ? 'tool-refusal' : 'invalid-state'; throw error; }
         if (result?.isError) { const error = new Error('The host refused the action. Refresh status before trying again.'); error.refused = true; error.diagnostic = 'tool-refusal'; throw error; }
         if (!allowAdvance && !sameIds(value, expected)) { const error = new Error('Operation changed'); error.diagnostic = 'invalid-state'; throw error; }
@@ -3967,8 +3971,11 @@
         }
         elements['brand-mark'].dataset.activity = headingState;
         if (onboarding) detail = '';
-        elements['reconnect-activity'].hidden = onboarding || document.hidden || refreshing ||
-          (connected && activityHealth !== 'unavailable' && detail !== 'Chat activity unavailable');
+        const activityUnavailable = activityHealth === 'unavailable' || detail === 'Chat activity unavailable';
+        if (connectionNotice && !document.hidden) detail = connectionNotice;
+        elements['reconnect-activity'].hidden = document.hidden ||
+          (!reconnecting && ((bindingStale && (bindingAttempted || !canRecoverBinding())) || (onboarding && !bindingStale) ||
+            refreshing || (connected && !activityUnavailable)));
         if (elements['companion-title'].textContent !== title) put('companion-title', title);
         if (elements['conversation-activity'].textContent !== detail) put('conversation-activity', detail);
       }
@@ -4046,9 +4053,10 @@
         elements['resume-audio'].disabled = pausedResume ? !enabled || !!resumeAttempt || !!pauseAttempt || !current?.paused?.ready || current?.paused?.reason === 'resume-blocked' || resumedPauseTokens.has(current?.paused?.token) : elements.voice.disabled;
         elements['send-banner'].hidden = current?.sendEnabled !== false;
         put('send-banner', current?.bindingRefresh?.required ? 'Sending is disabled until this chat binding can refresh safely.' : 'Sending is disabled for verification.');
-        elements['refresh-status'].disabled = !alive || document.hidden || refreshing || acquiring || capturePending || (connected && mode && !previousActive) || micTest || audioPending || !!audio?.started || setupPending || settingsPending || !!replyOutputAttempt;
+        elements['refresh-status'].disabled = !alive || document.hidden || refreshing || (bindingStale && (bindingAttempted || !canRecoverBinding())) || acquiring || capturePending || (connected && mode && !previousActive) || micTest || audioPending || !!audio?.started || setupPending || settingsPending || !!replyOutputAttempt;
         elements['reconnect-activity'].disabled = elements['refresh-status'].disabled;
-        put('refresh-status', connected ? 'Refresh status' : 'Reconnect');
+        put('refresh-status', reconnecting ? 'Reconnecting…' : connected ? 'Refresh status' : 'Reconnect');
+        if (elements['connection-status'].textContent !== connectionNotice) put('connection-status', connectionNotice);
         const initialSetup = current?.initialVoiceSetup;
         elements['marketplace-setup'].hidden = !voiceEnabled() || !initialSetup || !initialSetup.canSetup && !initialSetup.pending;
         elements['marketplace-setup-start'].disabled = !localIdle() || !voiceEnabled() || !initialSetup?.canSetup || setupPending;
@@ -4437,16 +4445,26 @@
         };
         return messages[error?.diagnostic] || 'The voice operation could not be confirmed.';
       }
-      function statusFailed(error) {
+      function statusFailed(error, userReconnect = false) {
         // A failed read proves neither Off nor a stopped native microphone.
         // Fence local work without issuing any voice mutation or retry.
         void refreshBattleMarks({ closing: true });
+        if (error?.invalidBinding || ['binding-mismatch', 'binding-refusal'].includes(error?.diagnostic)) {
+          bindingStale = true; recentHelpers.clear(); recentHelperTurn = null;
+          if (error.passiveConflict && !current) {
+            profile = null;
+            readPreferences({ names: { userName: '', companionName: '' }, appearance: { avatarId: 'cat', view: 'head' } });
+          }
+        }
+        if (bindingStale) connectionNotice = !bindingAttempted && canRecoverBinding()
+          ? 'Chat connection changed. Select Reconnect to check the pinned chat.' : bindingGuidance;
+        else if (userReconnect) connectionNotice = 'Could not reconnect. Select Reconnect to try again.';
         ++generation; connected = false; initialized = false; resumeSuppressed = true; voiceGestureGranted = false; visibilityHold = null; audioGestureNeeded = false;
         sourceKind = null; micTest = false; busy = false; acquiring = false; attempted = null; previousActive = mode;
         settleAdvanceBarrier(); clearLoops(); clearTimeout(statusTimer); statusTimer = null; clearTimeout(setupTimer); setupTimer = null; closeAudio(); clearHelperDetails();
         put('phase', error?.transport ? 'Connection lost' : 'Status unavailable');
         const localStatus = passiveThread ? '' : mode ? 'Voice mode is On and paused locally. ' : 'Voice mode is Off in this panel. ';
-        put('status', `${diagnostic(error)} ${localStatus}Native voice and microphone state are unconfirmed. Use Reconnect to refresh its state.`);
+        put('status', `${diagnostic(error)} ${localStatus}Native voice and microphone state are unconfirmed. ${bindingStale ? connectionNotice : 'Use Reconnect to refresh its state.'}`);
         renderControls();
       }
       function actionFailed(error, message) {
@@ -4456,14 +4474,15 @@
         }
         fail(`${diagnostic(error)} ${message || 'Voice mode is off in this panel. Use Reconnect to refresh its state.'}`);
       }
+      function bindingChanged(passiveConflict = false) {
+        return Object.assign(new Error('Binding changed'), { invalidBinding: true, diagnostic: 'binding-mismatch', passiveConflict });
+      }
       function checkPassiveThread(threadId) {
-        if (!passiveThread || threadId === passiveThread) return;
-        passiveThread = null; profile = null;
-        readPreferences({ names: { userName: '', companionName: '' }, appearance: { avatarId: 'cat', view: 'head' } });
-        const error = new Error('Binding changed'); error.invalidBinding = true; throw error;
+        if (passiveThread && threadId !== passiveThread) throw bindingChanged(true);
       }
       function showPassivePreview(value) {
         checkPassiveThread(value.binding.threadId);
+        passiveVoiceOff = value.profile.voiceEnabled === false;
         passiveThread = value.binding.threadId;
         readPreferences({ profile: value.profile });
         put('phase', 'Connecting'); put('status', 'Checking this chat. Voice and microphone state are unconfirmed.');
@@ -4471,7 +4490,7 @@
       }
       function showSnapshot(value, message = null) {
         if (passiveThread && !value.profile) profile = null;
-        passiveThread = null;
+        passiveThread = null; passiveVoiceOff = false;
         const showText = binding !== null;
         document.documentElement.dataset.marketplaceCompanion = String(value.marketplaceCompanion === true);
         liveSnapshotGeneration = generation;
@@ -4586,19 +4605,57 @@
       }
       function rendererResumeAvailable() { return !!current?.rendererResume && !rendererResumeDismissed && !current.mode && !current.audioReady && ['off', 'error'].includes(current.phase); }
       function retryInitialStatus(error) {
-        if (current || window.parent === window || initialStatusRetries >= INITIAL_STATUS_DELAYS.length || !INITIAL_STATUS_RETRYABLE.has(error?.diagnostic)) return false;
+        if (current || passiveThread && (error?.invalidBinding || error?.diagnostic === 'binding-mismatch') || window.parent === window || initialStatusRetries >= INITIAL_STATUS_DELAYS.length || !INITIAL_STATUS_RETRYABLE.has(error?.diagnostic)) return false;
         const delay = INITIAL_STATUS_DELAYS[initialStatusRetries++];
         if (document.hidden) deferredInitialStatus = true;
         else initialStatusTimer = setTimeout(() => { initialStatusTimer = null; void refreshStatus(); }, delay);
         return true;
       }
+      function quietVoiceState(value, visibleProfile) {
+        if (visibleProfile?.unavailable || value.initialVoiceSetup?.pending) return false;
+        if (visibleProfile?.voiceEnabled === false) return true;
+        const setup = value.initialVoiceSetup;
+        return visibleProfile?.voiceEnabled === true && setup?.pending === false && setup.installed === false && setup.canSetup === true;
+      }
+      function recoveryThread() {
+        if (mode || previousActive || busy || acquiring || micTest || audio || audioPending || capturePending ||
+            stopUnconfirmed || disconnectedOff || setupPending || settingsPending || replyOutputAttempt || loyalPending ||
+            liveOwned || livePending || liveConfirmPending || meetingBusy() || meetingRead || meetingLease ||
+            (current?.meetingAvailable === true && !['idle', 'saved', 'unavailable'].includes(meeting?.state))) return null;
+        if (!current) return passiveVoiceOff ? passiveThread : null;
+        if (verificationGrant || binding?.expectedModel !== null || !current.quietCompanion || !current.marketplaceCompanion ||
+            !quietVoiceState(current, profile) || current.phase !== 'off' || current.sessionId || current.operationId ||
+            current.frontend?.ownerPresent || current.frontend?.audioOwner || current.liveVoice?.active ||
+            current.initialVoiceSetup?.pending || current.recovery?.required) return null;
+        return binding.threadId;
+      }
+      function canRecoverBinding() { return Boolean(recoveryThread() || binding?.expectedModel); }
+      function validateRecovery(value, threadId, candidate) {
+        if (value.binding.threadId !== threadId || value.binding.expectedModel !== null || value.verification ||
+            !value.quietCompanion || !value.marketplaceCompanion || !quietVoiceState(value, value.profile) ||
+            value.sessionId || value.operationId || value.initialVoiceSetup?.pending || value.liveVoice?.active || value.recovery?.required ||
+            !value.frontend || value.frontend.rendererGeneration !== candidate.generation ||
+            value.frontend.ownerPresent || value.frontend.audioOwner) throw bindingChanged();
+      }
       async function refreshStatus(message = null, explicit = false, reconnectActivity = false) {
         if (!alive || refreshing || settingsPending || acquiring || (connected && mode && !previousActive) || micTest || audioPending || audio?.started) return;
         if (document.hidden) { if (!current && !explicit) deferredInitialStatus = true; return; }
+        let candidate = null, pinnedStatus = null, pinnedThread;
+        if (bindingStale) {
+          if (!explicit) return;
+          if (bindingAttempted || !canRecoverBinding()) { connectionNotice = bindingGuidance; renderControls(); return; }
+          bindingAttempted = true;
+          pinnedThread = recoveryThread();
+          if (pinnedThread) candidate = { id: window.crypto.randomUUID(), generation: rendererGeneration + 1 };
+          else pinnedStatus = { threadId: binding.threadId, model: binding.expectedModel };
+        }
         deferredInitialStatus = false;
         clearTimeout(initialStatusTimer); initialStatusTimer = null;
         if (explicit) initialStatusRetries = INITIAL_STATUS_DELAYS.length;
         const reconnect = !connected;
+        const userReconnect = explicit && (reconnect || reconnectActivity);
+        reconnecting = userReconnect;
+        if (userReconnect) connectionNotice = reconnectProgress;
         if (reconnect || explicit) { observedIdle = null; questionObservation = null; }
         if (explicit && reconnect) resumeSuppressed = true;
         refreshing = true; const sequence = ++refreshSequence, token = ++generation;
@@ -4615,7 +4672,11 @@
             if (document.hidden) { deferredInitialStatus = !current; return; }
           }
           const statusArgs = explicit && (reconnect || reconnectActivity || current?.quietCompanion) ? { reconnect: true } : {};
-          let value = await control('status', statusArgs, true, rendererGeneration, true);
+          let value;
+          if (candidate) value = await control('status', { recoverRenderer: { expectedThreadId: pinnedThread, previousFrontendId: frontendId } },
+            true, candidate.generation, false, candidate.id);
+          else if (pinnedStatus) value = await control('status', { pinnedStatus }, true);
+          else value = await control('status', statusArgs, true, rendererGeneration, true);
           if (!alive || token !== generation || sequence !== refreshSequence) return;
           if (document.hidden) { deferredInitialStatus = !current; return; }
           if (value.passiveOpen === true) {
@@ -4624,6 +4685,13 @@
             if (!alive || token !== generation || sequence !== refreshSequence) return;
             if (document.hidden) { deferredInitialStatus = true; return; }
           }
+          if (candidate) {
+            validateRecovery(value, pinnedThread, candidate);
+            if (recoveryThread() !== pinnedThread) throw bindingChanged();
+            frontendId = candidate.id; rendererGeneration = candidate.generation;
+          }
+          if (candidate || pinnedStatus) { bindingStale = false; bindingAttempted = false; connectionNotice = 'Reconnected to this chat.'; }
+          else connectionNotice = '';
           const marksSequence = battleMarksSequence;
           const previousDiaryView = diaryView;
           connected = true; showSnapshot(value, message);
@@ -4631,9 +4699,16 @@
           if (explicit && diaryView === previousDiaryView) void refreshDiary();
           if (explicit) syncMeeting(true);
         } catch (error) {
-          if (alive && token === generation && sequence === refreshSequence && !retryInitialStatus(error)) statusFailed(error);
+          if (alive && token === generation && sequence === refreshSequence && !retryInitialStatus(error)) statusFailed(error, userReconnect);
         }
-        finally { if (sequence === refreshSequence) refreshing = false; if (alive) { renderControls(); scheduleSetupStatus(); scheduleStatus(); } }
+        finally {
+          if (sequence === refreshSequence) {
+            refreshing = false; reconnecting = false;
+            if ((candidate || pinnedStatus) && bindingStale) connectionNotice = bindingGuidance;
+            else if (connectionNotice === reconnectProgress) connectionNotice = '';
+          }
+          if (alive) { renderControls(); scheduleSetupStatus(); scheduleStatus(); }
+        }
       }
       function scheduleStatus() {
         clearTimeout(statusTimer); statusTimer = null;
@@ -4645,7 +4720,10 @@
           statusPending = true;
           try {
             const value = await control('status', {}, true);
-            if (alive && connected && !document.hidden && !sourceKind && !acquiring && !settingsPending && generation === token && revision === profileRevision && outputRevision === replyOutputRevision) showSnapshot(value);
+            if (alive && connected && !document.hidden && !sourceKind && !acquiring && !settingsPending && generation === token && revision === profileRevision && outputRevision === replyOutputRevision) {
+              connectionNotice = '';
+              showSnapshot(value);
+            }
           } catch (error) { if (alive && generation === token && revision === profileRevision && outputRevision === replyOutputRevision) statusFailed(error); }
           finally { statusPending = false; scheduleStatus(); }
         }, 1000);

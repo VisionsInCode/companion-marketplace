@@ -1,9 +1,11 @@
-export const COMPANION_VERSION = '0.2.87';
+export const COMPANION_VERSION = '0.2.88';
 
 const timeout = 8000, maxBuffer = 256 * 1024;
 const versionPattern = /^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/;
 
-export const inspectCompanionVersion = (deps = {}) => inspectVersion('voicecompanion-codex-marketplace', deps);
+export const COMPANION_MARKETPLACE = 'companion-codex-marketplace';
+
+export const inspectCompanionVersion = (deps = {}) => inspectVersion(COMPANION_MARKETPLACE, deps);
 export const inspectPreparedCompanionVersion = (deps = {}) => inspectVersion('voicecompanion-codex-local', deps);
 
 async function inspectVersion(marketplace, deps) {

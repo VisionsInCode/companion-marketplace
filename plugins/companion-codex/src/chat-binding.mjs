@@ -412,9 +412,6 @@ export function createChatRouter(rawBase, dependencies = {}) {
       frontends.set(args.frontendId, { threadId: id, model: entry.config.expectedModel, rendererGeneration: args.rendererGeneration });
       previewFrontends.delete(args.frontendId);
     } else if (entry.blocked && !(params.name === 'handsfree_open' && entry.bindingRefresh)) throw entry.blocked;
-    const decorate = state => ({ ...state, binding: { ...state.binding, title: entry.title,
-      ...(entry.bindingRefresh ? { selectedModel: entry.bindingRefresh.selectedModel, refreshRequired: true } : {}) },
-      ...(entry.bindingRefresh ? { bindingRefresh: entry.bindingRefresh, sendEnabled: false, savedAvailable: false } : {}) });
     const current = action => {
       requirePendingResume();
       const pin = control ? frontends.get(args.frontendId) : null;
@@ -430,7 +427,7 @@ export function createChatRouter(rawBase, dependencies = {}) {
       current('status');
       if (entry.blocked && !entry.bindingRefresh) throw entry.blocked;
     }
-    return { status: async () => { current('status'); return decorate(await entry.controller.status()); },
+    return { status: async () => { current('status'); return decorate(entry, await entry.controller.status()); },
       resolveSubagent: async value => {
         current('subagent-target');
         if (!navigation || value.helperId !== args.helperId || value.parentThreadId !== args.parentThreadId) throw new ChatBindingError(metadataUnavailable);
@@ -449,12 +446,28 @@ export function createChatRouter(rawBase, dependencies = {}) {
           if (pendingResumes.get(args.frontendId) === resumeRequest) pendingResumes.delete(args.frontendId);
         }
         const { reconnect: _reconnect, ...command } = value;
-        return decorate(await entry.controller.control(command));
+        return decorate(entry, await entry.controller.control(command));
       } };
     } catch (error) {
       if (resumeRequest && pendingResumes.get(args.frontendId) === resumeRequest) pendingResumes.delete(args.frontendId);
       throw error;
     }
+  };
+  const decorate = (entry, state) => ({ ...state, binding: { ...state.binding, title: entry.title,
+      ...(entry.bindingRefresh ? { selectedModel: entry.bindingRefresh.selectedModel, refreshRequired: true } : {}) },
+      ...(entry.bindingRefresh ? { bindingRefresh: entry.bindingRefresh, sendEnabled: false, savedAvailable: false } : {}) });
+  select.readPinnedStatus = async (id, args) => {
+    const pin = frontends.get(args.frontendId);
+    const cached = entries.get(id);
+    const samePin = () => !closed && pin && frontends.get(args.frontendId) === pin && entries.get(id) === cached &&
+      pin.threadId === id && pin.model === args.pinnedStatus.model && pin.rendererGeneration === args.rendererGeneration;
+    if (!cached || failedEntries.has(cached) || !samePin()) throw new ChatBindingError(changedBinding);
+    const entry = await cached;
+    const verified = () => samePin() && !entry.blocked && !entry.bindingRefresh && entry.config.expectedModel === pin.model;
+    if (!verified()) throw new ChatBindingError(changedBinding);
+    const state = await entry.controller.control({ action: 'status', frontendId: args.frontendId, rendererGeneration: args.rendererGeneration });
+    if (!verified()) throw new ChatBindingError(changedBinding);
+    return decorate(entry, state);
   };
   // Opening the native app serves its presentation before the engine can
   // read transcript history. Preview slots carry no verified renderer rights.
