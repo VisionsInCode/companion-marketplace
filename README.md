@@ -29,4 +29,4 @@ If Companion is already installed on this Codex profile through a setup program 
 - Voice starts off for new companions. In **Talk**, select **Enable voice** and follow the setup. The first local microphone setup downloads about 157 MB. The microphone test transcribes locally and leaves your chat untouched. To send a voice message, verify the chat in **Tools & connection** and explicitly start the **Hands-free microphone**. **Read replies aloud** is a separate choice. Select **Pause** or disable voice when you finish. If you're unsure whether a message was sent, check that chat before speaking it again.
 - League in this beta expects a local service at `http://localhost:5143`. Drills, local Spar and coaching work without it.
 
-Bundled third-party licenses and notices are included with the [plugin](plugins/voicecompanion-codex).
+Bundled third-party licenses and notices are included with the [plugin](plugins/companion-codex).

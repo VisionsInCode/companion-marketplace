@@ -8,7 +8,7 @@
       "name": "voicecompanion-codex",
       "source": {
         "source": "local",
-        "path": "./plugins/voicecompanion-codex"
+        "path": "./plugins/companion-codex"
       },
       "policy": {
         "installation": "AVAILABLE",
