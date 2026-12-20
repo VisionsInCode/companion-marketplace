@@ -1,0 +1,20 @@
+{
+  "name": "voicecompanion-codex-marketplace",
+  "interface": {
+    "displayName": "Companion"
+  },
+  "plugins": [
+    {
+      "name": "voicecompanion-codex",
+      "source": {
+        "source": "local",
+        "path": "./plugins/voicecompanion-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
