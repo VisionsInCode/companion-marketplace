@@ -1,7 +1,7 @@
 {
   "name": "companion-codex-marketplace",
   "interface": {
-    "displayName": "Companion"
+    "displayName": "Companion League"
   },
   "plugins": [
     {

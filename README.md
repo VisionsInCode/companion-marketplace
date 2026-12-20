@@ -1,4 +1,4 @@
-# Companion by VisionsInCode
+# Companion League by VisionsInCode
 
 Choose and name an illustrated animal that sits beside your chat, reacts while you work and plays with you when your chat is idle.
 
@@ -18,15 +18,21 @@ If Companion is already installed through a setup program or local marketplace f
 
 1. In Codex desktop, open **Plugins → Add → Add a marketplace**.
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source**. Leave **Git ref** and **Sparse paths** empty, then select **Add marketplace**.
-3. Choose the **Companion** marketplace and install **Companion**.
-4. Open a new local chat and choose **Companion** from the chat's panel menu. If Plugins shows Companion as installed and enabled but the menu still omits it, try restarting Codex.
-5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and compare the running and installed versions with the announced beta version.
+3. In **Plugins → Browse directory**, search for **Companion League** and select **+** to install it.
+4. Open a new local chat and choose **Companion** from the chat's panel menu.
+5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.89**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
 
 ### Upgrade an existing Git installation
 
-If this Codex profile has the previous Git marketplace, pause voice and close the Companion panel. In **Plugins**, verify that the old marketplace `voicecompanion-codex-marketplace` points to the Git URL above. Turn off its **Companion** plugin, then remove that old marketplace in Codex. Keep the local Companion data folder.
+For installations under `companion-codex-marketplace` (0.2.88 or later), pause voice and close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion** on 0.2.88 or **Companion League** on later versions. If the plugin is missing from **Plugins** after the upgrade, find **Companion League** in **Browse directory** and select **+**.
 
-Add the same Git URL again using the steps above. It now registers as `companion-codex-marketplace` and displays as **Companion**. Install Companion once and open its panel in a new local chat. If the panel menu still omits Companion, restart Codex. Your animal, name, diary, Play progress and preferences should still be there. If onboarding appears, stop before saving a new profile.
+Open **Companion** from the panel menu in a new chat. Use **About Companion → Check versions** to confirm **0.2.89**. Restart Codex if About still shows the old version.
+
+#### Migrate the older marketplace
+
+Use these steps only for the earlier `voicecompanion-codex-marketplace` registration. In **Plugins**, verify that the old marketplace `voicecompanion-codex-marketplace` points to the Git URL above. Turn off its **Companion** plugin, then remove that old marketplace in Codex. Keep the local Companion data folder.
+
+Add the same Git URL again using the steps above. It registers as `companion-codex-marketplace` and displays as **Companion League**. In **Plugins → Browse directory**, search for **Companion League** and select **+**. Open **Companion** from the panel menu in a new local chat. If the panel menu still omits Companion, restart Codex. Your animal, name, diary, Play progress and preferences should still be there. If onboarding appears, stop before saving a new profile.
 
 ## Local access, diary and voice
 
