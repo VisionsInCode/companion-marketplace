@@ -34,6 +34,12 @@ On 2026-11-22, `cartoon/awards.mjs` reused the original Copilot companion's MIT 
 | headaudio/LICENSE | d45d4192f4e7502846c6b01d743eddbff20b3752e4c350a88418f59e4587a60f |
 | THIRD_PARTY_NOTICES.md | ff048c3c2d4243ff8cb365e1e0390222e23f34a54a9ccf96a6501e50e3d7b76a |
 
+Quick Spar uses the painted venue and fighter artwork from `CompanionLeague/site/assets/arena/`. `arena/stadium-bg.webp` and the unmodified fighter WebPs were copied byte-for-byte on 2026-12-20. Each fighter strip has stance, motion, signature and hit drawings in four 256 × 256 cells. The panel loads the venue and selected fighters on demand through its existing local artwork tool.
+
+`arena/tiger.webp` is a Codex-specific replacement drawn with AI using the original League Ember, Kiki and Leo drawings as visual references. It has a ready stance, a low prowl for the tail flick, a full-body Ember Pounce and a recoil pose. SHA-256 `abc88878c905bc2e5bccdf0fbd2c4511ee70aa9349d0e31305ae658db7a1fb4b`.
+
+`arena/rabbit.webp` uses the original League Pip strip with an AI-assisted repair to the motion frame, using the supplied League rabbit as reference. Pixel comparison confirmed identical transparency and visible pixels in the other three frames. SHA-256 `614512cd7ecb1e7abb406af75a8b88fbfeec3a9e35128d555eb5db4edf9feff2`.
+
 The decoded 14,352-byte model SHA-256 is `0358f68989b5861f9b7d18871b010fa6cbf88a53bda4954a954d8c548bbcf251`.
 
 `../lipsync.mjs` runs the pinned original worklet MFCC/prototype classifier offline in a Node VM. It adapts only AudioWorklet registration and message delivery, and applies the reference player's 90 ms lead to the returned sound timeline. It does not infer phonemes from text. Silence and ending rest are explicit.

@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ChatBindingError, createChatRouter, helperInfoToolName, helperToolNames, hostThreadId, readDesktopDraftTransition, readThreadMetadata, selectHelperTool, ThreadMetadataUnavailable, ThreadNotLoaded, verifiedMetadata } from './chat-binding.mjs';
+import { ChatBindingError, createChatRouter, DESKTOP_DRAFT_PENDING_REASONS, helperInfoToolName, helperToolNames, hostThreadId, readDesktopDraftTransition, readThreadMetadata, selectHelperTool, ThreadMetadataUnavailable, ThreadNotLoaded, verifiedMetadata } from './chat-binding.mjs';
 import { UUID } from './contract.mjs';
 import { validateHandsfreeConfig } from './handsfree-core.mjs';
 import { serveHandsfree, serveHandsfreeProtocol } from './handsfree-server.mjs';
@@ -396,10 +396,16 @@ export function createMarketplaceCompanion(deps = {}) {
         !quietEntry(saved) || captureOwner || installing ||
         latestOpen?.threadId !== threadId && latestOpen?.threadId !== draftId && latestOpen?.order > (claim?.order ?? draftOrder ?? 0)) return reject();
     const pending = { draftAttachment: { outcome: 'pending', threadId } };
-    const waitingForDesktop = { draftAttachment: { ...pending.draftAttachment, waitingForDesktop: true } };
+    const waitingForDesktop = () => ({ draftAttachment: { ...pending.draftAttachment, waitingForDesktop: true,
+      ...(claim.linkPendingReason ? { pendingReason: claim.linkPendingReason } : {}),
+    } });
     const checkLink = async () => {
       if (draftLinkNow() < (claim.linkRetryAt ?? -Infinity)) return 'pending';
-      const observed = await readDraftLink(draftId, threadId);
+      let reason;
+      const observed = await readDraftLink(draftId, threadId, { onPending: value => {
+        if (DESKTOP_DRAFT_PENDING_REASONS.includes(value)) reason = value;
+      } });
+      claim.linkPendingReason = observed === 'pending' ? reason : undefined;
       if (observed === 'verified') {
         claim.linkRetryAt = undefined;
         claim.linkRetryMs = undefined;
@@ -441,7 +447,7 @@ export function createMarketplaceCompanion(deps = {}) {
         const link = await checkLink();
         if (!canReplay() || availability !== checkedAvailability || !['verified', 'pending'].includes(link)) return discard();
         if (profileUpdates || profileRevision !== permissionRevision || storedProfileIdentity(profileFile) !== profileIdentity) return pending;
-        if (link === 'pending') return waitingForDesktop;
+        if (link === 'pending') return waitingForDesktop();
         return { ...claim.response, ...quietStatus(threadId, saved, latest, claim.attachmentSnapshot) };
       } catch { claim.response = null; return rejectedDraft; }
       finally { claim.inFlight = false; }
@@ -472,7 +478,7 @@ export function createMarketplaceCompanion(deps = {}) {
       if (!claim.linkVerified) {
         const link = await checkLink();
         if (!current() || !['verified', 'pending'].includes(link)) return reject();
-        if (link === 'pending') return waitingForDesktop;
+        if (link === 'pending') return waitingForDesktop();
         claim.linkVerified = true;
       }
       if (!claim.draftVerified) {
@@ -520,7 +526,7 @@ export function createMarketplaceCompanion(deps = {}) {
       if (!current() || checkedAvailability !== availability || inspection || renderers.size >= (old ? 128 : 127) ||
           !['verified', 'pending'].includes(link)) return reject();
       if (profileUpdates || profileRevision !== permissionRevision || storedProfileIdentity(profileFile) !== profileIdentity) return pending;
-      if (link === 'pending') return waitingForDesktop;
+      if (link === 'pending') return waitingForDesktop();
       const draft = entryFor(draftId);
       recordRenderer(previousId, draftId, generation - 1);
       recordRenderer(rendererId, threadId, generation);

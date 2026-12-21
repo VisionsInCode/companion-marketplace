@@ -299,9 +299,13 @@
     .play-card :is(.league-head-button, .league-secondary-button, .league-subtle-action):hover:enabled { background: var(--surface); color: var(--ink); border-color: var(--accent); }
     .play-card .league-action-status, .play-card .challenge-item-meta { color: var(--muted); }
     .play-card .challenge-item { background: var(--field); color: var(--ink); border-color: var(--line); }
-    .play-spar-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #181c22; }
-    .play-spar-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
-    .play-spar-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .play-spar-canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #181c22; aspect-ratio: 16 / 9; }
+    #play-spar-card .play-card-head { flex-wrap: wrap; }
+    .play-spar-practice { margin: 8px 0; overflow-wrap: anywhere; }
+    .play-spar-meta { display: flex; align-items: start; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .play-spar-meta > :last-child { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+    .play-spar-meta > :first-child { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+    .play-spar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
     .play-spar-controls select, .play-card .challenge-picker-row select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: 12px; }
     .play-choice-list { display: grid; gap: 6px; margin: 6px 0 10px; }
     .play-choice-btn { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--field); color: var(--ink); cursor: pointer; }
@@ -762,12 +766,13 @@
             </div>
           </div>
           <div id="play-spar-ready" class="play-ready-banner" hidden><span id="play-spar-pause-message" role="status"></span><button id="play-spar-resume" class="league-head-button" type="button">Resume</button></div>
-          <canvas id="play-spar-canvas" class="play-spar-canvas" width="380" height="210"></canvas>
+          <canvas id="play-spar-canvas" class="play-spar-canvas" width="960" height="540" role="img" aria-label="Illustrated Quick Spar arena"></canvas>
           <div class="play-spar-meta"><span id="play-spar-caption" role="status">Starting Quick Spar…</span><span id="play-spar-clock">0:00 / 0:15</span></div>
+          <p id="play-spar-practice" class="field-help play-spar-practice" hidden></p>
           <div class="play-spar-controls">
             <select id="play-spar-rival" aria-label="Choose a rival for the next spar"><option value="">Local practice rival</option></select>
             <button id="play-spar-challenge" class="play-pill play-pill-accent" type="button" hidden>⚔️ Challenge</button>
-            <button id="play-spar-cue" class="league-secondary-button" type="button">Change cue</button>
+            <button id="play-spar-cue" class="league-secondary-button" type="button">Training choices</button>
           </div>
           <p id="play-spar-mode" class="field-help"></p>
         </div>
@@ -1072,11 +1077,16 @@
       for (const id of ['live-status', 'live-key-status', 'live-start', 'live-stop', 'live-mic', 'live-assistant', 'live-interrupt', 'live-review', 'live-draft', 'live-confirm', 'live-user', 'live-assistant-caption']) elements[id] = document.getElementById(id);
       for (const id of ['play-warmed-badge', 'play-keepsakes', 'keepsake-cone-course', 'keepsake-classic-mug', 'keepsake-classic-lift', 'avatar-touch-layer', 'play-avatar-toast', 'play-wait-hint', 'play-wait-drill', 'play-strip', 'play-bag', 'play-lift', 'play-jam', 'play-snack', 'play-drill', 'play-spar', 'play-train', 'play-toast',
         'play-drill-card', 'play-drill-title', 'play-drill-close', 'play-drill-ready', 'play-drill-pause-message', 'play-drill-resume', 'play-drill-progress', 'play-drill-cue', 'play-drill-meter', 'play-drill-fill', 'play-drill-tap', 'play-drill-feedback',
-        'play-spar-card', 'play-spar-title', 'play-spar-again', 'play-spar-close', 'play-spar-ready', 'play-spar-pause-message', 'play-spar-resume', 'play-spar-canvas', 'play-spar-caption', 'play-spar-clock', 'play-spar-rival', 'play-spar-challenge', 'play-spar-cue', 'play-spar-mode',
+        'play-spar-card', 'play-spar-title', 'play-spar-again', 'play-spar-close', 'play-spar-ready', 'play-spar-pause-message', 'play-spar-resume', 'play-spar-canvas', 'play-spar-practice', 'play-spar-caption', 'play-spar-clock', 'play-spar-rival', 'play-spar-challenge', 'play-spar-cue', 'play-spar-mode',
         'play-train-card', 'play-train-title', 'play-train-close', 'play-bond-summary', 'play-train-variations', 'play-train-cues', 'play-train-notes', 'play-train-save', 'play-train-equip', 'play-train-status',
         'challenge-envelope', 'play-challenges-card', 'play-challenges-title', 'play-challenges-refresh', 'play-challenges-close', 'play-challenges-status', 'play-challenges-in', 'play-challenges-in-empty', 'play-challenges-out-head', 'play-challenges-out', 'play-challenges-out-empty', 'play-challenges-picker', 'play-challenges-rival', 'play-challenges-send', 'play-challenges-open-site']) elements[id] = document.getElementById(id);
       const pending = new Map();
       const DRAFT_STATUS_TIMEOUT_MS = 5000, DRAFT_STATUS_RETRIES = 4;
+      const desktopPendingDetails = Object.freeze({
+        'snapshot-busy': 'The desktop log changed during the check. Companion will check again.',
+        'incomplete-record': 'Codex is still writing a desktop log entry. Companion will check again.',
+        'missing-pair': 'The desktop log has yet to confirm that this panel moved to the saved chat.',
+      });
       const INITIAL_STATUS_DELAYS = [250, 1000, 2000];
       const INITIAL_STATUS_RETRYABLE = new Set(['initialization-timeout', 'transport-timeout', 'transport-unavailable', 'request-failed', 'local-service-unavailable', 'binding-refusal']);
       const phases = new Set(['off', 'paused', 'armed', 'preparing-input', 'listening', 'enrolling', 'checking', 'transcribing', 'ready', 'sending', 'waiting', 'reply-complete', 'synthesizing', 'speaking', 'buffering', 'error']);
@@ -1225,6 +1235,7 @@
         }
         return 'data:image/webp;base64,' + file.blob;
       }
+      const sparArtwork = createSparImageCache(readStorySheet);
       function drawStory(id, scene, options, character) {
         if (!storyToggle.checked || options.view !== 'upper') {
           if (storyPlayer) removeStory();
@@ -2857,7 +2868,9 @@
         else frameSeason(avatar, !!seasonalHead, true);
       }
       function avatarEnabled() { return !elements.stage.hidden && !elements.avatar.hidden && !elements['avatar-scene'].hidden && !elements.presence.hidden; }
-      function battleMarksVisible() { return alive && connected && !document.hidden && current?.battleMarksAvailable === true; }
+      function battleMarksVisible() {
+        return alive && connected && !document.hidden && !awaitingDraftAttachment() && current?.battleMarksAvailable === true;
+      }
       function battleAwards() { return battleMarks?.marks.filter(mark => mark.kind === 'trophy' || mark.kind === 'medal') ?? []; }
       function safeMarkReplayUrl(value) {
         if (typeof value !== 'string' || !value || value.length > 2048 || /[\u0000-\u001f\u007f-\u009f\u2028\u2029\s\\]/.test(value) || value.includes('..')) return null;
@@ -3013,7 +3026,7 @@
       }
       async function refreshBattleMarks({ shown, closing = false } = {}) {
         clearTimeout(battleMarksTimer); battleMarksTimer = null;
-        if (!alive || !connected || current?.battleMarksAvailable !== true) return;
+        if (!alive || !connected || awaitingDraftAttachment() || current?.battleMarksAvailable !== true) return;
         const visible = !document.hidden && !closing, renderer = rendererGeneration, sequence = ++battleMarksSequence;
         if (visible) battleMarksTimer = setTimeout(() => { void refreshBattleMarks(); }, 30000);
         try {
@@ -3022,7 +3035,7 @@
             ...(battleMarksRevision ? { knownRevision: battleMarksRevision } : {}),
           } });
           if (result?.isError) throw new Error('Marks unavailable');
-          if (!alive || !connected || closing || renderer !== rendererGeneration) return;
+          if (!alive || !connected || closing || awaitingDraftAttachment() || renderer !== rendererGeneration) return;
           const next = result?._meta?.battleMarks;
           if (next && sequence > battleMarksApplied) {
             battleMarksApplied = sequence; battleMarks = next; battleMarksRevision = result._meta.battleMarksRevision ?? null;
@@ -3032,7 +3045,7 @@
             battleMarksError = ''; renderBattleMarks();
           }
         } catch {
-          if (alive && connected && !closing && sequence === battleMarksSequence) {
+          if (alive && connected && !closing && !awaitingDraftAttachment() && renderer === rendererGeneration && sequence === battleMarksSequence) {
             battleMarksError = shown === undefined ? 'Battle marks are unavailable.' : 'Could not confirm the battle marks setting.';
             renderBattleMarks();
           }
@@ -3041,7 +3054,7 @@
         }
       }
       function syncBattleMarks() {
-        const presence = connected && current?.battleMarksAvailable === true ? `${rendererGeneration}:${document.hidden}:${avatarEnabled()}` : null;
+        const presence = connected && !awaitingDraftAttachment() && current?.battleMarksAvailable === true ? `${rendererGeneration}:${document.hidden}:${avatarEnabled()}` : null;
         const shelf = elements['battle-shelf'], trophy = elements['battle-trophy'], scene = elements['avatar-scene'];
         if (presence !== battleMarksPresence) {
           battleMarksPresence = presence;
@@ -3061,8 +3074,11 @@
         elements['battle-mark-details'].hidden = false;
         renderBattleMarkDetails(); markExpanded();
         elements['battle-mark-title'].focus({ preventScroll: true });
-        void request('tools/call', { name: 'handsfree_marks_opened', arguments: { frontendId, rendererGeneration, markId: id } })
-          .then(result => { if (alive && connected) renderBattleMarksDiagnostics(result?._meta?.battleMarksDiagnostics); }).catch(() => {});
+        const renderer = rendererGeneration;
+        void request('tools/call', { name: 'handsfree_marks_opened', arguments: { frontendId, rendererGeneration: renderer, markId: id } })
+          .then(result => {
+            if (battleMarksVisible() && renderer === rendererGeneration) renderBattleMarksDiagnostics(result?._meta?.battleMarksDiagnostics);
+          }).catch(() => {});
       }
       function closeDiary(restoreFocus = true) {
         if (elements['diary-details'].hidden) return;
@@ -3179,7 +3195,7 @@
         }
       }
       function syncDiary() {
-        const visible = alive && connected && !document.hidden && current?.diaryAvailable === true;
+        const visible = alive && connected && !document.hidden && !awaitingDraftAttachment() && current?.diaryAvailable === true;
         if (visible !== diaryVisible) {
           diaryVisible = visible;
           diaryView++;
@@ -3557,11 +3573,11 @@
         if (publicUrl) put('league-share-url', publicUrl);
       }
       function syncLeague() {
-        const visible = alive && connected && !document.hidden && current?.leagueAvailable === true && avatarEnabled();
+        const visible = alive && connected && !document.hidden && !awaitingDraftAttachment() && current?.leagueAvailable === true && avatarEnabled();
         elements['league-royale'].hidden = !visible;
         if (!visible) {
           stopLeaguePolling();
-          if (!alive || !connected || !avatarEnabled() || current?.leagueAvailable !== true) closeLeague(false);
+          if (!alive || !connected || awaitingDraftAttachment() || !avatarEnabled() || current?.leagueAvailable !== true) closeLeague(false);
         } else if (!elements['league-details'].hidden && leaguePairing && ['pending', 'unavailable'].includes(leaguePairing.status) && !leaguePollTimer) {
           scheduleLeaguePairingPoll();
         }
@@ -3569,7 +3585,7 @@
         if (!elements['league-details'].hidden) renderLeagueDetails();
       }
       async function refreshLeagueLineup() {
-        if (!alive || !connected || document.hidden || current?.leagueAvailable !== true) return;
+        if (!alive || !connected || document.hidden || awaitingDraftAttachment() || current?.leagueAvailable !== true) return;
         const seq = ++leagueRequestSeq, renderer = rendererGeneration;
         leagueLoading = true;
         renderLeagueDetails();
@@ -3693,7 +3709,7 @@
         }
       }
       async function pollLeaguePairing(manual = false) {
-        if (!alive || !connected || document.hidden || !leaguePairing || leagueActionPending) return;
+        if (!alive || !connected || document.hidden || awaitingDraftAttachment() || !leaguePairing || leagueActionPending) return;
         stopLeaguePolling();
         const renderer = rendererGeneration;
         if (manual) {
@@ -4118,6 +4134,10 @@
         if (elements['companion-title'].textContent !== title) put('companion-title', title);
         if (elements['conversation-activity'].textContent !== detail) put('conversation-activity', detail);
       }
+      function renderConnectionStatus() {
+        const detail = desktopPendingDetails[draftAttachment?.pendingReason] || connectionNotice;
+        if (elements['connection-status'].textContent !== detail) put('connection-status', detail);
+      }
       function renderControls() {
         renderProfile();
         renderActivity();
@@ -4195,7 +4215,7 @@
         elements['refresh-status'].disabled = !alive || document.hidden || refreshing || (bindingStale && (bindingAttempted || !canRecoverBinding())) || acquiring || capturePending || (connected && mode && !previousActive) || micTest || audioPending || !!audio?.started || setupPending || settingsPending || !!replyOutputAttempt;
         elements['reconnect-activity'].disabled = elements['refresh-status'].disabled;
         put('refresh-status', reconnecting ? 'Reconnecting…' : connected ? 'Refresh status' : 'Reconnect');
-        if (elements['connection-status'].textContent !== connectionNotice) put('connection-status', connectionNotice);
+        renderConnectionStatus();
         const initialSetup = current?.initialVoiceSetup;
         elements['marketplace-setup'].hidden = !voiceEnabled() || !initialSetup || !initialSetup.canSetup && !initialSetup.pending;
         elements['marketplace-setup-start'].disabled = !localIdle() || !voiceEnabled() || !initialSetup?.canSetup || setupPending;
@@ -4238,7 +4258,9 @@
       const meetingPollMs = 2000, meetingIdlePollMs = 5000;
       const meetingSetupAction = () => meeting?.downloadBytes === undefined ? 'authorize' : 'download';
       function meetingBusy() { return !!meetingMutation || meetingStopStates.has(meeting?.state) || meeting?.state === 'stopping'; }
-      function meetingVisible() { return alive && connected && !document.hidden && profile?.onboarded !== false && current?.meetingAvailable === true; }
+      function meetingVisible() {
+        return alive && connected && !document.hidden && !awaitingDraftAttachment() && profile?.onboarded !== false && current?.meetingAvailable === true;
+      }
       const meetingSpeakerName = /^(?:\?|[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'\-]{0,59})$/u;
       function clearMeetingReview() {
         meetingReviewPage = null; meetingReviewPending = null; meetingReviewOpen = false;
@@ -4586,11 +4608,11 @@
         return messages[error?.diagnostic] || 'The voice operation could not be confirmed.';
       }
       function statusFailed(error, userReconnect = false) {
-        closeDraftAttachment();
         firstChatConnection = null;
         // A failed read proves neither Off nor a stopped native microphone.
         // Fence local work without issuing any voice mutation or retry.
         void refreshBattleMarks({ closing: true });
+        closeDraftAttachment();
         if (error?.invalidBinding || ['binding-mismatch', 'binding-refusal'].includes(error?.diagnostic)) {
           bindingStale = true; recentHelpers.clear(); recentHelperTurn = null;
           if (error.passiveConflict && !current) {
@@ -4791,7 +4813,10 @@
       function prepareDraftAttachment() {
         if (!draftAttachment && canCheckDraft())
           draftAttachment = { id: window.crypto.randomUUID(), generation: rendererGeneration + 1,
-            draftThreadId: current.binding.threadId, previousId: frontendId, failures: 0 };
+            draftThreadId: current.binding.threadId, previousId: frontendId, failures: 0, visibilityEpoch: 0, rechecking: false };
+      }
+      function awaitingDraftAttachment() {
+        return Boolean(draftAttachment?.threadId || draftAttachment?.rechecking);
       }
       function closeDraftAttachment() {
         draftAttachment = null; draftAttachmentClosed = true;
@@ -4813,9 +4838,14 @@
         const threadId = proof?.threadId;
         if (!UUID.test(threadId ?? '') || threadId === draft.draftThreadId || (draft.threadId && draft.threadId !== threadId))
           throw bindingChanged();
-        if (proof.outcome === 'pending' && Object.keys(value).length === 1 &&
-            Object.keys(proof).length === (proof.waitingForDesktop === true ? 3 : 2))
-          return { threadId, waitingForDesktop: proof.waitingForDesktop === true };
+        if (proof.outcome === 'pending') {
+          const waitingForDesktop = proof.waitingForDesktop === true;
+          const hasReason = Object.hasOwn(proof, 'pendingReason');
+          if (Object.keys(value).length !== 1 || Object.keys(proof).length !== 2 + Number(waitingForDesktop) + Number(hasReason) ||
+              hasReason && (!waitingForDesktop || typeof proof.pendingReason !== 'string' || !Object.hasOwn(desktopPendingDetails, proof.pendingReason)))
+            throw bindingChanged();
+          return { threadId, waitingForDesktop, pendingReason: proof.pendingReason };
+        }
         if (Object.keys(proof).length !== 2) throw bindingChanged();
         const conversation = value.conversation;
         if (proof.outcome !== 'verified' || value.activityHealth !== 'ready' || !validConversation(value) ||
@@ -4901,7 +4931,7 @@
           if (alive) { renderControls(); scheduleSetupStatus(); scheduleStatus(); }
         }
       }
-      function scheduleStatus() {
+      function scheduleStatus(delay = 1000) {
         clearTimeout(statusTimer); statusTimer = null;
         if (!alive || !connected || (current?.quietCompanion && !profile) || document.hidden || sourceKind || acquiring || refreshing || settingsPending || replyOutputAttempt || statusPending || (voiceEnabled() && installingSetup() && !canCheckDraft())) return;
         const token = generation, revision = profileRevision, outputRevision = replyOutputRevision;
@@ -4915,37 +4945,56 @@
           const eligibleDraft = draftAttachment;
           const draft = eligibleDraft && recoveryThread(true, true) === eligibleDraft.draftThreadId ? eligibleDraft : null;
           if (eligibleDraft && !draft) closeDraftAttachment();
-          const eligible = () => applicable() && draft && draftAttachment === draft && recoveryThread(true, true) === draft.draftThreadId;
-          const waiting = (desktop = false) => {
+          const visibilityEpoch = draft?.visibilityEpoch;
+          const sameClaim = () => draft && draftAttachment === draft && recoveryThread(true, true) === draft.draftThreadId;
+          const eligible = () => applicable() && sameClaim() && draft.visibilityEpoch === visibilityEpoch;
+          const waiting = (desktop = false, pendingReason) => {
+            draft.pendingReason = pendingReason;
             connectionNotice = desktop ? 'Waiting for Codex to confirm this chat. If it stays here, reopen Companion in this chat.' :
               'Connecting to this chat…';
             renderActivity();
+            renderConnectionStatus();
           };
           try {
-            const observation = eligible() ? await readDraftStatus(draft) : { value: await control('status', {}, true) };
+            if (draft && !eligible()) return;
+            const { value, threadId, waitingForDesktop, pendingReason } = draft ? await readDraftStatus(draft) : { value: await control('status', {}, true) };
+            if (draft && draft.visibilityEpoch !== visibilityEpoch) {
+              // An old reply can identify the claim. Only a fresh read can attach it.
+              if (threadId && currentRequest() && sameClaim()) draft.threadId ??= threadId;
+              return;
+            }
             if (!applicable() || draft && draftAttachment !== draft) return;
             if (draft) draft.failures = 0;
-            const { value, threadId } = observation;
             if (threadId) {
               if (!eligible()) throw bindingChanged();
+              const wasWaiting = awaitingDraftAttachment();
               draft.threadId = threadId;
-              if (!value) { waiting(observation.waitingForDesktop); return; }
+              if (!value) {
+                waiting(waitingForDesktop, pendingReason);
+                if (!wasWaiting) renderControls();
+                return;
+              }
               closeDraftAttachment();
               frontendId = draft.id; rendererGeneration = draft.generation;
               binding = null; current = null; latestConversationEventAt = -Infinity; latestQuestionTurn = null; questionObservation = null;
               firstChatConnection = { threadId, expiresAt: null };
             }
+            if (draft) draft.rechecking = false;
             connectionNotice = '';
             showSnapshot(value);
           } catch (error) {
-            if (!(draft ? applicable() && draftAttachment === draft : currentRequest())) return;
+            if (!(draft ? applicable() && draftAttachment === draft && draft.visibilityEpoch === visibilityEpoch : currentRequest())) return;
             if (eligible() && ['request-failed', 'transport-timeout', 'local-service-unavailable'].includes(error?.diagnostic) &&
                 ++draft.failures <= DRAFT_STATUS_RETRIES)
               waiting();
             else statusFailed(error);
           }
-          finally { statusPending = false; scheduleStatus(); }
-        }, 1000);
+          finally {
+            statusPending = false;
+            if (draft && draftAttachment === draft && draft.visibilityEpoch !== visibilityEpoch) scheduleStatus(0);
+            else scheduleStatus();
+          }
+        }, delay);
       }
       function scheduleSetupStatus() {
         clearTimeout(setupTimer); setupTimer = null;
@@ -5560,7 +5609,7 @@
       elements['keepsake-classic-lift'].insertAdjacentHTML('beforeend', keepsakeSvg('dumbbell'));
 
       function playVisible() {
-        return alive && connected && !document.hidden &&
+        return alive && connected && !document.hidden && !awaitingDraftAttachment() &&
           (current?.playAvailable === true || current?.leagueAvailable === true) && avatarEnabled();
       }
 
@@ -6293,12 +6342,15 @@
         put('play-spar-caption', 'Starting Quick Spar…');
         put('play-spar-clock', '0:00 / 0:15');
         put('play-spar-mode', '');
+        elements['play-spar-practice'].hidden = true;
         elements['play-spar-title'].focus({ preventScroll: true });
+        elements['play-spar-canvas'].scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
 
         const animal = appearance.avatarId;
         const label = leagueCompanionLabel();
         const info = animalCoachingInfo(animal);
-        const { variationId } = activePlayVariation(info);
+        const variation = activePlayVariation(info);
+        const { variationId } = variation;
         const cueId = playSelectedCue || playState.draftCoaching?.cueId || 'balanced';
         const online = current?.leagueAvailable === true && rivalSelection.startsWith('league:');
         const rivalId = online ? rivalSelection.slice('league:'.length) : '';
@@ -6325,7 +6377,13 @@
           put('play-spar-mode', sparData ? 'Online League spar' : online ? 'League unavailable. Playing a local spar.' : 'Local spar');
           playLastSparRival = sparData?.participants?.[1] ?? null;
           const replay = sparData ?? createOfflineSparSimulation({ playerAnimal: animal, playerName: label, variationId, cueId, warmedUp });
+          if (!sparData) {
+            const cue = COACHING_CUES.find(candidate => candidate.cueId === cueId) ?? COACHING_CUES[0];
+            put('play-spar-practice', `Practicing ${variation.label} · ${cue.label}`);
+            elements['play-spar-practice'].hidden = false;
+          }
           playSparPlayer = createMiniSparPlayer(elements['play-spar-canvas'], elements['play-spar-caption'], elements['play-spar-clock'], {
+            artwork: sparArtwork,
             reducedMotion: () => illustratedMotionPreference?.matches === true,
             onFinish: () => {
               void logPlaySession('spar', { warmedUp: true, scoutingNote: info.scoutingNote }, 'Quick Spar complete!');
@@ -6625,7 +6683,7 @@
       });
       elements['show-battle-marks'].addEventListener('change', event => {
         const toggle = event.target;
-        if (toggle.disabled) return;
+        if (toggle.disabled || !battleMarksVisible()) return;
         battleMarksSetting = toggle.checked; battleMarksError = ''; renderBattleMarks();
         void refreshBattleMarks({ shown: battleMarksSetting });
       });
@@ -6767,6 +6825,7 @@
       });
       elements['loyal-forget-cancel'].addEventListener('click', () => { forgetArmed = false; renderControls(); });
       function onMotionPreferenceChange() {
+        playSparPlayer?.render();
         const keepsakeMovesAvatar = keepsakeMotionTimer !== null;
         if (illustratedMotionPreference?.matches) {
           stopKeepsakeReaction();
@@ -6780,7 +6839,12 @@
         if (document.hidden) comfort.stop();
         if (!alive) return;
         if (document.hidden) {
-          if (draftAttachment || current?.draftCheck || waitingForFirstChat(current)) closeDraftAttachment();
+          prepareDraftAttachment();
+          if (draftAttachment && canCheckDraft()) {
+            draftAttachment.visibilityEpoch++;
+            draftAttachment.rechecking = true;
+            clearTimeout(statusTimer); statusTimer = null;
+          } else if (draftAttachment || current?.draftCheck || waitingForFirstChat(current)) closeDraftAttachment();
           stopKeepsakeReaction();
           stopAvatarTouchReaction();
           stopProfileGreeting();
@@ -6799,7 +6863,10 @@
         if (current?.quietCompanion === true) {
           if (document.hidden && capturePending) stop('Image save cancelled.', { release: true, stopOrigin: 'panel-hidden' });
           renderControls();
-          if (!document.hidden && connected) void refreshStatus();
+          if (!document.hidden && connected) {
+            if (draftAttachment?.rechecking && canCheckDraft()) scheduleStatus(0);
+            else void refreshStatus();
+          }
           return;
         }
         if (document.hidden) { clearTimeout(statusTimer); statusTimer = null; if (liveOwned || livePending) endLive(true); else if (!pauseForVisibility('panel-hidden')) stop('Panel paused.', { release: true, stopOrigin: 'panel-hidden' }); }

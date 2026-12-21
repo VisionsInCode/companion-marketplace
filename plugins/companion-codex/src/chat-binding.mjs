@@ -55,8 +55,9 @@ const desktopLogParents = ['AppData', 'Local', 'Packages', 'OpenAI.Codex_2p2nqsd
 const desktopLogFile = /^codex-desktop-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-[0-9]{1,10})-t0-i1-([0-9]{1,16})-([0-9]{1,8})\.log$/i;
 const desktopEvent = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z info \[electron-message-handler\] (.*)$/;
 const subscription = /^Updating app event subscriptions for conversation conversationId=(\S+) hostId=local previousConversationId=(\S+) rendererWebContentsId=(\d{1,12}) rendererWindowAppearance=primary rendererWindowFocused=(?:true|false) rendererWindowId=(\d{1,12}) rendererWindowVisible=(true|false) server=companion subscriptionCount=\d{1,8} supported=(?:true|false)$/;
-const appStatus = /^Calling app tool conversationId=(\S+) durationMs=\d{1,12} hostId=local mcpAppId=(\S+) operation="App tool call" operationId=(\S+) rendererWebContentsId=(\d{1,12}) rendererWindowAppearance=primary rendererWindowFocused=(?:true|false) rendererWindowId=(\d{1,12}) rendererWindowVisible=(true|false) server=companion threadId=(\S+) tool=([a-z][a-z0-9_]{0,80})$/;
-const desktopTailBytes = 512 * 1024, desktopLogLimit = 8;
+const appStatus = /^Calling app tool conversationId=(\S+) durationMs=\d{1,12}(?:\.\d{1,20})? hostId=local mcpAppId=(\S+) operation="App tool call" operationId=(\S+) rendererWebContentsId=(\d{1,12}) rendererWindowAppearance=primary rendererWindowFocused=(?:true|false) rendererWindowId=(\d{1,12}) rendererWindowVisible=(true|false) server=companion threadId=(\S+) tool=([a-z][a-z0-9_]{0,80})$/;
+const desktopTailBytes = 512 * 1024, desktopLogLimit = 8, desktopTailAttempts = 3;
+export const DESKTOP_DRAFT_PENDING_REASONS = Object.freeze(['snapshot-busy', 'incomplete-record', 'missing-pair']);
 
 function linkedDesktopPanel(tail, draftId, savedId) {
   const pairedRenderers = new Map();
@@ -88,30 +89,113 @@ function linkedDesktopPanel(tail, draftId, savedId) {
   }
   const states = [...pairedRenderers.values()];
   if (states.includes('superseded')) return 'unavailable';
-  return tail.endsWith('\n') && states.includes('verified') ? 'verified' : 'pending';
+  if (tail && !tail.endsWith('\n')) return states.length ? 'incomplete' : 'partial';
+  if (states.includes('verified')) return 'verified';
+  return states.length ? 'pending' : 'missing';
 }
-async function desktopLogTail(path, expected) {
+function sameDesktopLog(info, expected) {
+  return info.isFile() && info.nlink === 1 && info.ino === expected.ino && info.dev === expected.dev && info.birthtimeMs === expected.birthtimeMs;
+}
+
+function newestDesktopLogs(names, onlySession) {
+  const currentFiles = new Map();
+  for (const name of names) {
+    const parts = desktopLogFile.exec(name);
+    if (!parts) continue;
+    const [, sessionId, stream, part] = parts, session = sessionId.toLowerCase();
+    if (onlySession && session !== onlySession) continue;
+    const rotation = stream.padStart(16, '0') + part.padStart(8, '0');
+    if (!currentFiles.has(session) || rotation > currentFiles.get(session).rotation) currentFiles.set(session, { name, rotation });
+  }
+  return currentFiles;
+}
+
+function sameDesktopSnapshot(info, expected) {
+  return info.size === expected.size && info.mtimeMs === expected.mtimeMs && info.ctimeMs === expected.ctimeMs;
+}
+
+async function desktopLogDirectories(root) {
+  let directories = [root];
+  for (const pattern of [/^\d{4}$/, /^\d{2}$/, /^\d{2}$/]) {
+    const next = [];
+    for (const directory of directories) {
+      const names = (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isDirectory() && pattern.test(entry.name))
+        .map(entry => entry.name).sort().reverse().slice(0, 2);
+      for (const name of names) {
+        const path = join(directory, name);
+        if ((await lstat(path)).isDirectory()) next.push(path);
+      }
+    }
+    directories = next;
+  }
+  return directories;
+}
+
+async function currentDesktopRoll(directory, name, session) {
+  return newestDesktopLogs(await readdir(directory), session).get(session)?.name === name;
+}
+
+async function currentDesktopSessionRoll(root, directory, name, session) {
+  for (const candidate of await desktopLogDirectories(root)) {
+    if (candidate === directory) return currentDesktopRoll(directory, name, session);
+    if (newestDesktopLogs(await readdir(candidate), session).has(session)) return false;
+  }
+  return false;
+}
+
+async function readDesktopSnapshot(path, expected) {
   const file = await open(path, 'r');
   try {
     const current = await file.stat();
-    if (!current.isFile() || current.nlink !== 1 || current.ino !== expected.ino ||
-        current.dev !== expected.dev || current.birthtimeMs !== expected.birthtimeMs) return null;
+    if (!sameDesktopLog(current, expected) || current.size < expected.size) return null;
     const start = Math.max(0, current.size - desktopTailBytes);
     const bytes = Buffer.alloc(current.size - start);
     const { bytesRead } = await file.read(bytes, 0, bytes.length, start);
-    const last = await lstat(path);
-    if (!last.isFile() || last.nlink !== 1 || last.ino !== current.ino || last.dev !== current.dev ||
-        last.birthtimeMs !== current.birthtimeMs || last.size !== current.size || last.mtimeMs !== current.mtimeMs ||
-        bytesRead !== bytes.length) return null;
-    const firstLine = start === 0 ? 0 : bytes.subarray(0, bytesRead).indexOf(10) + 1;
-    return start > 0 && firstLine === 0 ? '' : bytes.toString('utf8', firstLine, bytesRead);
+    const data = bytes.subarray(0, bytesRead);
+    const firstLine = start === 0 ? 0 : data.indexOf(10) + 1;
+    const text = start > 0 && firstLine === 0 ? '' : data.toString('utf8', firstLine);
+    return { current, text, completeRead: bytesRead === bytes.length };
   } finally { await file.close(); }
+}
+
+async function desktopLogTail(directory, name, session, expected, classify, attempts = desktopTailAttempts) {
+  const path = join(directory, name);
+  let relevant = false;
+  while (attempts > 0) {
+    attempts--;
+    const snapshot = await readDesktopSnapshot(path, expected);
+    if (!snapshot) break;
+    const status = classify(snapshot.text);
+    relevant ||= !['missing', 'partial'].includes(status);
+    if (!await currentDesktopRoll(directory, name, session)) break;
+    const last = await lstat(path);
+    if (!sameDesktopLog(last, expected) || last.size < snapshot.current.size) break;
+    if (sameDesktopSnapshot(last, snapshot.current) && snapshot.completeRead) return { status, info: last, attempts };
+    expected = last;
+  }
+  return { status: 'unstable', relevant };
+}
+
+async function verifyDesktopMatch(root, match, classify) {
+  const { directory, name, session } = match, path = join(directory, name);
+  let snapshot = match;
+  while (snapshot.status === 'verified') {
+    // Enumerate the dated hierarchy again, between checks of the matching file.
+    const before = await lstat(path);
+    if (!sameDesktopLog(before, snapshot.info) || before.size < snapshot.info.size) return 'unstable';
+    if (!await currentDesktopSessionRoll(root, directory, name, session)) return 'unstable';
+    const after = await lstat(path);
+    if (!sameDesktopLog(after, snapshot.info) || after.size < before.size) return 'unstable';
+    if (sameDesktopSnapshot(before, snapshot.info) && sameDesktopSnapshot(after, before)) return 'verified';
+    snapshot = await desktopLogTail(directory, name, session, after, classify, snapshot.attempts);
+  }
+  return snapshot.status;
 }
 
 // The native route supplies the saved identity. Desktop logs can
 // only corroborate that exact pair on the same local panel. Never return
 // paths, record contents, other identities or timing from this read.
-export async function readDesktopDraftTransition(draftId, savedId, { platform = process.platform, home = homedir() } = {}) {
+export async function readDesktopDraftTransition(draftId, savedId, { platform = process.platform, home = homedir(), onPending } = {}) {
   if (platform !== 'win32' || !isAbsolute(home) || !uuid(draftId) || !uuid(savedId)) return 'unavailable';
   draftId = draftId.toLowerCase(); savedId = savedId.toLowerCase();
   if (draftId === savedId) return 'unavailable';
@@ -122,51 +206,42 @@ export async function readDesktopDraftTransition(draftId, savedId, { platform = 
       root = join(root, part);
       if (!(await lstat(root)).isDirectory()) return 'unavailable';
     }
-    let directories = [root];
-    for (const pattern of [/^\d{4}$/, /^\d{2}$/, /^\d{2}$/]) {
-      const next = [];
-      for (const directory of directories) {
-        const names = (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isDirectory() && pattern.test(entry.name))
-          .map(entry => entry.name).sort().reverse().slice(0, 2);
-        for (const name of names) {
-          const path = join(directory, name);
-          if ((await lstat(path)).isDirectory()) next.push(path);
-        }
-      }
-      directories = next;
-    }
-    let scanned = 0, match = false;
+    const directories = await desktopLogDirectories(root);
+    let scanned = 0, match, unstable = false, incomplete = false, unresolvedMatch = false;
+    const classify = text => linkedDesktopPanel(text, draftId, savedId);
     const newerSessions = new Set();
-    for (const directory of directories) {
-      const currentFiles = new Map();
-      for (const name of await readdir(directory)) {
-        const parts = desktopLogFile.exec(name);
-        if (!parts) continue;
-        const [, sessionId, stream, part] = parts, session = sessionId.toLowerCase();
-        if (newerSessions.has(session)) continue;
-        const rotation = stream.padStart(16, '0') + part.padStart(8, '0');
-        if (!currentFiles.has(session) || rotation > currentFiles.get(session).rotation) currentFiles.set(session, { name, rotation });
-      }
+    scan: for (const directory of directories) {
+      const currentFiles = newestDesktopLogs(await readdir(directory));
+      for (const session of newerSessions) currentFiles.delete(session);
       // Evidence split across log rolls cannot prove the current panel's route.
       for (const session of currentFiles.keys()) newerSessions.add(session);
-      const names = [...currentFiles.values()].map(({ name }) => name).sort().reverse().slice(0, 4 * desktopLogLimit);
+      const names = [...currentFiles].sort((a, b) => b[1].name.localeCompare(a[1].name)).slice(0, 4 * desktopLogLimit);
       const files = [];
-      for (const name of names) {
-        const path = join(directory, name), info = await lstat(path);
-        if (info.isFile() && info.nlink === 1) files.push({ path, info });
+      for (const [session, { name }] of names) {
+        const info = await lstat(join(directory, name));
+        if (info.isFile() && info.nlink === 1) files.push({ name, session, info });
       }
       files.sort((a, b) => b.info.mtimeMs - a.info.mtimeMs);
-      for (const { path, info } of files) {
-        if (scanned === desktopLogLimit) return match ? 'verified' : 'pending';
+      for (const { name, session, info } of files) {
+        if (scanned === desktopLogLimit) break scan;
         scanned++;
-        const tail = await desktopLogTail(path, info);
-        if (tail === null) continue;
-        const status = linkedDesktopPanel(tail, draftId, savedId);
-        if (status === 'unavailable') return 'unavailable';
-        if (status === 'verified') match = true;
+        const tail = await desktopLogTail(directory, name, session, info, classify);
+        if (tail.status === 'unavailable') return 'unavailable';
+        if (tail.status === 'verified') match ??= { directory, name, session, ...tail };
+        if (tail.status === 'unstable') { unstable = true; unresolvedMatch ||= tail.relevant; }
+        if (tail.status === 'incomplete') { incomplete = true; unresolvedMatch = true; }
+        if (tail.status === 'partial') incomplete = true;
       }
     }
-    return match ? 'verified' : scanned ? 'pending' : 'unavailable';
+    if (match && !unresolvedMatch) {
+      const status = await verifyDesktopMatch(root, match, classify);
+      if (status === 'verified' || status === 'unavailable') return status;
+      unstable = status === 'unstable';
+      incomplete = status === 'incomplete' || status === 'partial';
+    }
+    if (!scanned) return 'unavailable';
+    onPending?.(unstable ? 'snapshot-busy' : incomplete ? 'incomplete-record' : 'missing-pair');
+    return 'pending';
   } catch { return 'unavailable'; }
 }
 

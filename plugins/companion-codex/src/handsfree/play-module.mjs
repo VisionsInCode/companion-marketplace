@@ -1,3 +1,5 @@
+import { SPAR_ARENA_ANIMALS, drawSparArena, prepareSparArena } from './spar-arena.mjs';
+
 export const COACHING_CUES = [
   { cueId: 'balanced', label: 'Balanced instinct', summary: 'Reads openings naturally without overcommitting.', unlockHint: 'Available from day one' },
   { cueId: 'heavy-commit', label: 'Wait for a heavy move', summary: 'Holds composure through feints and saves dodges for committed attacks.', unlockHint: 'Complete 1 timing drill' },
@@ -119,7 +121,7 @@ export const COACHING_ANIMALS = {
 };
 
 export function animalCoachingInfo(animalId) {
-  return COACHING_ANIMALS[animalId] || COACHING_ANIMALS.cat;
+  return Object.hasOwn(COACHING_ANIMALS, animalId) ? COACHING_ANIMALS[animalId] : COACHING_ANIMALS.cat;
 }
 
 const legacyPandaVariations = { standard: 'bamboo-strike', 'wide-ripple': 'rolling-thunder', 'heavy-stomp': 'iron-paw' };
@@ -165,383 +167,259 @@ export function keepsakeSvg(id) {
   return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5 21 22H7Z" fill="#e86f3a" stroke="#442112" stroke-width="1.7" stroke-linejoin="round"/><path d="M10.4 14h7.2" stroke="#fff4e4" stroke-width="2.4" stroke-linecap="round"/><rect x="5" y="21" width="18" height="3" rx="1.2" fill="#d95826" stroke="#442112" stroke-width="1.4"/></svg>`;
 }
 
-const ANIMAL_COLORS = {
-  cat: '#9aa4b2', bear: '#c48148', owl: '#d6ae76', rabbit: '#f2dfd0',
-  tiger: '#eb8c3b', mouse: '#b5b8c2', octopus: '#e57ab2', dog: '#d9a452', lion: '#e5b247', panda: '#dde3eb',
-  penguin: '#4db7df',
+const practiceActions = {
+  cat: { sideways: 'dodge-sideways', retreat: 'retreat', 'spring-forward': 'spring-forward' },
+  owl: { 'silent-swoop': 'silent-swoop', updraft: 'sharp-updraft' },
+  rabbit: { 'high-arc': 'high-arc', 'counter-hop': 'counter-hop' },
+  panda: { 'bamboo-strike': 'bamboo-strike', 'rolling-thunder': 'rolling-thunder', 'iron-paw': 'iron-paw' },
+  penguin: { 'belly-slide': 'belly-slide', 'frost-flurry': 'frost-flurry', 'flipper-parry': 'flipper-parry' },
+};
+const practiceBeats = {
+  'dodge-sideways': ['ear-flick', 'decoy-hit', true], retreat: ['ear-flick', 'decoy-hit', true],
+  'spring-forward': ['ear-flick', 'decoy-hit', true],
+  groundbeat: ['paws-planted', 'groundbeat-ripple'],
+  gust: ['scarf-lift', 'gust-sweep'], 'silent-swoop': ['stealth-hush', 'stealth-snatch'],
+  'sharp-updraft': ['scarf-lift', 'sharp-updraft'],
+  'binky-vault': ['crouch', 'vault-clear', true], 'high-arc': ['crouch', 'vault-clear', true],
+  'counter-hop': ['crouch', 'counter-hop'],
+  'ember-pounce': ['tail-flick', 'pounce-impact'], hotfix: ['mug-glint', 'glitch-evade', true],
+  'beat-sweep': ['beat-tap', 'beat-sweep'], 'trail-rush': ['nose-drop', 'trail-catch'],
+  'mane-swish': ['mane-puff', 'mane-wave'],
+  'bamboo-strike': ['bamboo-ready', 'bamboo-strike'], 'rolling-thunder': ['roll-curl', 'rolling-thunder'],
+  'iron-paw': ['palm-ready', 'iron-paw'], 'belly-slide': ['belly-tuck', 'belly-slide-hit'],
+  'frost-flurry': ['snow-scoop', 'frost-chill'], 'flipper-parry': ['chest-puff', 'flipper-parry'],
 };
 
+function practiceFighter(animal, name, companionId, coachName, choice, cueId, warmedUp) {
+  const info = animalCoachingInfo(animal);
+  const { variationId, label } = resolveCoachingVariation(info, choice);
+  const actionId = practiceActions[info.animal]?.[variationId] ?? info.moveId;
+  return { companionId, name, coachName, portraitKey: info.animal, animal: info.animal,
+    moveId: info.moveId, variationId, variationLabel: label, actionId, cueId, warmedUp };
+}
+
+const catFootwork = {
+  'dodge-sideways': [[-0.8, -0.5], [-0.74, -2.35], [-1.85, -0.64]],
+  retreat: [[-1.6, 0.6], [-3.6, 0.94], [-2.94, 1.22]],
+  'spring-forward': [[-0.43, 0.46], [0.83, 1.31], [-0.9, 1.85]],
+};
+
+// The local spar still selects the winner up front. These beats stage that outcome
+// and preview the equipped practice move without introducing new rewards or rules.
 export function createOfflineSparSimulation({ playerAnimal, playerName, variationId, cueId, warmedUp, rival }) {
   const rivalAnimal = rival?.animal || (playerAnimal === 'bear' ? 'owl' : 'bear');
-  const rivalName = rival?.name || (rivalAnimal === 'owl' ? 'Moss' : 'Bramble');
-  const pInfo = animalCoachingInfo(playerAnimal);
-  const rInfo = animalCoachingInfo(rivalAnimal);
-  const playerPandaMove = playerAnimal === 'panda' ? resolveCoachingVariation(pInfo, variationId) : null;
-  const rivalPandaMove = rivalAnimal === 'panda' ? rInfo.variations[0] : null;
-  const playerAction = playerPandaMove?.variationId ?? pInfo.moveId;
-  const rivalAction = rivalPandaMove?.variationId ?? rInfo.moveId;
-  const participants = [
-    { companionId: 'local-player', name: playerName || 'Companion', coachName: 'You', portraitKey: playerAnimal, animal: playerAnimal, moveId: pInfo.moveId, variationId: playerPandaMove?.variationId || variationId || pInfo.variations[0].variationId, actionId: playerAction, cueId: cueId || 'balanced', warmedUp: Boolean(warmedUp) },
-    { companionId: rival?.companionId || 'offline-rival', name: rivalName, coachName: rival?.coachName || 'Rival', portraitKey: rival?.portraitKey || rivalAnimal, animal: rivalAnimal, moveId: rInfo.moveId, variationId: rInfo.variations[0].variationId, actionId: rivalAction, cueId: 'balanced', warmedUp: false },
-  ];
+  const player = practiceFighter(playerAnimal, playerName || 'Companion', 'local-player', 'You', variationId, cueId || 'balanced', Boolean(warmedUp));
+  const challenger = practiceFighter(rivalAnimal, rival?.name || (rivalAnimal === 'owl' ? 'Moss' : 'Bramble'),
+    rival?.companionId || 'offline-rival', rival?.coachName || 'Rival', null, 'balanced', false);
+  const participants = [player, challenger];
   const durationTicks = 150;
-  const events = [];
-  let px = -3.4, py = 0.4, rx = 3.4, ry = -0.4;
-  let pActive = true, rActive = true;
   const seed = (playerName || 'C').length * 13 + Date.now() % 97;
   const playerWins = warmedUp ? (seed % 5 !== 0) : (seed % 2 === 0);
+  const winner = playerWins ? player : challenger;
+  const runnerUp = playerWins ? challenger : player;
+  const events = [];
   const highlights = [];
 
-  for (let tick = 0; tick <= durationTicks; tick += 5) {
-    const t = tick / durationTicks;
-    if (tick === 20) {
-      events.push({ type: 'cue', tick, companionId: participants[1].companionId, observationId: 'feint' });
-    }
-    if (tick === 45) {
-      events.push({ type: 'decision', tick, companionId: participants[0].companionId, actionId: playerAction, decisionSource: 'rules', cueId: cueId || null });
-      events.push({ type: 'effect', tick, sourceCompanionId: participants[0].companionId, targetCompanionId: participants[1].companionId, effectId: playerPandaMove?.variationId ?? (pInfo.moveId === 'afterimage' ? 'decoy-hit' : 'groundbeat-ripple') });
-      highlights.push({ tick, moment: '0:04', label: `${participants[0].name} opens cleanly with ${playerPandaMove?.label ?? pInfo.moveName}!`, companionId: participants[0].companionId, companionName: participants[0].name });
-    }
-    if (tick === 85) {
-      events.push({ type: 'decision', tick, companionId: participants[1].companionId, actionId: rivalAction, decisionSource: 'rules' });
-      if (rivalPandaMove) events.push({ type: 'effect', tick, sourceCompanionId: participants[1].companionId, targetCompanionId: participants[0].companionId, effectId: rivalAction });
-    }
-    if (tick === 115) {
-      const winner = playerWins ? participants[0] : participants[1];
-      const loser = playerWins ? participants[1] : participants[0];
-      events.push({ type: 'effect', tick, sourceCompanionId: winner.companionId, targetCompanionId: loser.companionId, effectId: 'ring-out' });
-      highlights.push({ tick, moment: '0:11', label: `${winner.name} sends ${loser.name} over the clay rim!`, companionId: winner.companionId, companionName: winner.name });
-      if (playerWins) rActive = false; else pActive = false;
-    }
-
-    const orbit = t * Math.PI * 3.1;
-    px = pActive ? Math.cos(orbit + Math.PI) * (3.2 - t * 1.4) : -7.6;
-    py = pActive ? Math.sin(orbit + Math.PI) * 2.1 : 1.5;
-    rx = rActive ? Math.cos(orbit) * (3.2 - t * 1.1) : 7.6;
-    ry = rActive ? Math.sin(orbit) * 2.1 : -1.5;
-
-    events.push({
-      type: 'state',
-      tick,
-      poses: [
-        { companionId: participants[0].companionId, x: Math.round(px * 10) / 10, y: Math.round(py * 10) / 10, poseId: !pActive ? 'out' : tick >= 115 && playerWins ? 'victory' : tick === 45 ? playerPandaMove?.variationId ?? 'stomp' : 'move', active: pActive },
-        { companionId: participants[1].companionId, x: Math.round(rx * 10) / 10, y: Math.round(ry * 10) / 10, poseId: !rActive ? 'out' : tick >= 115 && !playerWins ? 'victory' : tick === 85 ? rivalPandaMove?.variationId ?? 'gust' : 'move', active: rActive },
-      ],
-    });
+  function exchange(tick, source, target) {
+    const [observationId, effectId, evades] = practiceBeats[source.actionId];
+    events.push(
+      { type: 'cue', tick: tick - 6, companionId: source.companionId, observationId },
+      { type: 'decision', tick, companionId: source.companionId, actionId: source.actionId, decisionSource: 'rules', cueId: source.cueId },
+      { type: 'effect', tick: tick + (evades ? 1 : 2),
+        sourceCompanionId: evades ? target.companionId : source.companionId,
+        targetCompanionId: evades ? source.companionId : target.companionId, effectId },
+    );
   }
+  events.push({ type: 'cue', tick: 20, companionId: challenger.companionId, observationId: 'feint' });
+  exchange(45, player, challenger);
+  exchange(85, challenger, player);
+  exchange(112, winner, runnerUp);
+  events.push({ type: 'effect', tick: 115, sourceCompanionId: winner.companionId, targetCompanionId: runnerUp.companionId, effectId: 'ring-out' });
 
-  const winner = playerWins ? participants[0] : participants[1];
-  const runnerUp = playerWins ? participants[1] : participants[0];
+  highlights.push(
+    { tick: 45, moment: '0:04', label: player.name + ' opens cleanly with ' +
+      (player.animal === 'panda' || player.animal === 'penguin' ? player.variationLabel : animalCoachingInfo(player.animal).moveName) + '!',
+      companionId: player.companionId, companionName: player.name },
+    { tick: 115, moment: '0:11', label: winner.name + ' sends ' + runnerUp.name + ' over the clay rim!',
+      companionId: winner.companionId, companionName: winner.name },
+  );
+
+  const press = player.cueId === 'open-aggressive' ? 0.9 : player.cueId === 'heavy-commit' ? -0.75 : 0;
+  const orbit = player.cueId === 'edge-guard' ? 0.45 : 1;
+  const dodge = practiceBeats[player.actionId][2];
+  const footwork = catFootwork[player.actionId];
+  const leftNearRim = -5.95, rightNearRim = 5.95;
+  // [tick, player x/y, rival x/y]. Approach, contact, recoil and reset are distinct beats.
+  const positions = [
+    [0, -3.8, 0.38, 3.8, -0.42],
+    [12, -3.24 + press, 0.92 * orbit, 3.13, -0.88],
+    [20, -2.37 + press, 1.7 * orbit, 2.45, -1.61],
+    [27, -2.95 + press, 2.08 * orbit, 1.37, -1.12],
+    [36, -1.70 + press * 0.3, 0.99 * orbit, 1.66, -0.34],
+    [42, -1.75, 0.53, 1.15, 0.05],
+    [47, ...(footwork?.[0] ?? [-0.91, 0.21]), 0.99, -0.14],
+    [53, ...(footwork?.[1] ?? (dodge ? [-2.52, 1.35] : [-0.98, 0.28])), footwork ? 1.89 : dodge ? 0.1 : 3.53, -0.66],
+    [61, ...(footwork?.[2] ?? [-2.14, 1.48 * orbit]), 3.11, 0.32],
+    [71, -3.12, -0.63 * orbit, 2.01, 1.57],
+    [78, -2.02, -0.57 * orbit, 1.42, 0.87],
+    [87, -0.99, -0.32, 0.86, 0.16],
+    [94, -3.75, -0.82, 1.52, 0.16],
+    [101, playerWins ? -1.65 : -4.85, 0.17, playerWins ? 4.85 : 1.65, 0.17],
+    [107, playerWins ? 1.94 : -5.49, 0.94, playerWins ? 5.49 : -1.94, 0.61],
+    [114, playerWins ? 4.1 : leftNearRim, 0.78, playerWins ? rightNearRim : -4.1, 0.82],
+    [115, playerWins ? 4.35 : -8.24, 0.80, playerWins ? 8.24 : -4.35, 0.80],
+    [124, playerWins ? 3.75 : -8.24, 0.94, playerWins ? 8.24 : -3.75, 0.86],
+    [138, playerWins ? 3.35 : -8.24, 0.81, playerWins ? 8.24 : -3.35, 0.94],
+    [150, playerWins ? 3.35 : -8.24, 0.81, playerWins ? 8.24 : -3.35, 0.94],
+  ];
+  let step = 0;
+  for (let tick = 0; tick <= durationTicks; tick++) {
+    while (step + 1 < positions.length - 1 && positions[step + 1][0] <= tick) step++;
+    const a = positions[step], b = positions[step + 1];
+    const fraction = (tick - a[0]) / (b[0] - a[0]);
+    const poses = participants.map((fighter, i) => {
+      const first = 1 + i * 2;
+      const active = tick < 115 || fighter === winner;
+      let poseId = tick < 10 ? 'stance' : 'move';
+      if (tick >= 115) poseId = active ? 'victory' : 'out';
+      if (tick === 45 && i === 0 || tick === 85 && i === 1) poseId = fighter.actionId;
+      return { companionId: fighter.companionId, x: a[first] + (b[first] - a[first]) * fraction,
+        y: a[first + 1] + (b[first + 1] - a[first + 1]) * fraction, poseId, active };
+    });
+    events.push({ type: 'state', tick, poses });
+  }
+  events.sort((a, b) => a.tick - b.tick);
+
   return {
-    matchId: `offline-spar-${Date.now()}`,
+    matchId: 'offline-spar-' + Date.now(),
     rulesVersion: 'ring-v1',
     ticksPerSecond: 10,
     durationTicks,
     winnerCompanionId: winner.companionId,
     participants,
-    placements: [
-      { companionId: winner.companionId, name: winner.name, coachName: winner.coachName, portraitKey: winner.portraitKey, animal: winner.animal, placement: 1, highlights: [] },
-      { companionId: runnerUp.companionId, name: runnerUp.name, coachName: runnerUp.coachName, portraitKey: runnerUp.portraitKey, animal: runnerUp.animal, placement: 2, highlights: [] },
-    ],
+    placements: [winner, runnerUp].map((fighter, index) => ({ ...fighter, placement: index + 1, highlights: [] })),
     highlights,
     events,
     offline: true,
   };
 }
 
-export function createMiniSparPlayer(canvas, captionEl, timeEl, { onFinish, onPauseChange, reducedMotion = () => false } = {}) {
+export function createSparImageCache(readStorySheet, createImage = () => typeof Image === 'function' ? new Image() : null) {
+  const decoded = new Map();
+  const pending = new Map();
+
+  function load(key) {
+    if (key !== 'stadium' && !SPAR_ARENA_ANIMALS.includes(key)) return Promise.resolve(null);
+    if (decoded.has(key)) {
+      const image = decoded.get(key);
+      decoded.delete(key);
+      decoded.set(key, image);
+      return Promise.resolve(image);
+    }
+    if (pending.has(key)) return pending.get(key);
+    const image = createImage();
+    if (!image || typeof readStorySheet !== 'function') return Promise.resolve(null);
+    const job = Promise.resolve().then(async () => {
+      const data = await readStorySheet(key, key === 'stadium' ? 'arena-stadium' : 'arena-fighter');
+      if (typeof data !== 'string' || !data.startsWith('data:image/webp;base64,')) return null;
+      const decodedImage = await new Promise(resolve => {
+        const finish = loaded => {
+          image.onload = null;
+          image.onerror = null;
+          resolve(loaded);
+        };
+        image.onload = () => {
+          const width = key === 'stadium' ? 1280 : 1024;
+          const height = key === 'stadium' ? 720 : 256;
+          finish(image.naturalWidth === width && image.naturalHeight === height ? image : null);
+        };
+        image.onerror = () => finish(null);
+        image.src = data;
+      });
+      if (decodedImage) {
+        decoded.set(key, decodedImage);
+        if (decoded.size > 5) decoded.delete(decoded.keys().next().value);
+      }
+      return decodedImage;
+    }).catch(() => null).finally(() => pending.delete(key));
+    pending.set(key, job);
+    return job;
+  }
+
+  return { load };
+}
+
+export function createMiniSparPlayer(canvas, captionEl, timeEl, { onFinish, onPauseChange, reducedMotion = () => false, artwork } = {}) {
   const ctx = canvas.getContext?.('2d');
-  let spar = null;
-  let stateFrames = [];
-  let fxList = [];
-  let names = new Map();
+  let session = null;
   let tick = 0;
   let playing = false;
   let pausedForAgent = false;
   let rafId = null;
-  let lastTs = 0;
+  let lastTs = null;
   let finishedReported = false;
+  let resizeObserver = null;
 
-  function samplePoses(tFloat) {
-    const out = new Map();
-    if (!stateFrames.length) return out;
-    let lo = 0, hi = stateFrames.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (stateFrames[mid].tick <= tFloat) lo = mid; else hi = mid - 1;
-    }
-    const a = stateFrames[lo];
-    const b = stateFrames[Math.min(lo + 1, stateFrames.length - 1)];
-    const span = Math.max(1, b.tick - a.tick);
-    const alpha = b.tick === a.tick ? 0 : Math.max(0, Math.min(1, (tFloat - a.tick) / span));
-    for (const p of spar.participants) {
-      const pa = a.poses.get(p.companionId);
-      const pb = b.poses.get(p.companionId) ?? pa;
-      if (!pa || !pb) continue;
-      out.set(p.companionId, {
-        x: pa.x + (pb.x - pa.x) * alpha,
-        y: pa.y + (pb.y - pa.y) * alpha,
-        poseId: alpha >= 0.55 ? pb.poseId : pa.poseId,
-        active: alpha >= 0.5 ? pb.active : pa.active,
-      });
-    }
-    return out;
-  }
-
-  function drawRing() {
-    const w = canvas.width, h = canvas.height;
-    const cx = w / 2, cy = h / 2 + 6;
-    const scaleX = (w * 0.39) / 7;
-    const scaleY = (h * 0.36) / 7;
-    const sx = x => cx + x * scaleX;
-    const sy = y => cy + y * scaleY;
-
-    ctx.clearRect(0, 0, w, h);
-
-    // Warm clay ring
-    ctx.fillStyle = '#181c22';
-    ctx.fillRect(0, 0, w, h);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 4, 7.45 * scaleX, 7.45 * scaleY, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#8b6844';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 7.15 * scaleX, 7.15 * scaleY, 0, 0, Math.PI * 2);
-    const grad = ctx.createRadialGradient(cx, cy - 10, 12, cx, cy, 7.2 * scaleX);
-    grad.addColorStop(0, '#f2dfba');
-    grad.addColorStop(0.82, '#dfbe89');
-    grad.addColorStop(1, '#c39a62');
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.strokeStyle = '#9c7240';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Inner ring circle
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 3.2 * scaleX, 3.2 * scaleY, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(130, 92, 46, 0.25)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    const poses = samplePoses(tick);
-
-    // Move FX
-    for (const fx of fxList) {
-      if (tick < fx.tick || tick > fx.tick + fx.dur) continue;
-      const p = (tick - fx.tick) / fx.dur;
-      const x1 = sx(fx.x), y1 = sy(fx.y);
-      ctx.save();
-      if (fx.kind === 'ring-out') {
-        ctx.beginPath();
-        ctx.arc(x1, y1, 10 + p * 26, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(246, 178, 52, ${1 - p})`;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (fx.kind === 'bamboo-strike') {
-        const trail = p * Math.PI;
-        ctx.beginPath();
-        ctx.ellipse(x1, y1, 21 + p * 16, 13 + p * 6, -.2, trail - Math.PI, trail);
-        ctx.strokeStyle = `rgba(72, 152, 72, ${1 - p})`;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (fx.kind === 'rolling-thunder') {
-        ctx.beginPath();
-        ctx.ellipse(x1, y1, 18 + p * 8, 11 + p * 6, p * Math.PI * 2, 0, Math.PI * 1.65);
-        ctx.strokeStyle = `rgba(78, 105, 163, ${1 - p})`;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (fx.kind === 'iron-paw') {
-        ctx.beginPath();
-        for (const angle of [-.7, 0, .7, Math.PI - .7, Math.PI, Math.PI + .7]) {
-          const inner = 15 + p * 8, outer = 24 + p * 9;
-          ctx.moveTo(x1 + inner * Math.cos(angle), y1 + inner * Math.sin(angle));
-          ctx.lineTo(x1 + outer * Math.cos(angle), y1 + outer * Math.sin(angle));
-        }
-        ctx.strokeStyle = `rgba(212, 142, 47, ${1 - p})`;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (fx.kind === 'hotfix') {
-        ctx.font = '800 12px ui-monospace, Consolas, monospace';
-        ctx.fillStyle = `rgba(20, 216, 98, ${1 - p})`;
-        ctx.textAlign = 'center';
-        ctx.fillText('</>', x1, y1 - 8 - p * 14);
-      } else if (fx.kind === 'afterimage') {
-        ctx.beginPath();
-        ctx.arc(x1, y1, 16, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(90, 232, 208, ${(1 - p) * 0.45})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(60, 199, 173, ${1 - p})`;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      } else if (fx.kind === 'polar') {
-        ctx.beginPath();
-        ctx.ellipse(x1, y1, (1.2 + p * 3.0) * scaleX, (1.2 + p * 3.0) * scaleY, 0, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(142, 224, 247, ${(1 - p) * 0.28})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(64, 196, 232, ${1 - p})`;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.ellipse(x1, y1, (1.1 + p * 3.2) * scaleX, (1.1 + p * 3.2) * scaleY, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(220, 118, 42, ${1 - p})`;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Draw fighters
-    const order = [...spar.participants].sort((a, b) => (poses.get(a.companionId)?.y ?? 0) - (poses.get(b.companionId)?.y ?? 0));
-    for (let idx = 0; idx < order.length; idx++) {
-      const p = order[idx];
-      const pose = poses.get(p.companionId);
-      if (!pose) continue;
-      const x = sx(pose.x), y = sy(pose.y);
-      const isPlayer = p.companionId === spar.participants[0].companionId;
-      const bob = !pose.active ? 0 : pose.poseId === 'victory' ? -Math.abs(Math.sin(tick * 0.45)) * 7 : -Math.abs(Math.sin(tick * 0.32 + idx)) * 2.5;
-      ctx.save();
-      if (!pose.active) ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 13, 14, 5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(54, 38, 22, 0.25)';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(x, y + bob, 16, 0, Math.PI * 2);
-      ctx.fillStyle = ANIMAL_COLORS[p.animal] || '#d5e7b5';
-      ctx.fill();
-      ctx.lineWidth = isPlayer ? 3 : 2;
-      ctx.strokeStyle = isPlayer ? '#5fc46a' : '#3a2d22';
-      ctx.stroke();
-
-      // Cute animal initial badge inside token
-      ctx.fillStyle = '#1b1d20';
-      ctx.font = '800 12px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText((p.name || 'C').slice(0, 2).toUpperCase(), x, y + bob + 1);
-
-      // Red training headband when Warmed Up!
-      if (p.warmedUp && pose.active) {
-        const by = y + bob - 9;
-        ctx.beginPath();
-        ctx.moveTo(x - 13, by + 1);
-        ctx.quadraticCurveTo(x, by - 3, x + 13, by + 1);
-        ctx.strokeStyle = '#d93b2e';
-        ctx.lineWidth = 3.5;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-        const fl = Math.sin(tick * 0.5) * 2;
-        ctx.beginPath();
-        ctx.moveTo(x + 12, by + 1);
-        ctx.lineTo(x + 19, by + 4 + fl);
-        ctx.strokeStyle = '#ef5548';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      // Name pill
-      ctx.font = '700 10px system-ui, sans-serif';
-      const tw = ctx.measureText(p.name).width + 10;
-      ctx.fillStyle = isPlayer ? '#214229' : 'rgba(24, 28, 34, 0.86)';
-      ctx.beginPath();
-      ctx.roundRect(x - tw / 2, y + bob - 32, tw, 14, 5);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(p.name, x, y + bob - 25);
-      ctx.restore();
-    }
-
+  function clockLabel(seconds) {
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   }
 
   function render() {
-    if (!spar) return;
-    if (ctx) drawRing();
-    const tps = Math.max(1, spar.ticksPerSecond || 10);
-    const sec = Math.floor(tick / tps);
-    const totalSec = Math.floor((spar.durationTicks || 150) / tps);
-    const timeLabel = `0:${String(sec).padStart(2, '0')} / 0:${String(totalSec).padStart(2, '0')}`;
+    if (!session) return;
+    const { timeline, images, displayWidth } = session;
+    const frame = drawSparArena(ctx, tick, timeline, images, {
+      displayWidth, reducedMotion: reducedMotion(), showMoveHeading: false,
+    });
+    const timeLabel = clockLabel(Math.floor(tick / timeline.tps)) + ' / ' + clockLabel(Math.floor(timeline.duration / timeline.tps));
     if (timeEl && timeEl.textContent !== timeLabel) timeEl.textContent = timeLabel;
-
-    const latestFx = [...fxList].reverse().find(f => f.tick <= tick);
-    if (captionEl) {
-      let caption;
-      if (tick >= spar.durationTicks) {
-        const winner = spar.participants.find(p => p.companionId === spar.winnerCompanionId);
-        caption = `${winner?.name || 'Winner'} wins the spar!`;
-      } else if (latestFx) {
-        caption = latestFx.caption;
-      } else {
-        caption = `${spar.participants[0].name} vs ${spar.participants[1].name} — opening exchange!`;
-      }
-      if (captionEl.textContent !== caption) captionEl.textContent = caption;
-    }
+    if (captionEl && captionEl.textContent !== frame.caption) captionEl.textContent = frame.caption;
   }
 
   function finish() {
-    tick = spar.durationTicks;
+    tick = session.timeline.duration;
     playing = false;
     rafId = null;
     render();
     if (!finishedReported) {
       finishedReported = true;
-      onFinish?.(spar);
+      onFinish?.(session.spar);
     }
   }
 
   function step(ts) {
-    if (!playing || !spar) return;
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(80, ts - lastTs);
+    if (!playing || !session) return;
+    const dt = lastTs === null ? 0 : Math.min(80, ts - lastTs);
     lastTs = ts;
-    const tps = spar.ticksPerSecond || 10;
-    tick = Math.min(spar.durationTicks, tick + (dt / 1000) * tps);
-    if (tick >= spar.durationTicks || reducedMotion()) { finish(); return; }
+    tick = Math.min(session.timeline.duration, tick + (dt / 1000) * session.timeline.tps);
+    if (tick >= session.timeline.duration || reducedMotion()) { finish(); return; }
     render();
     rafId = requestAnimationFrame(step);
   }
 
-  function load(nextSpar) {
+  function load(spar) {
     stop();
-    spar = nextSpar;
-    stateFrames = [];
-    fxList = [];
-    names = new Map((spar.participants || []).map(p => [p.companionId, p.name]));
-    for (const ev of spar.events || []) {
-      if (ev.type === 'state') {
-        stateFrames.push({ tick: ev.tick, poses: new Map(ev.poses.map(p => [p.companionId, p])) });
-      }
-    }
-    for (const ev of spar.events || []) {
-      if (ev.type === 'decision' || ev.type === 'effect') {
-        const srcId = ev.type === 'decision' ? ev.companionId : ev.sourceCompanionId;
-        const poses = samplePoses(ev.tick);
-        const pos = poses.get(srcId) || { x: 0, y: 0 };
-        const who = names.get(srcId) || 'Companion';
-        const moveId = ev.type === 'effect' ? ev.effectId : ev.actionId;
-        const pandaMove = COACHING_ANIMALS.panda.variations.find(move => move.variationId === moveId);
-        const isPolar = ['belly-slide', 'frost-flurry', 'flipper-parry', 'belly-slide-hit', 'frost-chill'].includes(moveId);
-        const kind = pandaMove?.variationId ?? (isPolar
-          ? 'polar'
-          : ev.type === 'effect'
-            ? ev.effectId
-            : (ev.actionId === 'hotfix' ? 'hotfix' : ['dodge-sideways', 'retreat', 'spring-forward'].includes(ev.actionId) ? 'afterimage' : 'ripple'));
-        const caption = ev.type === 'effect' && ev.effectId === 'ring-out'
-          ? `${who} sends ${names.get(ev.targetCompanionId) || 'rival'} over the rim!`
-          : ev.type === 'effect' && ev.effectId === 'decoy-hit'
-            ? `${names.get(ev.targetCompanionId) || 'Companion'} fools ${who} with Afterimage!`
-            : `${who} unleashes ${pandaMove?.label ?? moveId}!`;
-        fxList.push({ tick: ev.tick, dur: 14, kind, x: pos.x, y: pos.y, caption });
-      }
+    const next = { spar, timeline: prepareSparArena(spar), images: new Map(), displayWidth: canvas.clientWidth };
+    session = next;
+    if (ctx && typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(entries => {
+        if (session !== next || !entries[0]?.contentRect.width) return;
+        next.displayWidth = entries[0].contentRect.width;
+        render();
+      });
+      resizeObserver.observe(canvas);
     }
     tick = 0;
     finishedReported = false;
-    pausedForAgent = false;
     playing = true;
-    lastTs = 0;
+    lastTs = null;
     onPauseChange?.(false);
+    if (ctx && artwork) for (const key of next.timeline.assets) {
+      artwork.load(key).then(image => {
+        if (session !== next || !image) return;
+        next.images.set(key, image);
+        render();
+      });
+    }
     if (reducedMotion()) { finish(); return; }
     render();
     rafId = requestAnimationFrame(step);
@@ -551,33 +429,35 @@ export function createMiniSparPlayer(canvas, captionEl, timeEl, { onFinish, onPa
     if (!playing) return false;
     playing = false;
     pausedForAgent = forAgent;
-    if (rafId) cancelAnimationFrame(rafId);
+    if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     onPauseChange?.(forAgent);
     return true;
   }
 
   function resume() {
-    if (!spar || playing || tick >= spar.durationTicks) return;
+    if (!session || playing || tick >= session.timeline.duration) return;
     pausedForAgent = false;
     playing = true;
-    lastTs = 0;
+    lastTs = null;
     onPauseChange?.(false);
+    if (reducedMotion()) { finish(); return; }
     rafId = requestAnimationFrame(step);
   }
 
   function stop() {
     playing = false;
     pausedForAgent = false;
-    if (rafId) cancelAnimationFrame(rafId);
+    session = null;
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
   }
 
   return {
-    load,
-    pause,
-    resume,
-    stop,
+    load, pause, resume, stop, render,
     isActive: () => playing,
     isPausedForAgent: () => pausedForAgent,
   };

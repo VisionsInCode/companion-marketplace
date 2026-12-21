@@ -17,6 +17,7 @@ import { createDiaryProtocol, diaryToolNames, diaryTools, validDiaryArguments } 
 import { createLeagueProtocol, leagueToolNames, leagueTools, validLeagueArguments } from './league-protocol.mjs';
 import { createMeetingProtocol, meetingTools, meetingToolNames, validMeetingArguments } from './meeting-notes.mjs';
 import { companionDataRoot } from './companion-data.mjs';
+import { STORYBOOK_ARTWORK_IDS, STORYBOOK_SHEETS, storybookSheet, validStorybookSelection } from './handsfree/storybook-bundle.mjs';
 import { APPEARANCE_LOOKS, explicitProfileActions, MAX_REPLY_STYLE_LENGTH } from './companion-profile.mjs';
 
 import { COMPANION_VERSION, inspectCompanionVersion, inspectPreparedCompanionVersion } from './companion-version.mjs';
@@ -46,10 +47,10 @@ export const handsfreeTools = [
   },
   {
     name: 'handsfree_storybook', title: 'Load local companion artwork',
-    description: 'Read one packaged drawing sheet for the companion preview. No chat, audio or user files are accessed.',
+    description: 'Read one packaged Storybook or Quick Spar drawing. No chat, audio or user files are accessed.',
     inputSchema: { type: 'object', properties: {
-      animal: { type: 'string', enum: HANDSFREE_AVATARS },
-      sheet: { type: 'string', enum: ['poses', 'actions'] },
+      animal: { type: 'string', enum: STORYBOOK_ARTWORK_IDS },
+      sheet: { type: 'string', enum: STORYBOOK_SHEETS },
     }, required: ['animal', 'sheet'], additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { visibility: ['app'] } },
@@ -225,10 +226,9 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
       case 'tools/call': {
         const args = Object.hasOwn(params, 'arguments') ? params.arguments : {};
         if (params.name === 'handsfree_storybook') {
-          if (!object(args) || Object.keys(args).length !== 2 || !HANDSFREE_AVATARS.includes(args.animal) ||
-              !['poses', 'actions'].includes(args.sheet)) return failure(id, -32602, 'Invalid artwork selection.');
+          if (!object(args) || Object.keys(args).length !== 2 || !Object.hasOwn(args, 'animal') || !Object.hasOwn(args, 'sheet') ||
+              !validStorybookSelection(args.animal, args.sheet)) return failure(id, -32602, 'Invalid artwork selection.');
           try {
-            const { storybookSheet } = await import('./handsfree/storybook-bundle.mjs');
             const blob = await storybookSheet(args.animal, args.sheet);
             return success(id, { content: [], _meta: { storybook: { animal: args.animal, sheet: args.sheet, blob } } });
           } catch { return failure(id, -32002, 'Artwork unavailable.'); }
