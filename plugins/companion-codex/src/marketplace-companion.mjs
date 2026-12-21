@@ -1,7 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ChatBindingError, createChatRouter, helperInfoToolName, helperToolNames, hostThreadId, readThreadMetadata, selectHelperTool, verifiedMetadata } from './chat-binding.mjs';
+import { ChatBindingError, createChatRouter, helperInfoToolName, helperToolNames, hostThreadId, readThreadMetadata, selectHelperTool, ThreadMetadataUnavailable, verifiedMetadata } from './chat-binding.mjs';
 import { UUID } from './contract.mjs';
 import { validateHandsfreeConfig } from './handsfree-core.mjs';
 import { serveHandsfree, serveHandsfreeProtocol } from './handsfree-server.mjs';
@@ -20,6 +20,7 @@ import { createSubagentActivity, withoutCachedPendingQuestion } from './subagent
 import { inspectCompanionVersion } from './companion-version.mjs';
 
 const controlKeys = ['action', 'frontendId', 'rendererGeneration'];
+const firstChatRetryMs = 1000, maxChatRetryMs = 4000;
 
 export function createMarketplaceCompanion(deps = {}) {
   const voice = deps.voice ?? createMarketplaceVoiceSetup(deps);
@@ -31,33 +32,57 @@ export function createMarketplaceCompanion(deps = {}) {
   const entries = new Map(), renderers = new Map(), retiredRenderers = new Set(), stop = new AbortController();
   let inspection, availability, installing = null, captureOwner = null;
   const recordRenderer = (id, threadId, generation) => renderers.set(id, { ...renderers.get(id), threadId, generation });
+  const quietActivityNow = deps.quietActivityNow ?? (() => performance.now());
   const helperParent = async (threadId, pinned) => {
     const codex = pinned?.codex ?? await (deps.findDesktopCodex ?? findDesktopCodex)(deps);
+    stop.signal.throwIfAborted();
     const metadata = await verifiedMetadata({ codex }, threadId, deps.readThreadMetadata);
     if (pinned && (pinned.transcript !== metadata.transcript || pinned.expectedModel !== metadata.model))
       throw new ChatBindingError('This helper belongs to a different chat binding. Reopen Companion from the intended chat.');
     return { codex, threadId, transcript: metadata.transcript, expectedModel: metadata.model, projectRoot: profileRoot };
   };
+  async function connectQuietHelpers(entry, threadId) {
+    entry.helperLoading = true;
+    try {
+      const config = await helperParent(threadId);
+      if (stop.signal.aborted) return;
+      const activity = (deps.createSubagentActivity ?? createSubagentActivity)(config);
+      entry.helperBinding = config;
+      entry.helperInitialized = true;
+      return activity;
+    } catch (error) {
+      if (stop.signal.aborted) return;
+      entry.helperActivity = null;
+      const waiting = !entry.helperInitialized && error instanceof ThreadMetadataUnavailable;
+      if (waiting) {
+        const cooldown = entry.helperRetryMs ?? firstChatRetryMs;
+        entry.helperRetryAt = quietActivityNow() + cooldown;
+        entry.helperRetryMs = Math.min(maxChatRetryMs, cooldown * 2);
+      } else entry.helperRetryAt = Infinity;
+      entry.helperSnapshot = { activityHealth: 'unavailable', ...(waiting ? { waitingForChat: true } : {}) };
+    } finally { entry.helperLoading = false; }
+  }
   function refreshQuietHelpers(entry, threadId, reconnect, verifyPending) {
-    if (reconnect) {
+    if (stop.signal.aborted) return;
+    // A manual reconnect bypasses cooldown and can reset a settled reader.
+    // It shares any metadata lookup already in flight for this chat.
+    if (reconnect && !entry.helperLoading) {
       entry.helperActivity = null;
       entry.helperBinding = null;
       entry.helperSnapshot = null;
     }
-    entry.helperSnapshot ??= { activityHealth: 'catching-up' };
-    entry.helperActivity ??= helperParent(threadId).then(config => ({ config,
-      activity: (deps.createSubagentActivity ?? createSubagentActivity)(config) })).catch(() => null);
+    if (!entry.helperActivity) {
+      // Normal polls only retry before the first reader exists.
+      if (!reconnect && (entry.helperInitialized || quietActivityNow() < (entry.helperRetryAt ?? -Infinity))) return;
+      entry.helperSnapshot ??= { activityHealth: 'catching-up' };
+      entry.helperActivity = connectQuietHelpers(entry, threadId);
+    }
     const pending = entry.helperActivity;
     if (!verifyPending && entry.helperRefresh === pending) return;
     if (!verifyPending) entry.helperRefresh = pending;
-    return pending.then(async feed => {
-      if (pending !== entry.helperActivity || stop.signal.aborted) return;
-      if (!feed) {
-        entry.helperSnapshot = { activityHealth: 'unavailable' };
-        return entry.helperSnapshot;
-      }
-      entry.helperBinding = feed.config;
-      const snapshot = await feed.activity.refresh({ verifyPending });
+    return pending.then(async activity => {
+      if (!activity || pending !== entry.helperActivity || stop.signal.aborted) return;
+      const snapshot = await activity.refresh({ verifyPending });
       if (pending === entry.helperActivity && !stop.signal.aborted) {
         const activityHealth = ['catching-up', 'unavailable'].includes(snapshot?.activityHealth) ? snapshot.activityHealth :
           snapshot?.helpersAvailable || snapshot?.conversationAvailable ? 'ready' : 'unavailable';
@@ -70,7 +95,7 @@ export function createMarketplaceCompanion(deps = {}) {
         return state;
       }
     }).catch(() => {
-      if (pending === entry.helperActivity) entry.helperSnapshot = { activityHealth: 'unavailable' };
+      if (pending === entry.helperActivity && !stop.signal.aborted) entry.helperSnapshot = { activityHealth: 'unavailable' };
     }).finally(() => { if (!verifyPending && entry.helperRefresh === pending) entry.helperRefresh = null; });
   }
   async function syncPermission(threadId, migrate = false) {
@@ -310,7 +335,7 @@ export function createMarketplaceCompanion(deps = {}) {
       retiredRenderers.add(previousId);
     }
     renderers.set(rendererId, { threadId, generation: args.rendererGeneration, replacedId: previousId });
-    if (entry?.helperRefresh || entry?.helperActivity) refreshQuietHelpers(entry, threadId, true, false);
+    if (entry?.helperSnapshot) refreshQuietHelpers(entry, threadId, true, false);
     return { ...quietStatus(threadId, entry, profile), frontend: { frontendId: rendererId,
       rendererGeneration: args.rendererGeneration, audioOwner: false, ownerPresent: false } };
   };

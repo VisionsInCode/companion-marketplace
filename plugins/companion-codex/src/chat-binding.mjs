@@ -23,6 +23,7 @@ const previewStatus = args => object(args) && args.action === 'status' &&
 const metadataUnavailable = 'This chat could not be verified. Reopen the companion from the intended chat; no action was sent.';
 const changedBinding = 'This chat has a different model or transcript from its retained companion binding. An explicit binding migration is required; no action was sent.';
 export class ChatBindingError extends Error {}
+export class ThreadMetadataUnavailable extends ChatBindingError {}
 
 export const helperToolNames = { work: 'handsfree_helper_work', details: 'handsfree_helper_details', stop: 'handsfree_helper_stop' };
 export const helperInfoToolName = 'handsfree_subagent_info';
@@ -61,15 +62,15 @@ export async function readThreadMetadata(config, id, dependencies = {}) {
   const start = dependencies.spawn ?? spawn;
   return new Promise((resolve, reject) => {
     let child, buffer = Buffer.alloc(0), stdoutBytes = 0, stderrBytes = 0, initialized = false, result = null, settled = false;
-    const fail = () => {
+    const fail = (ErrorType = ChatBindingError) => {
       if (settled) return; settled = true; clearTimeout(timer);
-      child?.stdin.destroy(); child?.kill(); reject(new ChatBindingError(metadataUnavailable));
+      child?.stdin.destroy(); child?.kill(); reject(new ErrorType(metadataUnavailable));
     };
     const timer = setTimeout(fail, 10000);
     try { child = start(config.codex, ['app-server', '--stdio'], { windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] }); }
     catch { fail(); return; }
     const send = value => child.stdin.write(`${JSON.stringify(value)}\n`);
-    child.on('error', fail); child.stdin.on('error', fail);
+    child.on('error', () => fail()); child.stdin.on('error', () => fail());
     child.stderr.on('data', bytes => { stderrBytes += bytes.length; if (stderrBytes > 65536) fail(); });
     child.stdout.on('data', bytes => {
       if (settled) return;
@@ -83,6 +84,11 @@ export async function readThreadMetadata(config, id, dependencies = {}) {
         if (message?.id === 1 && !initialized && object(message.result) && !message.error) {
           initialized = true; send({ method: 'initialized', params: {} });
           send({ id: 2, method: 'thread/read', params: { threadId: id, includeTurns: false } });
+        } else if (message?.id === 2 && initialized && !result &&
+            (!Object.hasOwn(message, 'jsonrpc') || message.jsonrpc === '2.0') &&
+            Object.keys(message).every(key => ['jsonrpc', 'id', 'error'].includes(key)) &&
+            object(message.error) && message.error.code === -32600 && message.error.message === 'thread not loaded: ' + id) {
+          fail(ThreadMetadataUnavailable); return;
         } else if (message?.id === 2 && initialized && !result && object(message.result?.thread) && !message.error) {
           const thread = message.result.thread;
           result = { id: thread.id, path: thread.path, model: thread.model, name: thread.name,
@@ -103,14 +109,20 @@ export async function readThreadMetadata(config, id, dependencies = {}) {
 
 export async function verifiedMetadata(base, id, read = readThreadMetadata) {
   const value = await read(base, id);
+  if (value == null) throw new ThreadMetadataUnavailable(metadataUnavailable);
   if (!object(value) || !uuid(value.id) || value.id.toLowerCase() !== id) throw new ChatBindingError(metadataUnavailable);
-  let model, transcript;
+  let model, path, transcript;
   try {
-    model = expectedModel(value.model);
-    const path = normalizeTranscriptPath(value.path);
-    if (!isAbsolute(path) || !path.toLowerCase().endsWith('.jsonl')) throw new Error();
-    transcript = await realpath(path);
+    model = value.model == null ? null : expectedModel(value.model);
+    path = value.path == null ? null : normalizeTranscriptPath(value.path);
+    if (path !== null && (!isAbsolute(path) || !path.toLowerCase().endsWith('.jsonl'))) throw new Error();
   } catch { throw new ChatBindingError(metadataUnavailable); }
+  if (model === null || path === null) throw new ThreadMetadataUnavailable(metadataUnavailable);
+  try { transcript = await realpath(path); }
+  catch (error) {
+    if (error.code === 'ENOENT') throw new ThreadMetadataUnavailable(metadataUnavailable);
+    throw new ChatBindingError(metadataUnavailable);
+  }
   const title = typeof value.name === 'string' && value.name.length <= 160 && !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value.name)
     ? value.name.trim() : '';
   return { transcript, model, title: title || `Chat ${id.slice(0, 8)}` };

@@ -1198,6 +1198,7 @@
       const activeConversationStates = new Set(['thinking', 'working', 'responding']);
       const conversationDoneMs = 6000, conversationStaleMs = 300000, questionWritingMs = 8000;
       let conversation = null, conversationTimer = null;
+      let firstChatConnection = null;
       let illustratedActivityLinked = false, hasConversationObserver = false;
       let observedIdle = null, illustratedTurnEnded = false;
       let questionObservation = null, newQuestion = false;
@@ -2111,6 +2112,14 @@
         const fresh = !active || at - next.updatedAt < conversationStaleMs;
         const available = ordered && fresh && !value.bindingRefresh?.required;
         const { threadId, expectedModel } = value.binding;
+        if (waitingForFirstChat(value)) firstChatConnection = { threadId, expiresAt: null };
+        else if (firstChatConnection) {
+          const idle = available && (next.state === 'idle' ||
+            (['done', 'interrupted'].includes(next.state) && at >= next.endedAt + conversationDoneMs));
+          if (!quietMarketplaceActivity(value) || firstChatConnection.threadId !== threadId) firstChatConnection = null;
+          else if (value.activityHealth === 'ready' && idle) firstChatConnection.expiresAt ??= at + 3000;
+          else if (value.activityHealth !== 'catching-up' || firstChatConnection.expiresAt !== null) firstChatConnection = null;
+        }
         const sameBinding = questionObservation?.threadId === threadId && questionObservation.expectedModel === expectedModel;
         const hasQuestion = valid && Object.hasOwn(next, 'pendingQuestion');
         const hasOrder = valid && Object.hasOwn(next, 'pendingQuestionOrder');
@@ -2172,6 +2181,9 @@
             endedAt > before.at && endedAt <= at && at - endedAt < conversationDoneMs;
         }
       }
+      const quietMarketplaceActivity = value => value?.quietCompanion === true && value.marketplaceCompanion === true && !value.bindingRefresh?.required;
+      const waitingForFirstChat = value => quietMarketplaceActivity(value) && value.activityHealth === 'unavailable' &&
+        value.conversationAvailable === false && value.waitingForChat === true;
       const activityIsUnverified = value => value?.activityHealth === 'catching-up' || value?.activityHealth === 'unavailable';
       const helperActivityVisible = () => alive && connected && !document.hidden &&
         !current?.bindingRefresh?.required && !activityIsUnverified(current);
@@ -4046,6 +4058,10 @@
         const headingState = speaking ? 'speaking' : waitingForUser ? 'waiting' : mainBusy ? chatState : listening || recordingMeeting ? 'listening' : voiceActivity;
         const stateWords = { idle: 'is idle', thinking: 'is thinking', working: 'is working', responding: 'is writing', waiting: 'is waiting for you', speaking: 'is speaking', listening: 'is listening' };
         const knownActivity = headingState !== 'idle' || (!liveStatus && ['idle', 'done', 'interrupted'].includes(chatState));
+        const connectedUntil = firstChatConnection?.expiresAt ?? 0;
+        const recentlyConnected = visible && headingState === 'idle' && chatState === 'idle' && !helpersWorking && !liveStatus &&
+          now < connectedUntil && firstChatConnection?.threadId === current?.binding.threadId;
+        if (connectedUntil && !recentlyConnected) firstChatConnection = null;
         const name = names.companionName || 'Companion';
         const onboarding = profile?.onboarded === false;
         const teamOnly = headingState === 'idle' && chatState === 'idle' && helpersWorking > 0 && !liveStatus;
@@ -4074,10 +4090,14 @@
             else if (live.phase === 'ending') detail = 'Ending live voice';
             else detail = 'Live voice active';
           } else if (visible && activityHealth === 'catching-up') detail = 'Catching up on chat activity…';
-          else if (visible && activityHealth === 'unavailable') detail = 'Chat activity unavailable';
+          else if (visible && activityHealth === 'unavailable') detail = waitingForFirstChat(current) ? 'Waiting for this chat. I’ll keep checking.' : 'Chat activity unavailable';
           else if (chatState === 'done') detail = 'Reply completed';
           else if (chatState === 'interrupted') detail = 'Chat interrupted';
           else if (helpersWorking) detail = team;
+          else if (recentlyConnected) {
+            detail = 'Connected to this chat';
+            conversationTimer = setTimeout(() => { conversationTimer = null; renderActivity(); }, connectedUntil - now);
+          }
           else if (!knownActivity) detail = refreshing && !document.hidden ? 'Checking activity' : 'Chat activity unavailable';
         }
         elements['brand-mark'].dataset.activity = headingState;
@@ -4557,6 +4577,7 @@
         return messages[error?.diagnostic] || 'The voice operation could not be confirmed.';
       }
       function statusFailed(error, userReconnect = false) {
+        firstChatConnection = null;
         // A failed read proves neither Off nor a stopped native microphone.
         // Fence local work without issuing any voice mutation or retry.
         void refreshBattleMarks({ closing: true });
