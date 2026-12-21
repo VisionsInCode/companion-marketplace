@@ -20,13 +20,13 @@ If Companion is already installed through a setup program or local marketplace f
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source**. Leave **Git ref** and **Sparse paths** empty, then select **Add marketplace**.
 3. In **Plugins → Browse directory**, search for **Companion League** and select **+** to install it.
 4. Open a new local chat and choose **Companion** from the chat's panel menu.
-5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.91**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
+5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.92**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
 
 ### Upgrade an existing Git installation
 
 For installations under `companion-codex-marketplace` (0.2.88 or later), pause voice and close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion** on 0.2.88 or **Companion League** on later versions. If the plugin is missing from **Plugins** after the upgrade, find **Companion League** in **Browse directory** and select **+**.
 
-Open **Companion** from the panel menu in a new chat. Use **About Companion → Check versions** to confirm **0.2.91**. Restart Codex if About still shows the old version.
+Open **Companion** from the panel menu in a new chat. Use **About Companion → Check versions** to confirm **0.2.92**. Restart Codex if About still shows the old version.
 
 #### Migrate the older marketplace
 
@@ -36,7 +36,7 @@ Add the same Git URL again using the steps above. It registers as `companion-cod
 
 ## Connecting to a new chat
 
-If you open Companion before typing your first message, the quiet panel says **Waiting for this chat. I’ll keep checking.** After you send a message in Codex, Companion connects automatically once it verifies the chat. If the reply has already finished, you may briefly see **Connected to this chat**. Select **Reconnect** to check immediately.
+If you open Companion before typing your first message, the quiet panel says **Waiting for this chat. I’ll keep checking.** After you send a message in Codex, Companion checks the newly saved chat automatically. If the reply has already finished, you may briefly see **Connected to this chat**. If activity remains unavailable, close just the Companion tab and reopen it in that chat.
 
 ## Local access, diary and voice
 

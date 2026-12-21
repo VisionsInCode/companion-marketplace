@@ -24,6 +24,7 @@ const metadataUnavailable = 'This chat could not be verified. Reopen the compani
 const changedBinding = 'This chat has a different model or transcript from its retained companion binding. An explicit binding migration is required; no action was sent.';
 export class ChatBindingError extends Error {}
 export class ThreadMetadataUnavailable extends ChatBindingError {}
+export class ThreadNotLoaded extends ThreadMetadataUnavailable {}
 
 export const helperToolNames = { work: 'handsfree_helper_work', details: 'handsfree_helper_details', stop: 'handsfree_helper_stop' };
 export const helperInfoToolName = 'handsfree_subagent_info';
@@ -88,10 +89,14 @@ export async function readThreadMetadata(config, id, dependencies = {}) {
             (!Object.hasOwn(message, 'jsonrpc') || message.jsonrpc === '2.0') &&
             Object.keys(message).every(key => ['jsonrpc', 'id', 'error'].includes(key)) &&
             object(message.error) && message.error.code === -32600 && message.error.message === 'thread not loaded: ' + id) {
-          fail(ThreadMetadataUnavailable); return;
+          fail(ThreadNotLoaded); return;
         } else if (message?.id === 2 && initialized && !result && object(message.result?.thread) && !message.error) {
           const thread = message.result.thread;
           result = { id: thread.id, path: thread.path, model: thread.model, name: thread.name,
+            ...(Object.hasOwn(thread, 'createdAt') ? { createdAt: thread.createdAt } : {}),
+            ...(Object.hasOwn(thread, 'ephemeral') ? { ephemeral: thread.ephemeral } : {}),
+            ...(Object.hasOwn(thread, 'forkedFromId') ? { forkedFromId: thread.forkedFromId } : {}),
+            ...(Object.hasOwn(thread, 'forkedFromThreadId') ? { forkedFromThreadId: thread.forkedFromThreadId } : {}),
             ...(Object.hasOwn(thread, 'source') ? { source: thread.source } : {}),
             ...(Object.hasOwn(thread, 'parentThreadId') ? { parentThreadId: thread.parentThreadId } : {}) };
           child.stdin.end();
@@ -125,7 +130,13 @@ export async function verifiedMetadata(base, id, read = readThreadMetadata) {
   }
   const title = typeof value.name === 'string' && value.name.length <= 160 && !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value.name)
     ? value.name.trim() : '';
-  return { transcript, model, title: title || `Chat ${id.slice(0, 8)}` };
+  return { transcript, model, title: title || `Chat ${id.slice(0, 8)}`,
+    ...(Object.hasOwn(value, 'createdAt') ? { createdAt: value.createdAt } : {}),
+    ...(Object.hasOwn(value, 'ephemeral') ? { ephemeral: value.ephemeral } : {}),
+    ...(Object.hasOwn(value, 'source') ? { source: value.source } : {}),
+    ...(Object.hasOwn(value, 'forkedFromId') ? { forkedFromId: value.forkedFromId } : {}),
+    ...(Object.hasOwn(value, 'forkedFromThreadId') ? { forkedFromThreadId: value.forkedFromThreadId } : {}),
+    ...(Object.hasOwn(value, 'parentThreadId') ? { parentThreadId: value.parentThreadId } : {}) };
 }
 
 // Quiet helper tools use the host's parent UUID independently of Voice.

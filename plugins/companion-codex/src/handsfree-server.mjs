@@ -116,6 +116,9 @@ export const handsfreeTools = [
       reconnect: { type: 'boolean', const: true },
       recoverRenderer: { type: 'object', properties: { expectedThreadId: uuidProperty, previousFrontendId: uuidProperty },
         required: ['expectedThreadId', 'previousFrontendId'], additionalProperties: false },
+      draftAttachment: { type: 'object', properties: { draftThreadId: uuidProperty, previousFrontendId: uuidProperty,
+        panelOpenedAt: { type: 'integer', minimum: 1 }, confirmedAt: { type: 'integer', minimum: 1 } },
+        required: ['draftThreadId', 'previousFrontendId', 'panelOpenedAt', 'confirmedAt'], additionalProperties: false },
       pinnedStatus: { type: 'object', properties: { threadId: uuidProperty, model: { type: 'string', minLength: 1, maxLength: 128 } },
         required: ['threadId', 'model'], additionalProperties: false },
       liveSessionId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },
@@ -179,9 +182,27 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
   const bindingFailure = (id, error) => failure(id, -32001,
     error instanceof ChatBindingError ? error.message : 'This chat could not be verified. Reopen its companion; no action was sent.',
     error instanceof ChatBindingError && error.reason === 'resume-revoked-before-dispatch' ? { reason: error.reason } : undefined);
-  const result = (state, render = false) => ({ content: [{ type: 'text', text: 'Local hands-free companion state updated. Use its explicit panel controls.' }],
-    _meta: { handsfree: state.passiveOpen ? state : { ...state, ...(diary ? { diaryAvailable: true } : {}), ...(meeting ? { meetingAvailable: true } : {}) },
+  const result = (state, render = false, includeCapabilities = true) => ({ content: [{ type: 'text', text: 'Local hands-free companion state updated. Use its explicit panel controls.' }],
+    _meta: { handsfree: state.passiveOpen || !includeCapabilities ? state : { ...state, ...(diary ? { diaryAvailable: true } : {}), ...(meeting ? { meetingAvailable: true } : {}) },
       ...(render ? { ui: { resourceUri: HANDSFREE_RESOURCE } } : {}) } });
+  const controlResult = async (id, request, args, state) => {
+    const marksAvailable = battleMarks?.recordFrame(request, args, state);
+    const playAvailable = league?.recordFrame(request, args, state);
+    const leagueAvailable = playAvailable && league.apiOrigin !== null;
+    if (args.action === 'select-appearance' && leagueAvailable) {
+      league.syncAppearance(state.profile?.appearance ?? state.appearance ?? args);
+    }
+    const playState = playAvailable && typeof league.readPlayState === 'function'
+      ? await league.readPlayState().catch(() => null)
+      : null;
+    return success(id, result({
+      ...state,
+      ...(marksAvailable ? { battleMarksAvailable: true } : {}),
+      ...(leagueAvailable ? { leagueAvailable: true } : {}),
+      ...(playAvailable ? { playAvailable: true } : {}),
+      ...(playState ? { playState } : {}),
+    }));
+  };
   return async request => {
     if (!object(request) || request.jsonrpc !== '2.0' || typeof request.method !== 'string') return failure(null, -32600, 'Invalid JSON-RPC request.');
     if (!Object.hasOwn(request, 'id')) return null;
@@ -285,6 +306,25 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
             return success(id, result(await controllerOrSelector.recoverRenderer(threadId, args)));
           } catch (error) { return bindingFailure(id, error); }
         }
+        if (params.name === 'handsfree_control' && object(args) && Object.hasOwn(args, 'draftAttachment')) {
+          const proof = args.draftAttachment;
+          if (args.action !== 'status' || Object.keys(args).length !== 4 || !uuid(args.frontendId) ||
+              !Number.isSafeInteger(args.rendererGeneration) || args.rendererGeneration < 1 ||
+              !object(proof) || Object.keys(proof).length !== 4 || !uuid(proof.draftThreadId) || !uuid(proof.previousFrontendId) ||
+              !Number.isSafeInteger(proof.panelOpenedAt) || proof.panelOpenedAt < 1 ||
+              !Number.isSafeInteger(proof.confirmedAt) || proof.confirmedAt < proof.panelOpenedAt ||
+              args.frontendId.toLowerCase() === proof.previousFrontendId.toLowerCase())
+            return failure(id, -32602, 'Draft attachment requires a passive status request.');
+          try {
+            const threadId = hostThreadId(request);
+            if (typeof controllerOrSelector?.readDraftStatus !== 'function')
+              throw new ChatBindingError('Could not confirm the first chat.');
+            const state = await controllerOrSelector.readDraftStatus(threadId, args);
+            if (state.draftAttachment) return success(id, result(state, false, false));
+            return await controlResult(id, request, { action: 'status', frontendId: proof.previousFrontendId,
+              rendererGeneration: args.rendererGeneration - 1 }, state);
+          } catch (error) { return bindingFailure(id, error); }
+        }
         if (params.name === 'handsfree_control' && object(args) && Object.hasOwn(args, 'pinnedStatus')) {
           const pin = args.pinnedStatus;
           if (args.action !== 'status' || Object.keys(args).length !== 4 || !uuid(args.frontendId) ||
@@ -361,22 +401,7 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
         if (params.name !== 'handsfree_control') return failure(id, -32602, 'Unknown tool.');
         try {
           const state = await controller.control(args);
-          const marksAvailable = battleMarks?.recordFrame(request, args, state);
-          const playAvailable = league?.recordFrame(request, args, state);
-          const leagueAvailable = playAvailable && league.apiOrigin !== null;
-          if (args.action === 'select-appearance' && leagueAvailable) {
-            league.syncAppearance(state.profile?.appearance ?? state.appearance ?? args);
-          }
-          const playState = playAvailable && typeof league.readPlayState === 'function'
-            ? await league.readPlayState().catch(() => null)
-            : null;
-          return success(id, result({
-            ...state,
-            ...(marksAvailable ? { battleMarksAvailable: true } : {}),
-            ...(leagueAvailable ? { leagueAvailable: true } : {}),
-            ...(playAvailable ? { playAvailable: true } : {}),
-            ...(playState ? { playState } : {}),
-          }));
+          return await controlResult(id, request, args, state);
         }
         catch (error) {
           if (error instanceof ChatBindingError && (error.reason === 'resume-revoked-before-dispatch' || error.reason === 'quiet-renderer-conflict')) {
