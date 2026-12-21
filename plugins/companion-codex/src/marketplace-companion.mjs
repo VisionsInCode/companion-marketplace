@@ -1,7 +1,8 @@
+import { lstatSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ChatBindingError, createChatRouter, helperInfoToolName, helperToolNames, hostThreadId, readThreadMetadata, selectHelperTool, ThreadMetadataUnavailable, ThreadNotLoaded, verifiedMetadata } from './chat-binding.mjs';
+import { ChatBindingError, createChatRouter, helperInfoToolName, helperToolNames, hostThreadId, readDesktopDraftTransition, readThreadMetadata, selectHelperTool, ThreadMetadataUnavailable, ThreadNotLoaded, verifiedMetadata } from './chat-binding.mjs';
 import { UUID } from './contract.mjs';
 import { validateHandsfreeConfig } from './handsfree-core.mjs';
 import { serveHandsfree, serveHandsfreeProtocol } from './handsfree-server.mjs';
@@ -15,22 +16,22 @@ import { companionDataRoot } from './companion-data.mjs';
 import { createCompanionProfile, explicitProfileCommand, profileActions, profileStatus, revokesVoice, voiceActions } from './companion-profile.mjs';
 import { captureAndSave, capturePreview, getCaptureStatus } from './capture-save.mjs';
 import { createMeetingProtocol } from './meeting-notes.mjs';
-import { CONVERSATION_DONE_MS, createSubagentActivity, withoutCachedPendingQuestion } from './subagent-activity.mjs';
+import { createSubagentActivity, topLevelAttachment, withoutCachedPendingQuestion } from './subagent-activity.mjs';
 
 import { inspectCompanionVersion } from './companion-version.mjs';
 
 const controlKeys = ['action', 'frontendId', 'rendererGeneration'];
 const firstChatRetryMs = 1000, maxChatRetryMs = 4000;
-const draftAttachmentMs = 12000, draftClockToleranceMs = 2000;
 
-function hasRecentDraftTurn(conversation, earliest, now) {
-  const { state, startedAt, updatedAt, endedAt } = conversation;
-  const recent = time => Number.isSafeInteger(time) && time >= earliest && time <= now;
-  if (!recent(updatedAt)) return false;
-  if (state === 'idle') return startedAt === null && recent(endedAt) && endedAt === updatedAt && now - endedAt >= CONVERSATION_DONE_MS;
-  if (!recent(startedAt) || startedAt > updatedAt) return false;
-  if (['done', 'interrupted'].includes(state)) return endedAt === updatedAt;
-  return ['thinking', 'working', 'responding'].includes(state) && endedAt === null;
+function storedProfileIdentity(file) {
+  try {
+    const info = lstatSync(file, { bigint: true });
+    if (!info.isFile() || info.nlink !== 1n) throw new ChatBindingError('Could not verify the Companion profile file.');
+    return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(':');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
 }
 
 export function createMarketplaceCompanion(deps = {}) {
@@ -38,14 +39,21 @@ export function createMarketplaceCompanion(deps = {}) {
   const projectRoot = deps.projectRoot ?? voice.projectRoot ?? companionDataRoot(deps);
   const profileRoot = deps.profileRoot ?? projectRoot;
   const profiles = createCompanionProfile(profileRoot, projectRoot);
+  const profileFile = profiles && join(profileRoot, '.local', 'handsfree', 'profile.json');
   const localRoot = projectRoot && join(projectRoot, '.local');
   const captureSupport = getCaptureStatus(deps.platform);
   const entries = new Map(), renderers = new Map(), retiredRenderers = new Set(), stop = new AbortController();
-  const draftsInFlight = new Map();
-  const draftNow = deps.draftAttachmentNow ?? Date.now;
+  const draftClaims = new Map(), savedClaims = new Map();
+  let lifecycleOrder = 0, latestOpen = null;
+  let profileRevision = 0, profileUpdates = 0;
   let inspection, availability, installing = null, captureOwner = null;
-  const recordRenderer = (id, threadId, generation) => renderers.set(id, { ...renderers.get(id), threadId, generation });
+  const recordRenderer = (id, threadId, generation) => {
+    const previous = renderers.get(id);
+    renderers.set(id, { order: previous?.order ?? ++lifecycleOrder, ...previous, threadId, generation });
+  };
   const quietActivityNow = deps.quietActivityNow ?? (() => performance.now());
+  const draftLinkNow = deps.draftLinkNow ?? quietActivityNow;
+  const readDraftLink = deps.readDesktopDraftTransition ?? readDesktopDraftTransition;
   const helperParent = async (threadId, pinned, checkMetadata) => {
     const codex = pinned?.codex ?? await (deps.findDesktopCodex ?? findDesktopCodex)(deps);
     stop.signal.throwIfAborted();
@@ -73,8 +81,8 @@ export function createMarketplaceCompanion(deps = {}) {
         entry.helperRetryAt = quietActivityNow() + cooldown;
         entry.helperRetryMs = Math.min(maxChatRetryMs, cooldown * 2);
       } else entry.helperRetryAt = Infinity;
-      entry.helperSnapshot = { activityHealth: 'unavailable', ...(waiting ? { waitingForChat: true } : {}),
-        ...(waiting && error instanceof ThreadNotLoaded ? { draftThreadNotLoaded: true } : {}) };
+      entry.helperMetadataMissing = error instanceof ThreadNotLoaded ? 'not-loaded' : 'unverified';
+      entry.helperSnapshot = { activityHealth: 'unavailable', ...(waiting ? { waitingForChat: true } : {}) };
     } finally { entry.helperLoading = false; }
   }
   function refreshQuietHelpers(entry, threadId, reconnect, verifyPending) {
@@ -123,7 +131,15 @@ export function createMarketplaceCompanion(deps = {}) {
     for (const entry of entries.values()) if (entry.work && !allowed(entry.work)) entry.work.abort.abort();
     return profile;
   }
-  const unwatch = profiles?.watch(() => { void syncPermission().catch(() => {}); });
+  const unwatch = profiles?.watch(() => {
+    profileRevision++;
+    void syncPermission().catch(() => {});
+  });
+  async function updateProfile(update) {
+    profileUpdates++; profileRevision++;
+    try { return await update(); }
+    finally { profileUpdates--; profileRevision++; }
+  }
   function inspect(refresh, profile) {
     if (inspection || availability && !refresh) return;
     availability = null;
@@ -180,6 +196,9 @@ export function createMarketplaceCompanion(deps = {}) {
       savedAvailable: false, audioReady: false, binding: { threadId, expectedModel: null },
       profile: visible, appearance: visible.appearance, names: visible.names, captureSupport,
       ...(visible.avatarEnabled ? { activityHealth: 'unavailable', conversationAvailable: false, ...helperSnapshot } : null),
+      ...(visible.avatarEnabled && !entry?.helperInitialized && !entry?.draftUsed && quietEntry(entry) && !installing && !captureOwner &&
+          (!visible.voiceEnabled || !availability || availability.ready === false && availability.canSetup === true) &&
+          (entry?.helperLoading || entry?.helperMetadataMissing === 'not-loaded') ? { draftCheck: true } : {}),
       ...(entry?.capture ? { capture: entry?.capture } : {}),
       initialVoiceSetup: {
         pending,
@@ -227,11 +246,30 @@ export function createMarketplaceCompanion(deps = {}) {
       rendererId = args.frontendId.toLowerCase();
       verifyRenderer(args.rendererGeneration, args.action !== 'status');
       const registered = renderers.get(rendererId);
-      if (registered?.firstAttachment) delete registered.firstAttachment;
+      const claim = savedClaims.get(threadId);
+      if (claim?.rendererId === rendererId && claim.outcome !== 'verified')
+        throw new ChatBindingError('This panel has no verified renderer identity. Reopen Companion from this chat.');
+      if (registered?.firstAttachment) {
+        registered.firstAttachment.response = null;
+        delete registered.firstAttachment;
+      }
       if (args.action === 'status' && Object.keys(args).every(key => controlKeys.includes(key) || key === 'reconnect'))
         recordRenderer(rendererId, threadId, args.rendererGeneration);
     }
     const entry = entryFor(threadId);
+    if (name === 'handsfree_open') {
+      const order = ++lifecycleOrder;
+      if (latestOpen && latestOpen.threadId !== threadId) entries.get(latestOpen.threadId).nativeOpenSuperseded = true;
+      if (entry.nativeOpenOrder === undefined) {
+        entry.nativeOpenOrder = order;
+        entry.nativePreviousThreadId = latestOpen?.threadId;
+      }
+      latestOpen = { threadId, order };
+    }
+    if (control && args.action !== 'status') {
+      const claim = draftClaims.get(threadId);
+      if (claim?.previousId === rendererId && claim.outcome === 'pending') claim.outcome = 'rejected';
+    }
     const profile = await syncPermission(threadId, passive);
     if (passive && profile?.voiceEnabled) {
       const checkAgain = args?.reconnect === true && !entry.router && !entry.task && !entry.restoring && !installing;
@@ -265,7 +303,8 @@ export function createMarketplaceCompanion(deps = {}) {
         control: async command => {
           if (captureOwner && voiceActions.has(command.action)) throw new Error('Let the manual image capture finish before using Voice.');
           if (!profile?.voiceEnabled && voiceActions.has(command.action)) throw new Error('Enable Voice explicitly in Companion settings first.');
-          return localState(await bound.control(command));
+          const apply = () => bound.control(command);
+          return localState(await (profileActions.has(command.action) ? updateProfile(apply) : apply()));
         } };
     }
     const status = (value = profile, helperSnapshot = entry.helperSnapshot) => quietStatus(threadId, entry, value, helperSnapshot);
@@ -295,7 +334,7 @@ export function createMarketplaceCompanion(deps = {}) {
         const changingReplyStyle = action === 'set-reply-style';
         const update = changingReplyStyle || revokesVoice(fields) ? explicitProfileCommand(fields) : fields;
         recordRenderer(rendererId, threadId, rendererGeneration);
-        await profiles.update(update, threadId);
+        await updateProfile(() => profiles.update(update, threadId));
         const latest = await syncPermission(threadId);
         if (!changingReplyStyle && latest?.voiceEnabled) inspect(false, latest);
         return status(latest);
@@ -323,139 +362,186 @@ export function createMarketplaceCompanion(deps = {}) {
       throw new Error('The quiet panel refused this action.');
     } };
   };
-  // A draft's provisional renderer stays pinned to its original UUID, even
-  // when Codex starts a new MCP process for the first saved chat.
-  select.readDraftStatus = async (threadId, args) => {
+  const rejectedDraft = { draftAttachment: { outcome: 'rejected' } };
+  const quietEntry = entry => !entry?.router && !entry?.task && !entry?.restoring && !entry?.capture;
+  // Only native open establishes a saved-chat candidate. The renderer IDs
+  // correlate requests from the mounted panel, including across MCP processes.
+  select.readDraftStatus = async (threadId, args, checkMeeting) => {
     const { rendererGeneration: generation } = args;
-    const candidateId = args.frontendId.toLowerCase();
-    const { panelOpenedAt, confirmedAt } = args.draftAttachment;
+    const rendererId = args.frontendId.toLowerCase();
     const draftId = args.draftAttachment.draftThreadId.toLowerCase();
     const previousId = args.draftAttachment.previousFrontendId.toLowerCase();
-    const refused = () => new ChatBindingError('Could not confirm the first chat.');
-    const previous = renderers.get(previousId), requestAt = draftNow();
-    const existing = previous?.draftCandidate;
-    const reread = existing?.attached === true;
-    const exactCandidate = () => {
-      const renderer = renderers.get(candidateId);
-      return reread ? renderer?.firstAttachment === existing && renderer.threadId === threadId && renderer.generation === generation :
-        !renderer && renderers.size < 128;
-    };
-    if (stop.signal.aborted || confirmedAt > requestAt + draftClockToleranceMs ||
-        !exactCandidate() || retiredRenderers.has(candidateId) ||
-        retiredRenderers.has(previousId) || previous && (previous.threadId !== draftId || previous.generation !== generation - 1))
-      throw refused();
-    const inFlight = draftsInFlight.get(previousId);
-    if (inFlight) {
-      if (inFlight.threadId !== threadId || inFlight.draftId !== draftId || inFlight.candidateId !== candidateId ||
-          inFlight.generation !== generation || inFlight.panelOpenedAt !== panelOpenedAt || inFlight.confirmedAt !== confirmedAt)
-        throw refused();
-      return inFlight.pending();
+    const source = entries.get(draftId), saved = entries.get(threadId), previous = renderers.get(previousId);
+    let claim = draftClaims.get(draftId);
+    if (claim && (claim.previousId !== previousId || claim.rendererId !== rendererId || claim.generation !== generation))
+      return rejectedDraft;
+    if (previous && (previous.threadId !== draftId || previous.generation !== generation - 1) ||
+        retiredRenderers.has(previousId) || retiredRenderers.has(rendererId) || stop.signal.aborted) return rejectedDraft;
+    if (claim && claim.threadId !== threadId) {
+      const pinned = entries.get(claim.threadId);
+      if (threadId === draftId && claim.outcome === 'pending' && !pinned?.nativeOpenSuperseded &&
+          (latestOpen?.threadId === claim.threadId || !(latestOpen?.order > claim.order)))
+        return { draftAttachment: { outcome: 'pending', threadId: claim.threadId } };
+      if (claim.outcome === 'pending') claim.outcome = 'rejected';
+      return rejectedDraft;
     }
-    if ([...draftsInFlight.values()].some(active => active.candidateId === candidateId)) throw refused();
-    if (threadId === draftId) {
-      if (previous?.draftCandidate) throw refused();
-      const command = { action: 'status', frontendId: previousId, rendererGeneration: generation - 1 };
-      const controller = await select({ params: { name: 'handsfree_control', _meta: { threadId }, arguments: command } });
-      return controller.control(command);
-    }
-
-    const expires = existing?.expires ?? requestAt + draftAttachmentMs;
-    const pending = { draftAttachment: { threadId } };
-    const safe = () => {
-      const entry = entries.get(threadId), observedDraft = entries.get(draftId);
-      if (stop.signal.aborted || draftNow() >= expires || observedDraft?.router || observedDraft?.task || observedDraft?.restoring ||
-          observedDraft?.capture || observedDraft?.helperInitialized || entry?.router || entry?.task || entry?.restoring || entry?.capture ||
-          captureOwner || installing || retiredRenderers.has(candidateId) || retiredRenderers.has(previousId) ||
-          !exactCandidate()) throw refused();
-    };
-    safe();
-    // A renderer can time out before thread/read finishes. Let only the exact
-    // request observe pending without launching a second lookup or extending it.
-    draftsInFlight.set(previousId, { threadId, draftId, candidateId, generation, panelOpenedAt, confirmedAt,
-      pending: () => { safe(); return pending; } });
-    try {
-      const draft = entries.get(draftId);
-      if (!previous) {
-        const stillDraft = await helperParent(draftId).then(() => false, error => error instanceof ThreadNotLoaded);
-        if (!stillDraft) throw refused();
-        // A successful lookup means this ID already names a real chat.
-        if (renderers.has(previousId)) throw refused();
-      } else if (!previous.draftCandidate && draft?.helperSnapshot?.draftThreadNotLoaded !== true) throw refused();
-      safe();
-      const pinned = renderers.get(previousId);
-      if (pinned && (pinned.threadId !== draftId || pinned.generation !== generation - 1)) throw refused();
-      const candidate = pinned?.draftCandidate ?? { candidateId, threadId, panelOpenedAt, confirmedAt, expires };
-      if (candidate.candidateId !== candidateId || candidate.threadId !== threadId || candidate.panelOpenedAt !== panelOpenedAt || candidate.confirmedAt !== confirmedAt)
-        throw refused();
-      if (!reread) renderers.set(previousId, { ...pinned, threadId: draftId, generation: generation - 1, draftCandidate: candidate });
-      const fresh = () => {
-        safe();
-        const current = renderers.get(previousId);
-        if (current?.draftCandidate !== candidate || current.generation !== generation - 1) throw refused();
-      };
-      fresh();
-
-      const profile = await profiles?.load(threadId);
-      fresh();
-      if (!profile?.avatarEnabled || profile.unavailable) throw refused();
-      if (profile.voiceEnabled && (!availability || inspection)) {
-        if (reread) throw refused();
-        inspect(false, profile); return pending;
+    if (threadId === draftId) return undefined;
+    if (claim?.outcome === 'rejected') return rejectedDraft;
+    const reject = () => { if (claim?.outcome === 'pending') claim.outcome = 'rejected'; return rejectedDraft; };
+    const draftOrder = claim ? claim.draftOrder : previous?.order ?? source?.nativeOpenOrder;
+    const savedAlreadySeen = !claim && [...renderers.values()].some(renderer => renderer.threadId === threadId);
+    if ((draftOrder && saved?.nativeOpenOrder <= draftOrder) || savedAlreadySeen || saved?.nativeOpenSuperseded ||
+        (saved?.nativePreviousThreadId && saved.nativePreviousThreadId !== draftId) ||
+        savedClaims.has(draftId) || saved?.draftUsed || !quietEntry(source) || source?.helperInitialized ||
+        !quietEntry(saved) || captureOwner || installing ||
+        latestOpen?.threadId !== threadId && latestOpen?.threadId !== draftId && latestOpen?.order > (claim?.order ?? draftOrder ?? 0)) return reject();
+    const pending = { draftAttachment: { outcome: 'pending', threadId } };
+    const waitingForDesktop = { draftAttachment: { ...pending.draftAttachment, waitingForDesktop: true } };
+    const checkLink = async () => {
+      if (draftLinkNow() < (claim.linkRetryAt ?? -Infinity)) return 'pending';
+      const observed = await readDraftLink(draftId, threadId);
+      if (observed === 'verified') {
+        claim.linkRetryAt = undefined;
+        claim.linkRetryMs = undefined;
+      } else if (observed === 'pending') {
+        const retryMs = claim.linkRetryMs ?? firstChatRetryMs;
+        claim.linkRetryAt = draftLinkNow() + retryMs;
+        claim.linkRetryMs = Math.min(maxChatRetryMs, retryMs * 2);
       }
+      return observed;
+    };
+    const canReplay = () => claim.response && renderers.get(rendererId)?.firstAttachment === claim &&
+      !stop.signal.aborted && !saved.nativeOpenSuperseded && latestOpen?.threadId === threadId &&
+      quietEntry(entries.get(draftId)) && !entries.get(draftId)?.helperInitialized && quietEntry(saved) &&
+      !captureOwner && !installing && !inspection;
+    if (claim?.outcome === 'verified') {
+      if (claim.inFlight) return pending;
+      const discard = () => { claim.response = null; return rejectedDraft; };
+      if (!canReplay()) return discard();
+      claim.inFlight = true;
+      try {
+        const profile = await profiles?.load(threadId);
+        if (!canReplay() || !profile?.avatarEnabled || profile.unavailable ||
+            profile.voiceRevision !== claim.voiceRevision || profile.voiceEnabled !== claim.voiceEnabled) return discard();
+        const checkedAvailability = availability;
+        if (profile.voiceEnabled) {
+          if (checkedAvailability?.ready !== false || checkedAvailability.canSetup !== true ||
+              await voice.retained(threadId) !== false) return discard();
+          const setup = await voice.inspect(stop.signal);
+          if (setup?.ready !== false || setup.canSetup !== true) return discard();
+        }
+        const meetingAllowsAttachment = checkMeeting ? await checkMeeting() : true;
+        const permissionRevision = profileRevision, profileIdentity = storedProfileIdentity(profileFile);
+        const latest = await profiles?.load(threadId);
+        if (!canReplay() || !latest?.avatarEnabled || latest.unavailable || latest.voiceRevision !== profile.voiceRevision ||
+            latest.voiceEnabled !== profile.voiceEnabled || availability !== checkedAvailability) return discard();
+        if (meetingAllowsAttachment === null) return pending;
+        if (!meetingAllowsAttachment) return discard();
+        if (profileUpdates || profileRevision !== permissionRevision) return pending;
+        const link = await checkLink();
+        if (!canReplay() || availability !== checkedAvailability || !['verified', 'pending'].includes(link)) return discard();
+        if (profileUpdates || profileRevision !== permissionRevision || storedProfileIdentity(profileFile) !== profileIdentity) return pending;
+        if (link === 'pending') return waitingForDesktop;
+        return { ...claim.response, ...quietStatus(threadId, saved, latest, claim.attachmentSnapshot) };
+      } catch { claim.response = null; return rejectedDraft; }
+      finally { claim.inFlight = false; }
+    }
+    if (saved?.helperInitialized || renderers.has(rendererId) ||
+        (savedClaims.has(threadId) && savedClaims.get(threadId) !== claim)) return reject();
+    if (!claim) {
+      if (draftClaims.size >= 128 || renderers.size >= (previous ? 128 : 127) ||
+          [...savedClaims.values()].some(other => other.rendererId === rendererId || other.previousId === rendererId || other.rendererId === previousId))
+        return rejectedDraft;
+      claim = { draftId, previousId, rendererId, generation, threadId, draftOrder, order: ++lifecycleOrder, outcome: 'pending' };
+      draftClaims.set(draftId, claim);
+      savedClaims.set(threadId, claim);
+    }
+    if (!saved?.nativeOpenOrder || claim.inFlight) return pending;
+    const current = () => {
+      const old = renderers.get(previousId), draft = entries.get(draftId);
+      return !stop.signal.aborted && claim.outcome === 'pending' && quietEntry(draft) && !draft?.helperInitialized &&
+        quietEntry(saved) && !saved.helperInitialized && !saved.nativeOpenSuperseded && !captureOwner && !installing &&
+        latestOpen?.threadId === threadId && (!saved.nativePreviousThreadId || saved.nativePreviousThreadId === draftId) &&
+        !retiredRenderers.has(previousId) && !retiredRenderers.has(rendererId) && !renderers.has(rendererId) &&
+        ![...renderers.values()].some(renderer => renderer.threadId === threadId) &&
+        (!old || old.threadId === draftId && old.generation === generation - 1 && old.order < saved.nativeOpenOrder);
+    };
+    claim.inFlight = true;
+    try {
+      if (!current()) return reject();
+      if (!claim.linkVerified) {
+        const link = await checkLink();
+        if (!current() || !['verified', 'pending'].includes(link)) return reject();
+        if (link === 'pending') return waitingForDesktop;
+        claim.linkVerified = true;
+      }
+      if (!claim.draftVerified) {
+        if (source?.helperLoading) await source.helperActivity;
+        if (!current()) return reject();
+        claim.draftVerified = source?.helperMetadataMissing === 'not-loaded' ||
+          (!source?.helperMetadataMissing && await helperParent(draftId).then(() => false, error => error instanceof ThreadNotLoaded));
+        if (!claim.draftVerified || !current()) return reject();
+      }
+      const profile = await profiles?.load(threadId);
+      if (!current() || !profile?.avatarEnabled || profile.unavailable) return reject();
+      if (profile.voiceEnabled && (!availability || inspection)) { inspect(false, profile); return pending; }
       const checkedAvailability = availability;
-      if (profile.voiceEnabled && (checkedAvailability?.ready !== false || checkedAvailability.canSetup !== true)) throw refused();
-      if (!candidate.activity) {
+      if (profile.voiceEnabled && (checkedAvailability?.ready !== false || checkedAvailability.canSetup !== true)) return reject();
+      if (!claim.activity) {
+        let config;
         try {
-          candidate.config = await helperParent(threadId, null, metadata => {
-            const createdAt = metadata.createdAt * 1000;
-            const now = draftNow();
-            const excludedSource = metadata.source != null && (typeof metadata.source !== 'string' || /subagent|helper|fork/i.test(metadata.source));
-            if (!Number.isSafeInteger(metadata.createdAt) || (metadata.ephemeral != null && metadata.ephemeral !== false) ||
-                metadata.parentThreadId != null || metadata.forkedFromId != null || metadata.forkedFromThreadId != null || excludedSource ||
-                createdAt < Math.max(confirmedAt - draftClockToleranceMs, now - draftAttachmentMs) ||
-                createdAt > now + draftClockToleranceMs) throw refused();
-            candidate.createdAt = createdAt;
+          config = await helperParent(threadId, null, metadata => {
+            if (!topLevelAttachment(metadata)) throw new ChatBindingError('Could not confirm a top-level chat.');
           });
         } catch (error) {
-          fresh();
-          if (error instanceof ThreadMetadataUnavailable) return pending;
-          throw refused();
+          return current() && error instanceof ThreadMetadataUnavailable ? pending : reject();
         }
-        candidate.activity = (deps.createSubagentActivity ?? createSubagentActivity)(candidate.config);
+        if (!current()) return reject();
+        claim.config = config;
+        claim.activity = (deps.createSubagentActivity ?? createSubagentActivity)(config);
       }
-      fresh();
-      const snapshot = await candidate.activity.refresh({ verifyPending: true });
-      fresh();
-      if (snapshot?.activityHealth === 'catching-up') return pending;
-      const conversation = snapshot?.conversation;
-      if (snapshot?.activityHealth !== 'ready' || snapshot.conversationAvailable !== true || !conversation) throw refused();
-      if (conversation.state === 'idle' && conversation.startedAt === null && conversation.updatedAt === null && conversation.endedAt === null)
-        return pending;
-      const recentTurn = () => {
-        const at = draftNow();
-        return candidate.createdAt >= at - draftAttachmentMs &&
-          hasRecentDraftTurn(conversation, Math.max(candidate.createdAt, confirmedAt) - draftClockToleranceMs, at);
-      };
-      if (!recentTurn()) throw refused();
-      if (profile.voiceEnabled && await voice.retained(threadId) !== false) throw refused();
+      const { outcome, snapshot } = await claim.activity.readAttachment();
+      if (!current() || outcome === 'rejected') return reject();
+      if (outcome === 'pending') return pending;
+      const meetingAllowsAttachment = checkMeeting ? await checkMeeting() : true;
+      if (!current()) return reject();
+      if (meetingAllowsAttachment === null) return pending;
+      if (!meetingAllowsAttachment) return reject();
+      if (profile.voiceEnabled && await voice.retained(threadId) !== false) return reject();
+      const permissionRevision = profileRevision, profileIdentity = storedProfileIdentity(profileFile);
       const latest = await profiles?.load(threadId);
-      fresh();
-      if (!latest?.avatarEnabled || latest.unavailable || latest.voiceRevision !== profile.voiceRevision ||
-          latest.voiceEnabled !== profile.voiceEnabled || checkedAvailability !== availability || inspection || !recentTurn()) throw refused();
-      const entry = entryFor(threadId);
-      if (entry.helperBinding && (entry.helperBinding.expectedModel !== candidate.config.expectedModel ||
-          entry.helperBinding.transcript !== candidate.config.transcript)) throw refused();
-      if (!reread) {
-        entry.helperBinding = candidate.config;
-        entry.helperActivity = Promise.resolve(candidate.activity);
-        entry.helperInitialized = true;
-        entry.helperSnapshot = withoutCachedPendingQuestion(snapshot);
-        candidate.attached = true;
-        renderers.set(candidateId, { threadId, generation, firstAttachment: candidate });
-      }
-      return { ...quietStatus(threadId, entry, latest, snapshot), draftAttachment: { threadId, createdAt: candidate.createdAt },
-        frontend: { frontendId: candidateId, rendererGeneration: generation, audioOwner: false, ownerPresent: false } };
-    } finally { draftsInFlight.delete(previousId); }
+      if (!current() || !latest?.avatarEnabled || latest.unavailable || latest.voiceRevision !== profile.voiceRevision ||
+          latest.voiceEnabled !== profile.voiceEnabled || checkedAvailability !== availability || inspection) return reject();
+      if (profileUpdates || profileRevision !== permissionRevision) return pending;
+      // A native redirect can arrive from another MCP process. Finish the
+      // desktop link check last and commit this result without another await.
+      const link = await checkLink();
+      const old = renderers.get(previousId);
+      if (!current() || checkedAvailability !== availability || inspection || renderers.size >= (old ? 128 : 127) ||
+          !['verified', 'pending'].includes(link)) return reject();
+      if (profileUpdates || profileRevision !== permissionRevision || storedProfileIdentity(profileFile) !== profileIdentity) return pending;
+      if (link === 'pending') return waitingForDesktop;
+      const draft = entryFor(draftId);
+      recordRenderer(previousId, draftId, generation - 1);
+      recordRenderer(rendererId, threadId, generation);
+      draft.draftUsed = true;
+      saved.helperBinding = claim.config;
+      saved.helperActivity = Promise.resolve(claim.activity);
+      saved.helperInitialized = true;
+      saved.helperSnapshot = withoutCachedPendingQuestion(snapshot);
+      // The attachment proof contains no helper excerpts. Ordinary verified
+      // status will resume the existing reader and its normal presentation.
+      const { helpers: _helpers, helpersAvailable: _helpersAvailable, ...attachmentSnapshot } = snapshot;
+      claim.outcome = 'verified';
+      claim.voiceEnabled = latest.voiceEnabled;
+      claim.voiceRevision = latest.voiceRevision;
+      claim.attachmentSnapshot = attachmentSnapshot;
+      renderers.get(rendererId).firstAttachment = claim;
+      claim.response = { ...quietStatus(threadId, saved, latest, attachmentSnapshot), draftAttachment: { outcome: 'verified', threadId },
+        frontend: { frontendId: rendererId, rendererGeneration: generation, audioOwner: false, ownerPresent: false } };
+      return claim.response;
+    } catch { return reject(); }
+    finally { claim.inFlight = false; }
   };
   // Only the quiet marketplace path can prove its state without opening,
   // migrating or restoring a local voice controller.

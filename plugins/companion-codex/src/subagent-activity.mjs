@@ -43,6 +43,13 @@ const excerpt = (value, maximum, at) => {
 };
 const turnKey = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,200}$/.test(value);
 const unknownConversation = () => ({ state: 'unknown', startedAt: null, updatedAt: null, endedAt: null });
+const attachmentLineage = ['parentThreadId', 'parent_thread_id', 'forkedFromId', 'forked_from_id',
+  'forkedFromThreadId', 'forked_from_thread_id'];
+export function topLevelAttachment(value) {
+  return (value.ephemeral == null || value.ephemeral === false) &&
+    attachmentLineage.every(key => value[key] == null) &&
+    (value.source == null || typeof value.source === 'string' && !/subagent|helper|fork/i.test(value.source));
+}
 const unavailable = () => ({ helpers: [], helpersAvailable: false, conversationAvailable: false, conversation: unknownConversation() });
 
 export function withoutCachedPendingQuestion(snapshot) {
@@ -214,6 +221,10 @@ function createConversationActivityParser(expectedThread) {
       else if (p.type === 'message' && p.role === 'assistant') setState(calls.size ? 'working' : 'responding', time);
       else markUnknown(time);
     },
+    attachmentOutcome() {
+      if (uncertain || activity.state === 'unknown') return 'rejected';
+      return activity.startedAt === null ? 'pending' : 'verified';
+    },
     snapshot(time) {
       if (['done', 'interrupted'].includes(activity.state) && time - activity.endedAt >= CONVERSATION_DONE_MS)
         return { state: 'idle', startedAt: null, updatedAt: activity.updatedAt, endedAt: activity.endedAt };
@@ -233,7 +244,7 @@ function createConversationActivityParser(expectedThread) {
 export function createSubagentActivityParser(expectedThread) {
   const expected = threadId(expectedThread), helpers = new Map(), pending = new Map();
   const conversation = createConversationActivityParser(expected);
-  let sessions = 0, invalid = false, communication = false;
+  let sessions = 0, invalid = false, communication = false, topLevel = false, foreignTurn = false;
   const bounded = map => { while (map.size > MAX_TRACKED) map.delete(map.keys().next().value); };
   const end = (id, status, time) => {
     const helper = helpers.get(id);
@@ -255,6 +266,10 @@ export function createSubagentActivityParser(expectedThread) {
   };
   return {
     get invalid() { return invalid; },
+    attachmentOutcome() {
+      if (invalid || foreignTurn || sessions === 1 && !topLevel) return 'rejected';
+      return sessions === 1 ? conversation.attachmentOutcome() : 'pending';
+    },
     invalidate() { invalid = true; helpers.clear(); pending.clear(); communication = false; },
     append(row, observedAt = Date.now()) {
       const precededByCommunication = communication;
@@ -263,9 +278,12 @@ export function createSubagentActivityParser(expectedThread) {
       if (row?.type === 'session_meta') {
         sessions++;
         if (typeof row.payload?.id !== 'string' || row.payload.id.toLowerCase() !== expected || sessions !== 1) invalid = true;
+        else topLevel = topLevelAttachment(row.payload);
         return;
       }
       if (invalid) return;
+      if (sessions === 1 && row?.type === 'event_msg' && row.payload?.type === 'task_started' &&
+          Object.hasOwn(row.payload, 'thread_id') && row.payload.thread_id !== expected) foreignTurn = true;
       const parentTurnEnded = sessions === 1 && conversation.append(row, time);
       if (parentTurnEnded) {
         // A parent ending does not prove that a child completed or was cancelled.
@@ -493,5 +511,12 @@ export function createSubagentActivity(config, dependencies = {}) {
     });
     return inFlight;
   };
-  return { snapshot, refresh };
+  async function readAttachment() {
+    const snapshot = await refresh({ verifyPending: true });
+    const outcome = parser.attachmentOutcome();
+    if (!previous || outcome === 'rejected') return { outcome: 'rejected' };
+    if (!available || partialBytes || outcome === 'pending') return { outcome: 'pending' };
+    return { outcome: 'verified', snapshot };
+  }
+  return { snapshot, refresh, readAttachment };
 }

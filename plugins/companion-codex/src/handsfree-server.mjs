@@ -116,9 +116,8 @@ export const handsfreeTools = [
       reconnect: { type: 'boolean', const: true },
       recoverRenderer: { type: 'object', properties: { expectedThreadId: uuidProperty, previousFrontendId: uuidProperty },
         required: ['expectedThreadId', 'previousFrontendId'], additionalProperties: false },
-      draftAttachment: { type: 'object', properties: { draftThreadId: uuidProperty, previousFrontendId: uuidProperty,
-        panelOpenedAt: { type: 'integer', minimum: 1 }, confirmedAt: { type: 'integer', minimum: 1 } },
-        required: ['draftThreadId', 'previousFrontendId', 'panelOpenedAt', 'confirmedAt'], additionalProperties: false },
+      draftAttachment: { type: 'object', properties: { draftThreadId: uuidProperty, previousFrontendId: uuidProperty },
+        required: ['draftThreadId', 'previousFrontendId'], additionalProperties: false },
       pinnedStatus: { type: 'object', properties: { threadId: uuidProperty, model: { type: 'string', minLength: 1, maxLength: 128 } },
         required: ['threadId', 'model'], additionalProperties: false },
       liveSessionId: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' },
@@ -310,20 +309,21 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
           const proof = args.draftAttachment;
           if (args.action !== 'status' || Object.keys(args).length !== 4 || !uuid(args.frontendId) ||
               !Number.isSafeInteger(args.rendererGeneration) || args.rendererGeneration < 1 ||
-              !object(proof) || Object.keys(proof).length !== 4 || !uuid(proof.draftThreadId) || !uuid(proof.previousFrontendId) ||
-              !Number.isSafeInteger(proof.panelOpenedAt) || proof.panelOpenedAt < 1 ||
-              !Number.isSafeInteger(proof.confirmedAt) || proof.confirmedAt < proof.panelOpenedAt ||
+              !object(proof) || Object.keys(proof).length !== 2 || !uuid(proof.draftThreadId) || !uuid(proof.previousFrontendId) ||
               args.frontendId.toLowerCase() === proof.previousFrontendId.toLowerCase())
             return failure(id, -32602, 'Draft attachment requires a passive status request.');
+          const rejected = () => success(id, result({ draftAttachment: { outcome: 'rejected' } }, false, false));
           try {
             const threadId = hostThreadId(request);
-            if (typeof controllerOrSelector?.readDraftStatus !== 'function')
-              throw new ChatBindingError('Could not confirm the first chat.');
-            const state = await controllerOrSelector.readDraftStatus(threadId, args);
-            if (state.draftAttachment) return success(id, result(state, false, false));
-            return await controlResult(id, request, { action: 'status', frontendId: proof.previousFrontendId,
-              rendererGeneration: args.rendererGeneration - 1 }, state);
-          } catch (error) { return bindingFailure(id, error); }
+            if (typeof controllerOrSelector?.readDraftStatus !== 'function') return rejected();
+            const checkMeeting = typeof meeting?.canAttach === 'function' ? () => meeting.canAttach() : undefined;
+            const attachment = await controllerOrSelector.readDraftStatus(threadId, args, checkMeeting);
+            if (attachment) return success(id, result(attachment, false, false));
+            if (threadId !== proof.draftThreadId.toLowerCase()) return rejected();
+            const status = { action: 'status', frontendId: proof.previousFrontendId, rendererGeneration: args.rendererGeneration - 1 };
+            const selected = await controllerOrSelector({ params: { ...params, arguments: status } });
+            return await controlResult(id, request, status, await selected.control(status));
+          } catch { return rejected(); }
         }
         if (params.name === 'handsfree_control' && object(args) && Object.hasOwn(args, 'pinnedStatus')) {
           const pin = args.pinnedStatus;

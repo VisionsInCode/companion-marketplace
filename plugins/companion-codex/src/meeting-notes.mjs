@@ -66,7 +66,7 @@ const meetingHost = record => {
   return typeof host === 'string' && UUID.test(host) ? host : null;
 };
 
-async function openState(directory, create) {
+async function openState(directory, create, readOnly = false) {
   if (!await plainDirectory(directory, create)) return null;
   const path = join(directory, 'state.sqlite');
   const lockPath = join(directory, 'recording.sqlite');
@@ -75,15 +75,16 @@ async function openState(directory, create) {
     for (const suffix of ['-journal', '-wal', '-shm']) await plainPath(file + suffix, false);
   }
   const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(path);
+  const db = new DatabaseSync(path, { readOnly });
   let read, write;
   try {
     db.exec('PRAGMA busy_timeout=500');
     if (create) db.exec('CREATE TABLE IF NOT EXISTS meeting (slot INTEGER PRIMARY KEY CHECK(slot=1), record TEXT NOT NULL)');
     read = db.prepare('SELECT record FROM meeting WHERE slot=1');
-    write = db.prepare('INSERT INTO meeting VALUES (1, ?) ON CONFLICT(slot) DO UPDATE SET record=excluded.record');
+    if (!readOnly) write = db.prepare('INSERT INTO meeting VALUES (1, ?) ON CONFLICT(slot) DO UPDATE SET record=excluded.record');
   } catch (error) { db.close(); throw error; }
   const get = () => JSON.parse(read.get()?.record ?? 'null');
+  if (readOnly) return { get, close: () => db.close() };
   return {
     get,
     edit(change) {
@@ -490,6 +491,18 @@ export function createMeetingProtocol({ projectRoot, dependencies = createMeetin
   }
 
   return {
+    async canAttach() {
+      if (closed) return false;
+      if (!dependencies.supported) return true;
+      let reader;
+      try {
+        // The normal status path can reconcile notes and orphaned recordings.
+        reader = await openState(directory, false, true);
+        const record = reader?.get();
+        return !closed && !op && (!record || ['idle', 'saved', 'unavailable'].includes(record.state));
+      } catch (error) { return (error?.errcode & 0xff) === 5 ? null : false; }
+      finally { reader?.close(); }
+    },
     async call(args, hostThreadId) {
       if (!validMeetingArguments(meetingToolNames.control, args)) throw new Error('Invalid meeting control.');
       const frontendId = args.frontendId.toLowerCase(), id = args.meetingId?.toLowerCase();

@@ -1076,7 +1076,7 @@
         'play-train-card', 'play-train-title', 'play-train-close', 'play-bond-summary', 'play-train-variations', 'play-train-cues', 'play-train-notes', 'play-train-save', 'play-train-equip', 'play-train-status',
         'challenge-envelope', 'play-challenges-card', 'play-challenges-title', 'play-challenges-refresh', 'play-challenges-close', 'play-challenges-status', 'play-challenges-in', 'play-challenges-in-empty', 'play-challenges-out-head', 'play-challenges-out', 'play-challenges-out-empty', 'play-challenges-picker', 'play-challenges-rival', 'play-challenges-send', 'play-challenges-open-site']) elements[id] = document.getElementById(id);
       const pending = new Map();
-      const DRAFT_ATTACHMENT_MS = 12000, DRAFT_STATUS_TIMEOUT_MS = 5000, DRAFT_CLOCK_TOLERANCE_MS = 2000;
+      const DRAFT_STATUS_TIMEOUT_MS = 5000, DRAFT_STATUS_RETRIES = 4;
       const INITIAL_STATUS_DELAYS = [250, 1000, 2000];
       const INITIAL_STATUS_RETRYABLE = new Set(['initialization-timeout', 'transport-timeout', 'transport-unavailable', 'request-failed', 'local-service-unavailable', 'binding-refusal']);
       const phases = new Set(['off', 'paused', 'armed', 'preparing-input', 'listening', 'enrolling', 'checking', 'transcribing', 'ready', 'sending', 'waiting', 'reply-complete', 'synthesizing', 'speaking', 'buffering', 'error']);
@@ -1085,7 +1085,7 @@
       let bindingStale = false, bindingAttempted = false, reconnecting = false, connectionNotice = '', passiveVoiceOff = false;
       const reconnectProgress = 'Reconnecting to this chat…';
       const bindingGuidance = 'Close just this Companion tab, then reopen Companion from the intended Codex chat.';
-      let draftAttachment = null, draftAttachmentClosed = false, draftConfirmedAt = null;
+      let draftAttachment = null, draftAttachmentClosed = false;
       let rendererGeneration = 0, statusTimer = null, statusPending = false;
       let sequence = 0, generation = 0, alive = true, connected = false, busy = false, acquiring = false, mode = false, micTest = false, previousActive = false;
       let current = null, binding = null, passiveThread = null, verificationGrant = null, sourceKind = null, pollTimer = null, heartbeatTimer = null, audio = null, audioPending = false, attempted = null;
@@ -2096,7 +2096,7 @@
       const conversationStamp = (time, at) => Number.isSafeInteger(time) && time >= 0 && time <= at + 1000;
       function validConversation(value, at) {
         const next = value.conversation;
-        const stamp = time => conversationStamp(time, at);
+        const stamp = time => Number.isSafeInteger(time) && time >= 0 && (at === undefined || conversationStamp(time, at));
         const optionalStamp = time => time === null || stamp(time);
         const active = activeConversationStates.has(next?.state);
         return value.conversationAvailable === true && next && conversationStates.has(next.state) &&
@@ -4114,7 +4114,7 @@
         if (connectionNotice && !document.hidden) detail = connectionNotice;
         elements['reconnect-activity'].hidden = document.hidden ||
           (!reconnecting && ((bindingStale && (bindingAttempted || !canRecoverBinding())) || (onboarding && !bindingStale) ||
-            refreshing || (connected && !activityUnavailable)));
+            refreshing || (connected && (!activityUnavailable || !draftAttachmentClosed && (current?.draftCheck || waitingForFirstChat(current))))));
         if (elements['companion-title'].textContent !== title) put('companion-title', title);
         if (elements['conversation-activity'].textContent !== detail) put('conversation-activity', detail);
       }
@@ -4598,7 +4598,7 @@
             readPreferences({ names: { userName: '', companionName: '' }, appearance: { avatarId: 'cat', view: 'head' } });
           }
         }
-        if (bindingStale) connectionNotice = !bindingAttempted && canRecoverBinding()
+        if (bindingStale) connectionNotice = !error?.firstChatRejected && !bindingAttempted && canRecoverBinding()
           ? 'Chat connection changed. Select Reconnect to check the pinned chat.' : bindingGuidance;
         else if (userReconnect) connectionNotice = 'Could not reconnect. Select Reconnect to try again.';
         ++generation; connected = false; initialized = false; resumeSuppressed = true; voiceGestureGranted = false; visibilityHold = null; audioGestureNeeded = false;
@@ -4638,11 +4638,8 @@
         document.documentElement.dataset.marketplaceCompanion = String(value.marketplaceCompanion === true);
         liveSnapshotGeneration = generation;
         current = value; display(value, showText, true);
-        if (!draftAttachmentClosed) {
-          if (!waitingForFirstChat(value) && (draftAttachment || !quietMarketplaceActivity(value) ||
-              value.conversationAvailable === true || value.activityHealth === 'ready'))
-            closeDraftAttachment();
-        }
+        if (!draftAttachmentClosed && value.draftCheck !== true && (draftAttachment || !quietMarketplaceActivity(value) ||
+            value.conversationAvailable === true || value.activityHealth === 'ready')) closeDraftAttachment();
         observeIllustratedTurn(value);
         if (value.quietCompanion === true || (!voiceEnabled() && !value.mode && !value.audioReady)) {
           mode = false; previousActive = false;
@@ -4765,16 +4762,18 @@
         const setup = value.initialVoiceSetup;
         return visibleProfile?.voiceEnabled === true && setup?.pending === false && setup.installed === false && setup.canSetup === true;
       }
-      function recoveryThread(allowMeetingStatus = false) {
+      function recoveryThread(allowMeetingStatus = false, forDraft = false) {
         if (mode || previousActive || busy || acquiring || micTest || audio || audioPending || capturePending ||
             stopUnconfirmed || disconnectedOff || setupPending || settingsPending || replyOutputAttempt || loyalPending ||
             liveOwned || livePending || liveConfirmPending || meetingBusy() || !allowMeetingStatus && meetingRead || meetingLease ||
-            (current?.meetingAvailable === true && !['idle', 'saved', 'unavailable'].includes(meeting?.state))) return null;
+            (current?.meetingAvailable === true && !(forDraft && !meeting) &&
+              !['idle', 'saved', 'unavailable'].includes(meeting?.state))) return null;
         if (!current) return passiveVoiceOff ? passiveThread : null;
+        const checkingDraftSetup = forDraft && current.draftCheck === true && current.initialVoiceSetup?.pending === true;
         if (verificationGrant || binding?.expectedModel !== null || !current.quietCompanion || !current.marketplaceCompanion ||
-            !quietVoiceState(current, profile) || current.phase !== 'off' || current.sessionId || current.operationId ||
+            (!quietVoiceState(current, profile) && !checkingDraftSetup) || current.phase !== 'off' || current.sessionId || current.operationId ||
             current.frontend?.ownerPresent || current.frontend?.audioOwner || current.liveVoice?.active ||
-            current.initialVoiceSetup?.pending || current.recovery?.required) return null;
+            current.recovery?.required) return null;
         return binding.threadId;
       }
       function canRecoverBinding() { return Boolean(recoveryThread() || binding?.expectedModel); }
@@ -4786,26 +4785,27 @@
             value.frontend.ownerPresent || value.frontend.audioOwner) throw bindingChanged();
       }
 
-      function noteDraftConfirmation(value, requestedAt) {
-        if (waitingForFirstChat(value) && value.draftThreadNotLoaded === true)
-          draftConfirmedAt = Math.max(draftConfirmedAt ?? panelOpenedAt, requestedAt);
+      function canCheckDraft() {
+        return !draftAttachmentClosed && current?.draftCheck === true && recoveryThread(true, true) === current.binding.threadId;
       }
       function prepareDraftAttachment() {
-        if (!draftAttachmentClosed && !draftAttachment && waitingForFirstChat(current) && current.draftThreadNotLoaded === true &&
-            recoveryThread(true) === current.binding.threadId)
-          draftAttachment = { id: window.crypto.randomUUID(), generation: rendererGeneration + 1, draftThreadId: current.binding.threadId };
+        if (!draftAttachment && canCheckDraft())
+          draftAttachment = { id: window.crypto.randomUUID(), generation: rendererGeneration + 1,
+            draftThreadId: current.binding.threadId, previousId: frontendId, failures: 0 };
       }
       function closeDraftAttachment() {
         draftAttachment = null; draftAttachmentClosed = true;
       }
-      async function readDraftStatus(draft, deadline) {
+      async function readDraftStatus(draft) {
         const result = await request('tools/call', { name: 'handsfree_control', arguments: {
           action: 'status', frontendId: draft.id, rendererGeneration: draft.generation,
-          draftAttachment: { draftThreadId: draft.draftThreadId, previousFrontendId: frontendId, panelOpenedAt, confirmedAt: draftConfirmedAt },
-        } }, Math.min(DRAFT_STATUS_TIMEOUT_MS, Math.max(1, deadline - performance.now())));
+          draftAttachment: { draftThreadId: draft.draftThreadId, previousFrontendId: draft.previousId },
+        } }, DRAFT_STATUS_TIMEOUT_MS);
         const value = result?._meta?.handsfree;
-        if (result?.isError) throw bindingChanged();
         const proof = value?.draftAttachment;
+        if (result?.isError || proof?.outcome === 'rejected') {
+          const error = bindingChanged(); error.firstChatRejected = true; throw error;
+        }
         if (proof === undefined) {
           if (draft.threadId) throw bindingChanged();
           return { value: checkState(value) };
@@ -4813,19 +4813,16 @@
         const threadId = proof?.threadId;
         if (!UUID.test(threadId ?? '') || threadId === draft.draftThreadId || (draft.threadId && draft.threadId !== threadId))
           throw bindingChanged();
-        if (Object.keys(value).length === 1 && Object.keys(proof).length === 1) return { threadId };
-        const at = Date.now();
-        if (!Number.isSafeInteger(proof.createdAt) || proof.createdAt < Math.max(draftConfirmedAt - DRAFT_CLOCK_TOLERANCE_MS, at - DRAFT_ATTACHMENT_MS) ||
-            proof.createdAt > at + DRAFT_CLOCK_TOLERANCE_MS || value.activityHealth !== 'ready' ||
-            !validConversation(value, at) || value.conversation.state === 'unknown' || value.bindingRefresh || value.rendererResume ||
-            value.capture || value.meetingAvailable || value.liveVoice?.sessionId || value.inputText !== undefined || value.finalText !== undefined)
-          throw bindingChanged();
-        const { state, startedAt, updatedAt, endedAt } = value.conversation;
-        const earliest = Math.max(proof.createdAt, draftConfirmedAt) - DRAFT_CLOCK_TOLERANCE_MS;
-        const turnAt = startedAt ?? endedAt;
-        if (!Number.isSafeInteger(turnAt) || turnAt < earliest || updatedAt > at ||
-            (state === 'idle' ? startedAt !== null || endedAt !== updatedAt || at - endedAt < conversationDoneMs :
-              startedAt === null || (['done', 'interrupted'].includes(state) && endedAt !== updatedAt))) throw bindingChanged();
+        if (proof.outcome === 'pending' && Object.keys(value).length === 1 &&
+            Object.keys(proof).length === (proof.waitingForDesktop === true ? 3 : 2))
+          return { threadId, waitingForDesktop: proof.waitingForDesktop === true };
+        if (Object.keys(proof).length !== 2) throw bindingChanged();
+        const conversation = value.conversation;
+        if (proof.outcome !== 'verified' || value.activityHealth !== 'ready' || !validConversation(value) ||
+            !(Number.isSafeInteger(conversation.startedAt) || Number.isSafeInteger(conversation.endedAt)) ||
+            (conversation.state === 'unknown' && (!Number.isSafeInteger(conversation.startedAt) || conversation.endedAt !== null)) ||
+            value.bindingRefresh || value.rendererResume || value.capture || value.meetingAvailable || value.liveVoice?.sessionId ||
+            value.inputText !== undefined || value.finalText !== undefined) throw bindingChanged();
         const verified = checkState(value, draft.id, threadId);
         validateRecovery(verified, threadId, draft);
         return { threadId, value: verified };
@@ -4833,7 +4830,7 @@
       async function refreshStatus(message = null, explicit = false, reconnectActivity = false) {
         if (!alive || refreshing || settingsPending || acquiring || (connected && mode && !previousActive) || micTest || audioPending || audio?.started) return;
         if (document.hidden) { if (!current && !explicit) deferredInitialStatus = true; return; }
-        if (explicit && waitingForFirstChat(current)) closeDraftAttachment();
+        if (explicit && (current?.draftCheck || waitingForFirstChat(current))) closeDraftAttachment();
         let candidate = null, pinnedStatus = null, pinnedThread;
         if (bindingStale) {
           if (!explicit) return;
@@ -4865,7 +4862,6 @@
             post({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }); initialized = true;
             if (document.hidden) { deferredInitialStatus = !current; return; }
           }
-          let requestedAt = Date.now();
           const statusArgs = explicit && (reconnect || reconnectActivity || current?.quietCompanion) ? { reconnect: true } : {};
           let value;
           if (candidate) value = await control('status', { recoverRenderer: { expectedThreadId: pinnedThread, previousFrontendId: frontendId } },
@@ -4876,7 +4872,6 @@
           if (document.hidden) { deferredInitialStatus = !current; return; }
           if (value.passiveOpen === true) {
             showPassivePreview(value);
-            requestedAt = Date.now();
             value = await control('status', statusArgs, true);
             if (!alive || token !== generation || sequence !== refreshSequence) return;
             if (document.hidden) { deferredInitialStatus = true; return; }
@@ -4890,7 +4885,6 @@
           else connectionNotice = '';
           const marksSequence = battleMarksSequence;
           const previousDiaryView = diaryView;
-          noteDraftConfirmation(value, requestedAt);
           connected = true; showSnapshot(value, message);
           if (explicit && battleMarksSequence === marksSequence) void refreshBattleMarks();
           if (explicit && diaryView === previousDiaryView) void refreshDiary();
@@ -4909,7 +4903,7 @@
       }
       function scheduleStatus() {
         clearTimeout(statusTimer); statusTimer = null;
-        if (!alive || !connected || (current?.quietCompanion && !profile) || document.hidden || sourceKind || acquiring || refreshing || settingsPending || replyOutputAttempt || statusPending || (voiceEnabled() && installingSetup())) return;
+        if (!alive || !connected || (current?.quietCompanion && !profile) || document.hidden || sourceKind || acquiring || refreshing || settingsPending || replyOutputAttempt || statusPending || (voiceEnabled() && installingSetup() && !canCheckDraft())) return;
         const token = generation, revision = profileRevision, outputRevision = replyOutputRevision;
         statusTimer = setTimeout(async () => {
           statusTimer = null;
@@ -4919,37 +4913,34 @@
           const currentRequest = () => alive && generation === token && revision === profileRevision && outputRevision === replyOutputRevision;
           const applicable = () => currentRequest() && connected && !document.hidden && !sourceKind && !acquiring && !settingsPending;
           const eligibleDraft = draftAttachment;
-          const draft = eligibleDraft && recoveryThread(true) === eligibleDraft.draftThreadId ? eligibleDraft : null;
+          const draft = eligibleDraft && recoveryThread(true, true) === eligibleDraft.draftThreadId ? eligibleDraft : null;
           if (eligibleDraft && !draft) closeDraftAttachment();
-          const eligible = () => applicable() && draft && draftAttachment === draft && recoveryThread(true) === draft.draftThreadId;
-          const deadline = draft?.deadline ?? performance.now() + DRAFT_ATTACHMENT_MS;
-          const timely = () => performance.now() < deadline;
-          const requestedAt = Date.now();
-          const waiting = () => {
-            draft.deadline ??= deadline;
-            connectionNotice = 'Connecting to this chat…'; renderActivity();
+          const eligible = () => applicable() && draft && draftAttachment === draft && recoveryThread(true, true) === draft.draftThreadId;
+          const waiting = (desktop = false) => {
+            connectionNotice = desktop ? 'Waiting for Codex to confirm this chat. If it stays here, reopen Companion in this chat.' :
+              'Connecting to this chat…';
+            renderActivity();
           };
           try {
-            if (eligible() && !timely()) throw bindingChanged();
-            const observation = eligible() ? await readDraftStatus(draft, deadline) : { value: await control('status', {}, true) };
-            if (!applicable()) return;
-            if (draft && draftAttachment !== draft) return;
+            const observation = eligible() ? await readDraftStatus(draft) : { value: await control('status', {}, true) };
+            if (!applicable() || draft && draftAttachment !== draft) return;
+            if (draft) draft.failures = 0;
             const { value, threadId } = observation;
             if (threadId) {
-              if (!eligible() || !timely()) throw bindingChanged();
+              if (!eligible()) throw bindingChanged();
               draft.threadId = threadId;
-              if (!value) { waiting(); return; }
+              if (!value) { waiting(observation.waitingForDesktop); return; }
               closeDraftAttachment();
               frontendId = draft.id; rendererGeneration = draft.generation;
               binding = null; current = null; latestConversationEventAt = -Infinity; latestQuestionTurn = null; questionObservation = null;
               firstChatConnection = { threadId, expiresAt: null };
             }
-            noteDraftConfirmation(value, requestedAt);
             connectionNotice = '';
             showSnapshot(value);
           } catch (error) {
             if (!(draft ? applicable() && draftAttachment === draft : currentRequest())) return;
-            if (eligible() && timely() && (error?.diagnostic === 'request-failed' || error?.diagnostic === 'transport-timeout'))
+            if (eligible() && ['request-failed', 'transport-timeout', 'local-service-unavailable'].includes(error?.diagnostic) &&
+                ++draft.failures <= DRAFT_STATUS_RETRIES)
               waiting();
             else statusFailed(error);
           }
@@ -4958,7 +4949,7 @@
       }
       function scheduleSetupStatus() {
         clearTimeout(setupTimer); setupTimer = null;
-        if (!alive || !connected || !voiceEnabled() || document.hidden || !installingSetup() || refreshing || setupPending || replyOutputAttempt || mode || micTest || busy || acquiring) return;
+        if (!alive || !connected || !voiceEnabled() || document.hidden || !installingSetup() || canCheckDraft() || refreshing || setupPending || replyOutputAttempt || mode || micTest || busy || acquiring) return;
         const token = generation, expected = ids(), outputRevision = replyOutputRevision;
         setupTimer = setTimeout(async () => {
           setupTimer = null;
@@ -6789,7 +6780,7 @@
         if (document.hidden) comfort.stop();
         if (!alive) return;
         if (document.hidden) {
-          if (waitingForFirstChat(current)) closeDraftAttachment();
+          if (draftAttachment || current?.draftCheck || waitingForFirstChat(current)) closeDraftAttachment();
           stopKeepsakeReaction();
           stopAvatarTouchReaction();
           stopProfileGreeting();

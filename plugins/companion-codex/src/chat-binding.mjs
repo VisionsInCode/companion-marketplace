@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { mkdir, open, realpath, stat } from 'node:fs/promises';
+import { lstat, mkdir, open, readdir, realpath, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { UUID, executable, expectedModel, threadId } from './contract.mjs';
 import { validateHandsfreeConfig } from './handsfree-core.mjs';
@@ -50,6 +51,125 @@ export function hostThreadId(request) {
   return meta.threadId.toLowerCase();
 }
 
+const desktopLogParents = ['AppData', 'Local', 'Packages', 'OpenAI.Codex_2p2nqsd0c76g0', 'LocalCache', 'Local', 'Codex', 'Logs'];
+const desktopLogFile = /^codex-desktop-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-[0-9]{1,10})-t0-i1-([0-9]{1,16})-([0-9]{1,8})\.log$/i;
+const desktopEvent = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z info \[electron-message-handler\] (.*)$/;
+const subscription = /^Updating app event subscriptions for conversation conversationId=(\S+) hostId=local previousConversationId=(\S+) rendererWebContentsId=(\d{1,12}) rendererWindowAppearance=primary rendererWindowFocused=(?:true|false) rendererWindowId=(\d{1,12}) rendererWindowVisible=(true|false) server=companion subscriptionCount=\d{1,8} supported=(?:true|false)$/;
+const appStatus = /^Calling app tool conversationId=(\S+) durationMs=\d{1,12} hostId=local mcpAppId=(\S+) operation="App tool call" operationId=(\S+) rendererWebContentsId=(\d{1,12}) rendererWindowAppearance=primary rendererWindowFocused=(?:true|false) rendererWindowId=(\d{1,12}) rendererWindowVisible=(true|false) server=companion threadId=(\S+) tool=([a-z][a-z0-9_]{0,80})$/;
+const desktopTailBytes = 512 * 1024, desktopLogLimit = 8;
+
+function linkedDesktopPanel(tail, draftId, savedId) {
+  const pairedRenderers = new Map();
+  for (const line of tail.split('\n').slice(0, -1)) {
+    if (line.length > 1024) continue;
+    const event = desktopEvent.exec(line.trimEnd())?.[1];
+    if (!event) continue;
+    const transition = subscription.exec(event);
+    if (transition) {
+      const [, to, from, renderer, window, visible] = transition;
+      const panel = renderer + ':' + window;
+      if (!uuid(to)) continue;
+      if (pairedRenderers.has(panel) && to.toLowerCase() !== savedId && to.toLowerCase() !== from.toLowerCase())
+        pairedRenderers.set(panel, 'superseded');
+      else if (!pairedRenderers.has(panel) && visible === 'true' && to.toLowerCase() === savedId &&
+          uuid(from) && from.toLowerCase() === draftId) pairedRenderers.set(panel, 'pending');
+      continue;
+    }
+    const status = appStatus.exec(event);
+    if (!status) continue;
+    const [, conversation, app, operationId, renderer, window, visible, thread, tool] = status;
+    const panel = renderer + ':' + window;
+    if (!pairedRenderers.has(panel) || pairedRenderers.get(panel) === 'superseded' ||
+        !uuid(operationId) || !uuid(app) || app.toLowerCase() !== draftId || !uuid(conversation) || !uuid(thread)) continue;
+    const ids = [conversation.toLowerCase(), thread.toLowerCase()];
+    if (ids.every(id => id === draftId)) continue; // An overlapping status on the old draft can arrive late.
+    if (!ids.every(id => id === savedId)) pairedRenderers.set(panel, 'superseded');
+    else if (tool === 'handsfree_control' && visible === 'true') pairedRenderers.set(panel, 'verified');
+  }
+  const states = [...pairedRenderers.values()];
+  if (states.includes('superseded')) return 'unavailable';
+  return tail.endsWith('\n') && states.includes('verified') ? 'verified' : 'pending';
+}
+async function desktopLogTail(path, expected) {
+  const file = await open(path, 'r');
+  try {
+    const current = await file.stat();
+    if (!current.isFile() || current.nlink !== 1 || current.ino !== expected.ino ||
+        current.dev !== expected.dev || current.birthtimeMs !== expected.birthtimeMs) return null;
+    const start = Math.max(0, current.size - desktopTailBytes);
+    const bytes = Buffer.alloc(current.size - start);
+    const { bytesRead } = await file.read(bytes, 0, bytes.length, start);
+    const last = await lstat(path);
+    if (!last.isFile() || last.nlink !== 1 || last.ino !== current.ino || last.dev !== current.dev ||
+        last.birthtimeMs !== current.birthtimeMs || last.size !== current.size || last.mtimeMs !== current.mtimeMs ||
+        bytesRead !== bytes.length) return null;
+    const firstLine = start === 0 ? 0 : bytes.subarray(0, bytesRead).indexOf(10) + 1;
+    return start > 0 && firstLine === 0 ? '' : bytes.toString('utf8', firstLine, bytesRead);
+  } finally { await file.close(); }
+}
+
+// The native route supplies the saved identity. Desktop logs can
+// only corroborate that exact pair on the same local panel. Never return
+// paths, record contents, other identities or timing from this read.
+export async function readDesktopDraftTransition(draftId, savedId, { platform = process.platform, home = homedir() } = {}) {
+  if (platform !== 'win32' || !isAbsolute(home) || !uuid(draftId) || !uuid(savedId)) return 'unavailable';
+  draftId = draftId.toLowerCase(); savedId = savedId.toLowerCase();
+  if (draftId === savedId) return 'unavailable';
+  let root = home;
+  try {
+    if (!(await lstat(root)).isDirectory()) return 'unavailable';
+    for (const part of desktopLogParents) {
+      root = join(root, part);
+      if (!(await lstat(root)).isDirectory()) return 'unavailable';
+    }
+    let directories = [root];
+    for (const pattern of [/^\d{4}$/, /^\d{2}$/, /^\d{2}$/]) {
+      const next = [];
+      for (const directory of directories) {
+        const names = (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isDirectory() && pattern.test(entry.name))
+          .map(entry => entry.name).sort().reverse().slice(0, 2);
+        for (const name of names) {
+          const path = join(directory, name);
+          if ((await lstat(path)).isDirectory()) next.push(path);
+        }
+      }
+      directories = next;
+    }
+    let scanned = 0, match = false;
+    const newerSessions = new Set();
+    for (const directory of directories) {
+      const currentFiles = new Map();
+      for (const name of await readdir(directory)) {
+        const parts = desktopLogFile.exec(name);
+        if (!parts) continue;
+        const [, sessionId, stream, part] = parts, session = sessionId.toLowerCase();
+        if (newerSessions.has(session)) continue;
+        const rotation = stream.padStart(16, '0') + part.padStart(8, '0');
+        if (!currentFiles.has(session) || rotation > currentFiles.get(session).rotation) currentFiles.set(session, { name, rotation });
+      }
+      // Evidence split across log rolls cannot prove the current panel's route.
+      for (const session of currentFiles.keys()) newerSessions.add(session);
+      const names = [...currentFiles.values()].map(({ name }) => name).sort().reverse().slice(0, 4 * desktopLogLimit);
+      const files = [];
+      for (const name of names) {
+        const path = join(directory, name), info = await lstat(path);
+        if (info.isFile() && info.nlink === 1) files.push({ path, info });
+      }
+      files.sort((a, b) => b.info.mtimeMs - a.info.mtimeMs);
+      for (const { path, info } of files) {
+        if (scanned === desktopLogLimit) return match ? 'verified' : 'pending';
+        scanned++;
+        const tail = await desktopLogTail(path, info);
+        if (tail === null) continue;
+        const status = linkedDesktopPanel(tail, draftId, savedId);
+        if (status === 'unavailable') return 'unavailable';
+        if (status === 'verified') match = true;
+      }
+    }
+    return match ? 'verified' : scanned ? 'pending' : 'unavailable';
+  } catch { return 'unavailable'; }
+}
+
 export function normalizeTranscriptPath(path) {
   if (typeof path !== 'string') throw new ChatBindingError(metadataUnavailable);
   if (/^\\\\\?\\UNC\\/i.test(path)) return `\\\\${path.slice(8)}`;
@@ -93,7 +213,6 @@ export async function readThreadMetadata(config, id, dependencies = {}) {
         } else if (message?.id === 2 && initialized && !result && object(message.result?.thread) && !message.error) {
           const thread = message.result.thread;
           result = { id: thread.id, path: thread.path, model: thread.model, name: thread.name,
-            ...(Object.hasOwn(thread, 'createdAt') ? { createdAt: thread.createdAt } : {}),
             ...(Object.hasOwn(thread, 'ephemeral') ? { ephemeral: thread.ephemeral } : {}),
             ...(Object.hasOwn(thread, 'forkedFromId') ? { forkedFromId: thread.forkedFromId } : {}),
             ...(Object.hasOwn(thread, 'forkedFromThreadId') ? { forkedFromThreadId: thread.forkedFromThreadId } : {}),
@@ -131,7 +250,6 @@ export async function verifiedMetadata(base, id, read = readThreadMetadata) {
   const title = typeof value.name === 'string' && value.name.length <= 160 && !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value.name)
     ? value.name.trim() : '';
   return { transcript, model, title: title || `Chat ${id.slice(0, 8)}`,
-    ...(Object.hasOwn(value, 'createdAt') ? { createdAt: value.createdAt } : {}),
     ...(Object.hasOwn(value, 'ephemeral') ? { ephemeral: value.ephemeral } : {}),
     ...(Object.hasOwn(value, 'source') ? { source: value.source } : {}),
     ...(Object.hasOwn(value, 'forkedFromId') ? { forkedFromId: value.forkedFromId } : {}),
