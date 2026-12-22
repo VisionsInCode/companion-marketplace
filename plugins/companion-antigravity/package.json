@@ -1,0 +1,7 @@
+{
+  "name": "companion-antigravity",
+  "version": "0.2.94",
+  "type": "module",
+  "private": true,
+  "description": "Companion League plugin for Google Antigravity"
+}

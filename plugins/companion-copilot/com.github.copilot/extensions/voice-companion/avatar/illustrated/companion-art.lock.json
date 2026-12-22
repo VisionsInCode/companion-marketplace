@@ -1,0 +1,23 @@
+{
+  "version": "1.0.1",
+  "source": "d97d495f0bc6e4192e8f156b55fbcafbe47876380bcb6134aaf2724e9cf2e9ce",
+  "installed": {
+    "illustrated/bramble.mjs": "04fdeddcb0590127423925bcb5aa42a34f289c990355fb36778ee04af33a43a0",
+    "illustrated/dog.mjs": "0dbfdf10c70841f9c0c0286c0b866e1eb254201e96924f0e73d7f31005a9eb82",
+    "illustrated/ember.mjs": "f5e3bae943928017f25dbac82ab7d347da90e6026418351d7926567c6c02bafc",
+    "illustrated/kiki.mjs": "57a82e71c8208fad9887017ba19cfaab5f2fe914435c72847f7c964419d56de2",
+    "illustrated/lion.mjs": "c969192312cc0f84505305b9c393a4ec2d3869587f8f5e9c523bcc47f483ddb1",
+    "illustrated/moss.mjs": "12a8e9482f14d0e2605468bd0077e727a695c05eff9191af262342d0dd447ecf",
+    "illustrated/panda.mjs": "a6e5aef7fd1730539a46785624278b4bd6f8d7d5bebdeb3ea00a511224be0e98",
+    "illustrated/pebble.mjs": "3ef6f3d698c401875eb492eb038b7fb1cdd73c550e3f033b3bafa8f4a49fa047",
+    "illustrated/penguin.mjs": "727ae5c23ce8b03b0e6539f91939315cb7c1109e6bb8b7b50d59b97c00403659",
+    "illustrated/pip.mjs": "6acdab6ae1c463215e33aa3d164c1503ed5a0fcfe15b44054cb16aa57c6de2cb",
+    "illustrated/props.mjs": "936794173f2fcce441d905b003c1b9223be2eff0321bbfb14193d6752e57b8ea",
+    "illustrated/tula.mjs": "634e908e8d93989adc2d874552702e5923648ffa5eaf520c4bfe3bb616cee49a",
+    "characters.mjs": "85c10cda4e229bf8dc8367f91e17dbf0a405dbca1a97e15eb54bc2e1340c769e",
+    "illustrated-motion.mjs": "eb4faf7506935707e94f7813f2926623c73d349292b5f9926d5667cc7b2dc5f7",
+    "moss-motion.mjs": "608221fdead7967d8a076c735e4baa84ea9c03432bdc71a3437dca7e67c12c4e",
+    "interactions.mjs": "cbd8423f9fa97da794e7f762adfd86160b376c41cd64615d44fc4dd4cc89514a",
+    "unlock-dates.mjs": "c9dc4db40fd79df759f946d74b6c9bfa3137ff5e88fc503cf581280b80e3c7ce"
+  }
+}

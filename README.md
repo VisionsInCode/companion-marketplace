@@ -4,9 +4,9 @@ Choose and name an illustrated animal that sits beside your chat, reacts while y
 
 | App | Availability |
 | --- | --- |
-| Codex desktop on Windows x64 | Private beta |
-| GitHub Copilot app | Planned. Installation testing is pending. |
-| Antigravity | Planned. Installation testing is pending. |
+| Codex desktop on Windows x64 | Private beta (0.2.95) |
+| GitHub Copilot app (Windows x64 & macOS) | Private beta (0.2.94 · installation testing in progress) |
+| Google Antigravity (Windows, macOS & Linux) | Private beta (0.2.94 · requires Node.js 20+ · installation testing in progress) |
 
 ## New in 0.2.95
 
@@ -44,11 +44,52 @@ Open Companion in an existing local Codex chat, or send your first message in a 
 
 If you leave the tab open, Companion can try to verify the saved chat. The handoff check reads a limited portion of the Windows Store Codex desktop logs on your PC to confirm that the panel moved to the saved chat. **Tools & connection** can show whether the log changed, an entry is incomplete, or confirmation is still pending. If the first reply has already finished when the handoff verifies, you may briefly see **Connected to this chat**.
 
+## Install in GitHub Copilot app
+
+Available for the GitHub Copilot app on Windows x64 and macOS (uses Copilot's built-in extension runtime; optional local voice files download only when you choose **Download** in **Setup**).
+
+1. Accept your GitHub repository invitation and confirm Git can access `https://github.com/VisionsInCode/companion-marketplace.git`.
+2. In the Copilot app (or Copilot CLI), register the marketplace and install the plugin:
+   ```bash
+   /plugin marketplace add https://github.com/VisionsInCode/companion-marketplace.git
+   /plugin install voice-companion@companion-league
+   ```
+3. Start a **new** Copilot app chat and open **Companion** from the canvas list.
+4. Choose and name your animal, then try **Play → Spar** for the 15-second illustrated Quick Spar.
+
+See [plugins/companion-copilot/README.md](plugins/companion-copilot/README.md) for optional local voice, meeting notes, and macOS notes.
+
+## Install in Google Antigravity
+
+Available for Google Antigravity on Windows, macOS, and Linux. Requires **Node.js 20+** on your `PATH` (no `npm install` needed — the MCP App panel is pre-built).
+
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/VisionsInCode/companion-marketplace.git
+   cd companion-marketplace
+   ```
+2. Install `plugins/companion-antigravity` using the Antigravity CLI or by copying it into `~/.gemini/config/plugins/`:
+   - **Antigravity CLI:**
+     ```bash
+     agy plugin install ./plugins/companion-antigravity
+     ```
+   - **Manual copy (Windows PowerShell):**
+     ```powershell
+     Copy-Item -Recurse .\plugins\companion-antigravity "$env:USERPROFILE\.gemini\config\plugins\companion-antigravity"
+     ```
+   - **Manual copy (macOS / Linux):**
+     ```bash
+     cp -R ./plugins/companion-antigravity ~/.gemini/config/plugins/companion-antigravity
+     ```
+3. Open **Companion** from the side pane's **`+`** menu (or full-page from the left sidebar).
+
+See [plugins/companion-antigravity/README.md](plugins/companion-antigravity/README.md) for details.
+
 ## Local access, diary and voice
 
-- Companion needs read access to local Codex session records to react to your chat. It saves your companion profile and Play progress on this PC.
-- **Keep a diary** in **Avatar** starts on for new companions. It counts supported Codex activity, including earlier chats, and saves local totals without conversation text or audio. Turn it off to stop counting and keep existing totals. If you ask Codex about the diary, selected summary totals can enter the conversation.
-- Voice starts off for new companions. In **Talk**, select **Enable voice** and follow the setup. The first local microphone setup downloads about 157 MB. The microphone test transcribes locally and leaves your chat untouched. To send a voice message, verify the chat in **Tools & connection** and explicitly start the **Hands-free microphone**. **Read replies aloud** is a separate choice. Select **Pause** or disable voice when you finish. If you're unsure whether a message was sent, check that chat before speaking it again.
+- Companion needs read access to local session records to react to your chat. It saves your companion profile and Play progress on this PC.
+- **Keep a diary** in **Avatar** starts on for new companions. It counts supported activity, including earlier chats, and saves local totals without conversation text or audio. Turn it off to stop counting and keep existing totals. If you ask your assistant about the diary, selected summary totals can enter the conversation.
+- Voice in Codex and GitHub Copilot starts off for new companions. In **Talk**, select **Enable voice** and follow the setup. The first local microphone setup downloads about 157 MB. The microphone test transcribes locally and leaves your chat untouched. To send a voice message in Codex, verify the chat in **Tools & connection** and explicitly start the **Hands-free microphone**. **Read replies aloud** is a separate choice. Select **Pause** or disable voice when you finish. If you're unsure whether a message was sent, check that chat before speaking it again.
 - League in this beta expects a local service at `http://localhost:5143`. Drills, local Spar and coaching work without it.
 
-Bundled third-party licenses and notices are included with the [plugin](plugins/companion-codex).
+Bundled third-party licenses and notices are included with each plugin ([Codex](plugins/companion-codex), [GitHub Copilot](plugins/companion-copilot), [Antigravity](plugins/companion-antigravity)).

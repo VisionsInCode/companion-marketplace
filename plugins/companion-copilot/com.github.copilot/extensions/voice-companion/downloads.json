@@ -1,0 +1,504 @@
+{
+  "about": "Public files the voice companion downloads on first use, after the user presses Download. Each file is checked against the size and SHA-256 below before it is used. An item with \"platforms\" is used only on those computers (platform-arch, as Node.js names them). See THIRD_PARTY_NOTICES.md.",
+  "groups": [
+    {
+      "id": "speech",
+      "label": "Speech input",
+      "purpose": "Turns your speech into text locally. Includes the speech SDK, matching runtime, and the ASR model (about 756 MB for the model). Ready means the model has loaded successfully.",
+      "items": [
+        "foundry-local-sdk",
+        "foundry-core",
+        "foundry-onnxruntime",
+        "foundry-onnxruntime-genai",
+        "foundry-local-sdk-darwin-arm64",
+        "foundry-core-osx-arm64",
+        "foundry-onnxruntime-osx-arm64",
+        "foundry-onnxruntime-genai-osx-arm64"
+      ],
+      "model": {
+        "alias": "nemotron-3.5-asr-streaming-0.6b",
+        "label": "Nemotron 3.5 streaming speech model",
+        "licence": "NVIDIA Open Model License; bundled Microsoft/Silero MIT notices",
+        "licenceUrl": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+      }
+    },
+    {
+      "id": "voice",
+      "label": "Spoken replies",
+      "purpose": "Reads Copilot's replies aloud with a local voice (Kokoro). Nothing you say or hear leaves this computer.",
+      "items": [
+        "sherpa-onnx-node",
+        "sherpa-onnx-win-x64",
+        "sherpa-onnx-darwin-arm64",
+        "sherpa-onnx-darwin-x64",
+        "kokoro-en-v0_19",
+        "lexicon-en-us"
+      ]
+    },
+    {
+      "id": "speaker",
+      "label": "Speaker recognition",
+      "purpose": "Lets Loyal to me check that it is your voice, and lets meeting notes tell the speakers apart. Voiceprints stay on this computer.",
+      "items": [
+        "sherpa-onnx-node",
+        "sherpa-onnx-win-x64",
+        "sherpa-onnx-darwin-arm64",
+        "sherpa-onnx-darwin-x64",
+        "titanet-small",
+        "titanet-large",
+        "silero-vad",
+        "pyannote-segmentation-3-0"
+      ]
+    },
+    {
+      "id": "kitten",
+      "label": "Kitten voice (optional)",
+      "purpose": "A smaller, faster voice with 8 speakers. It sounds less natural, but it keeps up on a slow computer where the Kokoro voice pauses in the middle of replies.",
+      "optional": true,
+      "items": [
+        "sherpa-onnx-node",
+        "sherpa-onnx-win-x64",
+        "sherpa-onnx-darwin-arm64",
+        "sherpa-onnx-darwin-x64",
+        "kitten-nano-en-v0_8-fp32",
+        "lexicon-en-us"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "sherpa-onnx-node",
+      "label": "sherpa-onnx for Node.js 2.0.1 (speech runtime)",
+      "url": "https://registry.npmjs.org/sherpa-onnx-node/-/sherpa-onnx-node-2.0.1.tgz",
+      "size": 12709,
+      "sha256": "06ef8dfb9ea0f3cc77c1866620cbe05bf11b7dd70a973a454b77ce4a66cbcee1",
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE",
+      "unpack": "npm",
+      "target": "voice-tts/node_modules/sherpa-onnx-node",
+      "check": [
+        "voice-tts/node_modules/sherpa-onnx-node/package.json",
+        "voice-tts/node_modules/sherpa-onnx-node/addon.js"
+      ]
+    },
+    {
+      "id": "sherpa-onnx-win-x64",
+      "platforms": [
+        "win32-x64"
+      ],
+      "label": "sherpa-onnx Windows x64 binaries 2.0.1 (includes ONNX Runtime)",
+      "url": "https://registry.npmjs.org/sherpa-onnx-win-x64/-/sherpa-onnx-win-x64-2.0.1.tgz",
+      "size": 8779375,
+      "sha256": "217cec234c6026dbfd2b9c06523507180796fe4227c7cc9d11cfe218260a2519",
+      "licence": "Apache-2.0 (ONNX Runtime: MIT)",
+      "licenceUrl": "https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE",
+      "unpack": "npm",
+      "target": "voice-tts/node_modules/sherpa-onnx-win-x64",
+      "check": [
+        "voice-tts/node_modules/sherpa-onnx-win-x64/sherpa-onnx.node",
+        "voice-tts/node_modules/sherpa-onnx-win-x64/onnxruntime.dll"
+      ]
+    },
+    {
+      "id": "sherpa-onnx-darwin-arm64",
+      "platforms": [
+        "darwin-arm64"
+      ],
+      "label": "sherpa-onnx Mac (Apple silicon) binaries 2.0.1 (includes ONNX Runtime)",
+      "url": "https://registry.npmjs.org/sherpa-onnx-darwin-arm64/-/sherpa-onnx-darwin-arm64-2.0.1.tgz",
+      "size": 10013200,
+      "sha256": "afc9415260e232c4dadc25a29a8645acb0ba06ef989060d32274f4c749a4830e",
+      "licence": "Apache-2.0 (ONNX Runtime: MIT)",
+      "licenceUrl": "https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE",
+      "unpack": "npm",
+      "target": "voice-tts/node_modules/sherpa-onnx-darwin-arm64",
+      "check": [
+        "voice-tts/node_modules/sherpa-onnx-darwin-arm64/sherpa-onnx.node",
+        "voice-tts/node_modules/sherpa-onnx-darwin-arm64/libonnxruntime.dylib"
+      ]
+    },
+    {
+      "id": "sherpa-onnx-darwin-x64",
+      "platforms": [
+        "darwin-x64"
+      ],
+      "label": "sherpa-onnx Mac (Intel) binaries 2.0.1 (includes ONNX Runtime)",
+      "url": "https://registry.npmjs.org/sherpa-onnx-darwin-x64/-/sherpa-onnx-darwin-x64-2.0.1.tgz",
+      "size": 11167483,
+      "sha256": "e95e4addd3d02919ae61f311effd6e5349e00b50985c4a8c9a3bcb03dc6d6325",
+      "licence": "Apache-2.0 (ONNX Runtime: MIT)",
+      "licenceUrl": "https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE",
+      "unpack": "npm",
+      "target": "voice-tts/node_modules/sherpa-onnx-darwin-x64",
+      "check": [
+        "voice-tts/node_modules/sherpa-onnx-darwin-x64/sherpa-onnx.node",
+        "voice-tts/node_modules/sherpa-onnx-darwin-x64/libonnxruntime.dylib"
+      ]
+    },
+    {
+      "id": "kitten-nano-en-v0_8-fp32",
+      "label": "Kitten TTS nano English voice v0.8 (model, voices, tokens)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_8-fp32.tar.bz2",
+      "size": 63815222,
+      "sha256": "16092117bfe591ddcd58d078e1454603b8e1caea46f85653b2c2efae76bd883e",
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://github.com/KittenML/KittenTTS/blob/main/LICENSE",
+      "unpack": "tar",
+      "members": [
+        "kitten-nano-en-v0_8-fp32/model.fp32.onnx",
+        "kitten-nano-en-v0_8-fp32/voices.bin",
+        "kitten-nano-en-v0_8-fp32/tokens.txt",
+        "kitten-nano-en-v0_8-fp32/LICENSE",
+        "kitten-nano-en-v0_8-fp32/README.md"
+      ],
+      "target": "voice-tts/models/kitten-nano-en-v0_8-fp32",
+      "check": [
+        "voice-tts/models/kitten-nano-en-v0_8-fp32/model.fp32.onnx",
+        "voice-tts/models/kitten-nano-en-v0_8-fp32/voices.bin",
+        "voice-tts/models/kitten-nano-en-v0_8-fp32/tokens.txt"
+      ]
+    },
+    {
+      "id": "kokoro-en-v0_19",
+      "label": "Kokoro English voice v0.19 (model, voices, tokens)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-en-v0_19.tar.bz2",
+      "size": 319625534,
+      "sha256": "912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7",
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "unpack": "tar",
+      "members": [
+        "kokoro-en-v0_19/model.onnx",
+        "kokoro-en-v0_19/voices.bin",
+        "kokoro-en-v0_19/tokens.txt",
+        "kokoro-en-v0_19/LICENSE",
+        "kokoro-en-v0_19/README.md"
+      ],
+      "target": "voice-tts/models/kokoro-en-v0_19",
+      "check": [
+        "voice-tts/models/kokoro-en-v0_19/model.onnx",
+        "voice-tts/models/kokoro-en-v0_19/voices.bin",
+        "voice-tts/models/kokoro-en-v0_19/tokens.txt"
+      ]
+    },
+    {
+      "id": "lexicon-en-us",
+      "label": "US English pronunciation list (lexicon-en-us.txt)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt",
+      "size": 6305773,
+      "sha256": "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a",
+      "licence": "Not stated by the publisher (built from CMUdict and an English word list)",
+      "licenceUrl": "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+      "unpack": "file",
+      "target": "voice-tts/models/lexicon-en-us.txt",
+      "check": [
+        "voice-tts/models/lexicon-en-us.txt"
+      ]
+    },
+    {
+      "id": "titanet-small",
+      "label": "NVIDIA TitaNet-S voiceprint model (Loyal to me)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_small.onnx",
+      "size": 40257283,
+      "sha256": "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e",
+      "licence": "Apache-2.0 (NVIDIA NeMo licence)",
+      "licenceUrl": "https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_small",
+      "unpack": "file",
+      "target": "voice-id/models/nemo_en_titanet_small.onnx",
+      "check": [
+        "voice-id/models/nemo_en_titanet_small.onnx"
+      ]
+    },
+    {
+      "id": "titanet-large",
+      "label": "NVIDIA TitaNet-L voiceprint model (meeting notes)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_large.onnx",
+      "size": 101405493,
+      "sha256": "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
+      "licence": "Apache-2.0 (NVIDIA NeMo licence; the Hugging Face copy is CC-BY-4.0)",
+      "licenceUrl": "https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_large",
+      "unpack": "file",
+      "target": "voice-id/models/nemo_en_titanet_large.onnx",
+      "check": [
+        "voice-id/models/nemo_en_titanet_large.onnx"
+      ]
+    },
+    {
+      "id": "silero-vad",
+      "label": "Silero voice activity detector (meeting notes)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "size": 643854,
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/snakers4/silero-vad/blob/master/LICENSE",
+      "unpack": "file",
+      "target": "voice-id/models/silero_vad.onnx",
+      "check": [
+        "voice-id/models/silero_vad.onnx"
+      ]
+    },
+    {
+      "id": "pyannote-segmentation-3-0",
+      "label": "pyannote segmentation 3.0 (who speaks when, meeting notes)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2",
+      "size": 6958444,
+      "sha256": "24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488",
+      "licence": "MIT",
+      "licenceUrl": "https://huggingface.co/pyannote/segmentation-3.0",
+      "unpack": "tar",
+      "members": [
+        "sherpa-onnx-pyannote-segmentation-3-0/model.onnx",
+        "sherpa-onnx-pyannote-segmentation-3-0/LICENSE"
+      ],
+      "target": "voice-id/models/pyannote-segmentation-3-0",
+      "check": [
+        "voice-id/models/pyannote-segmentation-3-0/model.onnx"
+      ]
+    },
+    {
+      "id": "foundry-local-sdk",
+      "platforms": [
+        "win32-x64"
+      ],
+      "label": "Foundry Local SDK 1.2.3",
+      "url": "https://registry.npmjs.org/foundry-local-sdk/-/foundry-local-sdk-1.2.3.tgz",
+      "size": 234306,
+      "sha256": "46a6486258c76febcbffde9b6df4a80dd4e384c653623b8d19d134bc333bbf83",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/microsoft/Foundry-Local",
+      "unpack": "npm",
+      "target": "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk",
+      "check": [
+        "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk/dist/index.js",
+        "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk/deps_versions.json",
+        "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk/prebuilds/win32-x64/foundry_local_napi.node"
+      ]
+    },
+    {
+      "id": "foundry-local-sdk-darwin-arm64",
+      "platforms": [
+        "darwin-arm64"
+      ],
+      "label": "Foundry Local SDK 1.2.3",
+      "url": "https://registry.npmjs.org/foundry-local-sdk/-/foundry-local-sdk-1.2.3.tgz",
+      "size": 234306,
+      "sha256": "46a6486258c76febcbffde9b6df4a80dd4e384c653623b8d19d134bc333bbf83",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/microsoft/Foundry-Local",
+      "unpack": "npm",
+      "target": "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk",
+      "check": [
+        "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk/dist/index.js",
+        "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk/deps_versions.json",
+        "voice-stt/sdk/foundry-local-sdk/node_modules/foundry-local-sdk/prebuilds/darwin-arm64/foundry_local_napi.node"
+      ]
+    },
+    {
+      "id": "foundry-core",
+      "platforms": [
+        "win32-x64"
+      ],
+      "label": "Foundry Local Core 1.2.3",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ai.foundry.local.core/1.2.3/microsoft.ai.foundry.local.core.1.2.3.nupkg",
+      "size": 92165310,
+      "sha256": "04a278525213c32a363bf769bf62a5f30703a3eea06d02ccfc94e451137bb7c8",
+      "licence": "Microsoft Software License Terms",
+      "licenceUrl": "https://www.nuget.org/packages/Microsoft.AI.Foundry.Local.Core/1.2.3",
+      "unpack": "zip",
+      "target": "voice-stt/runtime/ea98eddb22f5/win-x64",
+      "check": [
+        "voice-stt/runtime/ea98eddb22f5/win-x64/Microsoft.AI.Foundry.Local.Core.dll"
+      ],
+      "members": [
+        {
+          "source": "runtimes/win-x64/native/Microsoft.AI.Foundry.Local.Core.dll",
+          "target": "voice-stt/runtime/ea98eddb22f5/win-x64/Microsoft.AI.Foundry.Local.Core.dll"
+        },
+        {
+          "source": "LICENSE.txt",
+          "target": "voice-stt/notices/foundry-core/LICENSE.txt"
+        },
+        {
+          "source": "Microsoft.AI.Foundry.Local.Core.nuspec",
+          "target": "voice-stt/notices/foundry-core/Microsoft.AI.Foundry.Local.Core.nuspec"
+        }
+      ]
+    },
+    {
+      "id": "foundry-core-osx-arm64",
+      "platforms": [
+        "darwin-arm64"
+      ],
+      "label": "Foundry Local Core 1.2.3",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ai.foundry.local.core/1.2.3/microsoft.ai.foundry.local.core.1.2.3.nupkg",
+      "size": 92165310,
+      "sha256": "04a278525213c32a363bf769bf62a5f30703a3eea06d02ccfc94e451137bb7c8",
+      "licence": "Microsoft Software License Terms",
+      "licenceUrl": "https://www.nuget.org/packages/Microsoft.AI.Foundry.Local.Core/1.2.3",
+      "unpack": "zip",
+      "target": "voice-stt/runtime/ea98eddb22f5/osx-arm64",
+      "check": [
+        "voice-stt/runtime/ea98eddb22f5/osx-arm64/Microsoft.AI.Foundry.Local.Core.dylib"
+      ],
+      "members": [
+        {
+          "source": "runtimes/osx-arm64/native/Microsoft.AI.Foundry.Local.Core.dylib",
+          "target": "voice-stt/runtime/ea98eddb22f5/osx-arm64/Microsoft.AI.Foundry.Local.Core.dylib"
+        },
+        {
+          "source": "LICENSE.txt",
+          "target": "voice-stt/notices/foundry-core/LICENSE.txt"
+        },
+        {
+          "source": "Microsoft.AI.Foundry.Local.Core.nuspec",
+          "target": "voice-stt/notices/foundry-core/Microsoft.AI.Foundry.Local.Core.nuspec"
+        }
+      ]
+    },
+    {
+      "id": "foundry-onnxruntime",
+      "platforms": [
+        "win32-x64"
+      ],
+      "label": "Foundry ONNX Runtime 1.26.0",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.foundry/1.26.0/microsoft.ml.onnxruntime.foundry.1.26.0.nupkg",
+      "size": 29080966,
+      "sha256": "62205a727541f1ba149babc4518dd2d6efd84c8f9f4a221f1f8fe6c60e781224",
+      "licence": "MIT; third-party notices",
+      "licenceUrl": "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Foundry/1.26.0",
+      "unpack": "zip",
+      "target": "voice-stt/runtime/ea98eddb22f5/win-x64",
+      "check": [
+        "voice-stt/runtime/ea98eddb22f5/win-x64/onnxruntime.dll",
+        "voice-stt/runtime/ea98eddb22f5/win-x64/onnxruntime_providers_shared.dll"
+      ],
+      "members": [
+        {
+          "source": "runtimes/win-x64/native/onnxruntime.dll",
+          "target": "voice-stt/runtime/ea98eddb22f5/win-x64/onnxruntime.dll"
+        },
+        {
+          "source": "runtimes/win-x64/native/onnxruntime_providers_shared.dll",
+          "target": "voice-stt/runtime/ea98eddb22f5/win-x64/onnxruntime_providers_shared.dll"
+        },
+        {
+          "source": "LICENSE",
+          "target": "voice-stt/notices/foundry-onnxruntime/LICENSE"
+        },
+        {
+          "source": "ThirdPartyNotices.txt",
+          "target": "voice-stt/notices/foundry-onnxruntime/ThirdPartyNotices.txt"
+        },
+        {
+          "source": "Microsoft.ML.OnnxRuntime.Foundry.nuspec",
+          "target": "voice-stt/notices/foundry-onnxruntime/Microsoft.ML.OnnxRuntime.Foundry.nuspec"
+        }
+      ]
+    },
+    {
+      "id": "foundry-onnxruntime-osx-arm64",
+      "platforms": [
+        "darwin-arm64"
+      ],
+      "label": "Foundry ONNX Runtime 1.26.0",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.foundry/1.26.0/microsoft.ml.onnxruntime.foundry.1.26.0.nupkg",
+      "size": 29080966,
+      "sha256": "62205a727541f1ba149babc4518dd2d6efd84c8f9f4a221f1f8fe6c60e781224",
+      "licence": "MIT; third-party notices",
+      "licenceUrl": "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Foundry/1.26.0",
+      "unpack": "zip",
+      "target": "voice-stt/runtime/ea98eddb22f5/osx-arm64",
+      "check": [
+        "voice-stt/runtime/ea98eddb22f5/osx-arm64/libonnxruntime.dylib"
+      ],
+      "members": [
+        {
+          "source": "runtimes/osx-arm64/native/libonnxruntime.dylib",
+          "target": "voice-stt/runtime/ea98eddb22f5/osx-arm64/libonnxruntime.dylib"
+        },
+        {
+          "source": "LICENSE",
+          "target": "voice-stt/notices/foundry-onnxruntime/LICENSE"
+        },
+        {
+          "source": "ThirdPartyNotices.txt",
+          "target": "voice-stt/notices/foundry-onnxruntime/ThirdPartyNotices.txt"
+        },
+        {
+          "source": "Microsoft.ML.OnnxRuntime.Foundry.nuspec",
+          "target": "voice-stt/notices/foundry-onnxruntime/Microsoft.ML.OnnxRuntime.Foundry.nuspec"
+        }
+      ]
+    },
+    {
+      "id": "foundry-onnxruntime-genai",
+      "platforms": [
+        "win32-x64"
+      ],
+      "label": "Foundry ONNX Runtime GenAI 0.14.1",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntimegenai.foundry/0.14.1/microsoft.ml.onnxruntimegenai.foundry.0.14.1.nupkg",
+      "size": 149281720,
+      "sha256": "073ec41aeaa466b82ec23c890d4e7c7c2f15b8e589b5626c5f3562f14805fe87",
+      "licence": "MIT; third-party notices",
+      "licenceUrl": "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntimeGenAI.Foundry/0.14.1",
+      "unpack": "zip",
+      "target": "voice-stt/runtime/ea98eddb22f5/win-x64",
+      "check": [
+        "voice-stt/runtime/ea98eddb22f5/win-x64/onnxruntime-genai.dll"
+      ],
+      "members": [
+        {
+          "source": "runtimes/win-x64/native/onnxruntime-genai.dll",
+          "target": "voice-stt/runtime/ea98eddb22f5/win-x64/onnxruntime-genai.dll"
+        },
+        {
+          "source": "LICENSE",
+          "target": "voice-stt/notices/foundry-onnxruntime-genai/LICENSE"
+        },
+        {
+          "source": "ThirdPartyNotices.txt",
+          "target": "voice-stt/notices/foundry-onnxruntime-genai/ThirdPartyNotices.txt"
+        },
+        {
+          "source": "Microsoft.ML.OnnxRuntimeGenAI.Foundry.nuspec",
+          "target": "voice-stt/notices/foundry-onnxruntime-genai/Microsoft.ML.OnnxRuntimeGenAI.Foundry.nuspec"
+        }
+      ]
+    },
+    {
+      "id": "foundry-onnxruntime-genai-osx-arm64",
+      "platforms": [
+        "darwin-arm64"
+      ],
+      "label": "Foundry ONNX Runtime GenAI 0.14.1",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntimegenai.foundry/0.14.1/microsoft.ml.onnxruntimegenai.foundry.0.14.1.nupkg",
+      "size": 149281720,
+      "sha256": "073ec41aeaa466b82ec23c890d4e7c7c2f15b8e589b5626c5f3562f14805fe87",
+      "licence": "MIT; third-party notices",
+      "licenceUrl": "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntimeGenAI.Foundry/0.14.1",
+      "unpack": "zip",
+      "target": "voice-stt/runtime/ea98eddb22f5/osx-arm64",
+      "check": [
+        "voice-stt/runtime/ea98eddb22f5/osx-arm64/libonnxruntime-genai.dylib"
+      ],
+      "members": [
+        {
+          "source": "runtimes/osx-arm64/native/libonnxruntime-genai.dylib",
+          "target": "voice-stt/runtime/ea98eddb22f5/osx-arm64/libonnxruntime-genai.dylib"
+        },
+        {
+          "source": "LICENSE",
+          "target": "voice-stt/notices/foundry-onnxruntime-genai/LICENSE"
+        },
+        {
+          "source": "ThirdPartyNotices.txt",
+          "target": "voice-stt/notices/foundry-onnxruntime-genai/ThirdPartyNotices.txt"
+        },
+        {
+          "source": "Microsoft.ML.OnnxRuntimeGenAI.Foundry.nuspec",
+          "target": "voice-stt/notices/foundry-onnxruntime-genai/Microsoft.ML.OnnxRuntimeGenAI.Foundry.nuspec"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "voice-companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "(Preview) Companion canvas for the GitHub Copilot app, with a named avatar, diary, helper animals and optional local voice.",
+  "main": "extension.mjs"
+}
