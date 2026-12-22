@@ -6,7 +6,7 @@ Choose and name an illustrated animal that sits beside your chat, reacts while y
 | --- | --- |
 | Codex desktop on Windows x64 | Private beta (0.2.95) |
 | GitHub Copilot app (Windows x64 & macOS) | Private beta (0.2.95 · installation testing in progress) |
-| Google Antigravity (Windows, macOS & Linux) | Private beta (0.2.94 · requires Node.js 20+ · installation testing in progress) |
+| Google Antigravity (Windows, macOS & Linux) | Private beta (0.2.95 · requires Node.js 20+ · installation testing in progress) |
 
 ## New in 0.2.95
 
