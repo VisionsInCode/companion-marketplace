@@ -5,7 +5,7 @@ Choose and name an illustrated animal that sits beside your chat, reacts while y
 | App | Availability |
 | --- | --- |
 | Codex desktop on Windows x64 | Private beta (0.2.95) |
-| GitHub Copilot app (Windows x64 & macOS) | Private beta (0.2.94 · installation testing in progress) |
+| GitHub Copilot app (Windows x64 & macOS) | Private beta (0.2.95 · installation testing in progress) |
 | Google Antigravity (Windows, macOS & Linux) | Private beta (0.2.94 · requires Node.js 20+ · installation testing in progress) |
 
 ## New in 0.2.95
@@ -52,10 +52,11 @@ Available for the GitHub Copilot app on Windows x64 and macOS (uses Copilot's bu
 2. In the Copilot app (or Copilot CLI), register the marketplace and install the plugin:
    ```bash
    /plugin marketplace add https://github.com/VisionsInCode/companion-marketplace.git
-   /plugin install voice-companion@companion-league
+   /plugin install companion-league@companion-league
    ```
-3. Start a **new** Copilot app chat and open **Companion** from the canvas list.
-4. Choose and name your animal, then try **Play → Spar** for the 15-second illustrated Quick Spar.
+   *(If you previously installed the `voice-companion@companion-league` preview, uninstall `voice-companion` first and install `companion-league@companion-league`; your saved companion, diary, and models stay intact.)*
+3. Start a **new** Copilot app chat. Copilot will show its standard one-time extension approval prompt (`Run plugin:companion-league:companion?`) because the panel runs a local extension server on your computer — choose **Always allow this extension to run for this location** (all source code is readable in `plugins/companion-copilot` and runs locally without uploading your chats).
+4. Open **Companion** from the canvas list, choose and name your animal, then try **Play → Spar** for the 15-second illustrated Quick Spar.
 
 See [plugins/companion-copilot/README.md](plugins/companion-copilot/README.md) for optional local voice, meeting notes, and macOS notes.
 

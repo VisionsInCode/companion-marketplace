@@ -1887,7 +1887,7 @@ async function ensureServer() {
     if (server) return;
     server = createServer((req, res) => {
         handle(req, res).catch((err) => {
-            session?.log(`voice-companion: ${err.message}`, { level: "error" });
+            session?.log(`companion: ${err.message}`, { level: "error" });
             if (!res.headersSent) sendJson(res, err.status ?? 500, { error: err.message });
             else res.end();
         });
@@ -1897,7 +1897,7 @@ async function ensureServer() {
 }
 
 const voiceCanvas = createCanvas({
-    id: "voice-companion",
+    id: "companion",
     displayName: "Companion",
     description: "A named cartoon companion with a diary, trophies and helper animals beside Copilot chat, plus optional local voice, meeting notes, camera and a floating window.",
     open: async () => {

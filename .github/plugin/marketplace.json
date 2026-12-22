@@ -5,9 +5,10 @@
   },
   "plugins": [
     {
-      "name": "voice-companion",
-      "description": "(Preview) Companion League for the GitHub Copilot app on Windows x64 and macOS. Pick an illustrated animal, train it with drills and 2.5D Quick Spar, and see its diary, trophies and helper animals beside chat. Local voice and meeting notes are optional. Speech files download only when you choose Download.",
-      "version": "0.2.94",
+      "name": "companion-league",
+      "displayName": "Companion League",
+      "description": "Your coding pet beside Copilot chat. Train it with drills and 2.5D Quick Spar, track your diary, and challenge rivals in Companion League. Optional local voice.",
+      "version": "0.2.95",
       "source": "./plugins/companion-copilot"
     }
   ]
