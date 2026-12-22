@@ -63,10 +63,10 @@ Register the Companion League marketplace in the GitHub Copilot app with the com
 
 ```bash
 /plugin marketplace add https://github.com/VisionsInCode/companion-marketplace.git
-/plugin install voice-companion@companion-league
+/plugin install companion-league@companion-league
 ```
 
-The plugin also installs the `voice-companion-setup` skill, so you can ask Copilot "help me set up Companion" at any time.
+The plugin also installs the `companion-setup` skill, so you can ask Copilot "help me set up Companion" at any time.
 
 ## First use, step by step
 
@@ -355,8 +355,8 @@ Ask Copilot "help me with Companion" to use the setup skill. The most common pro
 ## Update and uninstall
 
 ```bash
-/plugin update voice-companion@companion-league
-/plugin uninstall voice-companion@companion-league
+/plugin update companion-league@companion-league
+/plugin uninstall companion-league@companion-league
 ```
 
 Updating keeps your downloads and settings. Uninstalling removes only the plugin. To remove the models, settings, voiceprint and meeting notes too, close the Copilot app and delete `%LOCALAPPDATA%\VoiceCompanion` on Windows or `~/Library/Application Support/VoiceCompanion` on a Mac (or your `VOICE_COMPANION_HOME` folder).

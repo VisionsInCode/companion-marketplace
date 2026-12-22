@@ -1,11 +1,11 @@
 ---
-name: voice-companion-setup
+name: companion-setup
 description: Help a colleague install, set up, troubleshoot or remove Companion (Preview), a named cartoon companion beside chat in the Copilot app. Use for Companion setup, picking a companion, optional local voice, Kokoro, Kitten, Loyal to me, voiceprints, meeting transcription, speech downloads and VOICE_COMPANION_HOME. Covers Windows x64 and Mac, the data folder, privacy and removal. DO NOT USE FOR building other canvases or extensions, Copilot CLI-only sessions, Linux or Windows on ARM, or cloud speech services.
 ---
 
 # Companion Setup (Preview)
 
-The `voice-companion` plugin adds the **Companion** canvas to the GitHub Copilot app. Pick an animal and name it; the avatar, diary and helpers don't need a microphone or speech files. Optional speech recognition, the spoken voice, voice checks and meeting notes all run on the user's computer.
+The `companion-league` plugin adds the **Companion** canvas to the GitHub Copilot app. Pick an animal and name it; the avatar, diary and helpers don't need a microphone or speech files. Optional speech recognition, the spoken voice, voice checks and meeting notes all run on the user's computer.
 
 The plugin itself is small. The voice and speaker models (about 490 MB, plus an optional 64 MB Kitten voice) are downloaded on first use, only after the user clicks **Download** in the panel's **Setup** card.
 
@@ -36,7 +36,7 @@ The plugin itself is small. The voice and speaker models (about 490 MB, plus an 
 
 ```text
 /plugin marketplace add https://github.com/VisionsInCode/companion-marketplace.git
-/plugin install voice-companion@companion-league
+/plugin install companion-league@companion-league
 ```
 
 Then start a **new** Copilot app chat. The canvas list is fixed when a chat starts, so an already-open chat does not show the new canvas. Open **Companion** from the canvas list.
@@ -109,7 +109,7 @@ The folder lives outside the plugin, so plugin updates keep the models and the u
 ## Uninstall
 
 ```text
-/plugin uninstall voice-companion@companion-league
+/plugin uninstall companion-league@companion-league
 ```
 
 Uninstalling removes only the plugin. To remove the models, settings, voiceprint and meeting notes as well, close the Copilot app and delete `%LOCALAPPDATA%\VoiceCompanion` on Windows or `~/Library/Application Support/VoiceCompanion` on a Mac (or the `VOICE_COMPANION_HOME` folder).

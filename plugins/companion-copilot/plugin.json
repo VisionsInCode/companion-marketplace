@@ -1,21 +1,22 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "voice-companion",
-  "version": "0.2.94",
-  "description": "(Preview) Companion for the GitHub Copilot app on Windows x64 and macOS. Pick a cartoon animal and name it; see its diary, trophies and helper animals beside chat. Local voice, owner-voice checks and meeting notes are optional. Speech files download only when you choose Download.",
+  "name": "companion-league",
+  "displayName": "Companion League",
+  "version": "0.2.95",
+  "description": "Your coding pet beside Copilot chat. Train it with drills and 2.5D Quick Spar, track your diary, and challenge rivals in Companion League. Optional local voice.",
   "license": "MIT",
   "keywords": [
-    "voice",
-    "speech",
+    "companion",
+    "companion-league",
+    "pet",
     "canvas",
     "copilot-app",
-    "tts",
-    "meeting-notes",
-    "preview"
+    "diary",
+    "voice"
   ],
   "extensions": {
     "com.github.copilot": {
-      "logo": "assets/logo.svg"
+      "logo": "assets/companion-league.png"
     }
   }
 }
