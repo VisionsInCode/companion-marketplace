@@ -1,5 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
-import { statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { readActivity, recordPlaySession, saveDraftCoaching, summarizeDiary } from './activity.mjs';
@@ -11,7 +10,7 @@ import { resolveDataDir } from './storage.mjs';
 
 export const PANEL_URI = 'ui://companion/panel.html';
 export const PANEL_MIME = 'text/html;profile=mcp-app';
-export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.94' };
+export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.95' };
 const SUPPORTED_PROTOCOL_VERSION = '2025-11-25';
 
 const APP_ONLY = { ui: { visibility: ['app'] } };
@@ -344,13 +343,9 @@ export function createCompanionServer({
   const league = createLeagueService({ dataDir, apiOrigin, fetchImpl, now });
 
   function currentPanelUri() {
-    if (typeof readPanelHtml === 'function') return PANEL_URI;
-    try {
-      const mtime = Math.floor(statSync(panelHtmlPath).mtimeMs);
-      return Number.isFinite(mtime) && mtime > 0 ? `${PANEL_URI}?v=${mtime}` : PANEL_URI;
-    } catch {
-      return PANEL_URI;
-    }
+    // Keep a stable canonical resourceUri across rebuilds/updates so open MCP App panes
+    // never fail host authorization with permission_denied on a stale ?v=<mtime> URI.
+    return PANEL_URI;
   }
 
   function isPanelUri(uri) {
