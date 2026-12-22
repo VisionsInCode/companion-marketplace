@@ -4089,8 +4089,20 @@
         const name = names.companionName || 'Companion';
         const onboarding = profile?.onboarded === false;
         const teamOnly = headingState === 'idle' && chatState === 'idle' && helpersWorking > 0 && !liveStatus;
+        let chatGuidance = '';
+        if (visible && !refreshing && !bindingStale && !connectionNotice && quietMarketplaceActivity(current) &&
+            current.phase === 'off' && !current.mode && !current.audioReady && !current.recovery?.required &&
+            !mode && !previousActive && !sourceKind && !knownActivity && !liveStatus && activityHealth !== 'ready') {
+          if (draftAttachment?.threadId) chatGuidance = 'Close just this Companion tab, then reopen it in this chat.';
+          else if (waitingForFirstChat(current) ||
+              (activityHealth === 'unavailable' && current.conversationAvailable === false && current.draftCheck === true && !draftAttachmentClosed)) {
+            chatGuidance = 'Once you’ve sent your first message in Codex, close and reopen just the Companion tab in this chat.';
+          } else if (onboarding && activityHealth === undefined && current.conversationAvailable !== true) {
+            chatGuidance = 'In a new chat, reopen this tab after you’ve sent your first message in Codex.';
+          }
+        }
         const title = onboarding ? 'Pick your companion' : teamOnly ? `${name}’s team is working` :
-          knownActivity ? `${name} ${stateWords[headingState]}` : name;
+          knownActivity ? `${name} ${stateWords[headingState]}` : chatGuidance ? `${name} is ready to join you!` : name;
         const team = helpersWorking ? `${helpersWorking} helper${helpersWorking === 1 ? '' : 's'} working` : '';
         const tool = chatState === 'working' ? conversation.prop : '';
         const lastWork = reactionDeadline > now && ['thinking', 'working'].includes(chatState) ? recent.kind : '';
@@ -4114,7 +4126,7 @@
             else if (live.phase === 'ending') detail = 'Ending live voice';
             else detail = 'Live voice active';
           } else if (visible && activityHealth === 'catching-up') detail = 'Catching up on chat activity…';
-          else if (visible && activityHealth === 'unavailable') detail = waitingForFirstChat(current) ? 'Waiting for this chat. I’ll keep checking.' : 'Chat activity unavailable';
+          else if (visible && activityHealth === 'unavailable') detail = 'Chat activity unavailable';
           else if (chatState === 'done') detail = 'Reply completed';
           else if (chatState === 'interrupted') detail = 'Chat interrupted';
           else if (helpersWorking) detail = team;
@@ -4127,6 +4139,7 @@
         elements['brand-mark'].dataset.activity = headingState;
         if (onboarding) detail = '';
         const activityUnavailable = activityHealth === 'unavailable' || detail === 'Chat activity unavailable';
+        if (chatGuidance) detail = chatGuidance;
         if (connectionNotice && !document.hidden) detail = connectionNotice;
         elements['reconnect-activity'].hidden = document.hidden ||
           (!reconnecting && ((bindingStale && (bindingAttempted || !canRecoverBinding())) || (onboarding && !bindingStale) ||
@@ -4844,7 +4857,7 @@
           if (Object.keys(value).length !== 1 || Object.keys(proof).length !== 2 + Number(waitingForDesktop) + Number(hasReason) ||
               hasReason && (!waitingForDesktop || typeof proof.pendingReason !== 'string' || !Object.hasOwn(desktopPendingDetails, proof.pendingReason)))
             throw bindingChanged();
-          return { threadId, waitingForDesktop, pendingReason: proof.pendingReason };
+          return { threadId, pendingReason: proof.pendingReason };
         }
         if (Object.keys(proof).length !== 2) throw bindingChanged();
         const conversation = value.conversation;
@@ -4948,16 +4961,15 @@
           const visibilityEpoch = draft?.visibilityEpoch;
           const sameClaim = () => draft && draftAttachment === draft && recoveryThread(true, true) === draft.draftThreadId;
           const eligible = () => applicable() && sameClaim() && draft.visibilityEpoch === visibilityEpoch;
-          const waiting = (desktop = false, pendingReason) => {
+          const waiting = pendingReason => {
             draft.pendingReason = pendingReason;
-            connectionNotice = desktop ? 'Waiting for Codex to confirm this chat. If it stays here, reopen Companion in this chat.' :
-              'Connecting to this chat…';
+            connectionNotice = draft.threadId ? '' : 'Connecting to this chat…';
             renderActivity();
             renderConnectionStatus();
           };
           try {
             if (draft && !eligible()) return;
-            const { value, threadId, waitingForDesktop, pendingReason } = draft ? await readDraftStatus(draft) : { value: await control('status', {}, true) };
+            const { value, threadId, pendingReason } = draft ? await readDraftStatus(draft) : { value: await control('status', {}, true) };
             if (draft && draft.visibilityEpoch !== visibilityEpoch) {
               // An old reply can identify the claim. Only a fresh read can attach it.
               if (threadId && currentRequest() && sameClaim()) draft.threadId ??= threadId;
@@ -4970,7 +4982,7 @@
               const wasWaiting = awaitingDraftAttachment();
               draft.threadId = threadId;
               if (!value) {
-                waiting(waitingForDesktop, pendingReason);
+                waiting(pendingReason);
                 if (!wasWaiting) renderControls();
                 return;
               }

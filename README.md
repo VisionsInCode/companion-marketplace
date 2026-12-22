@@ -8,9 +8,9 @@ Choose and name an illustrated animal that sits beside your chat, reacts while y
 | GitHub Copilot app | Planned. Installation testing is pending. |
 | Antigravity | Planned. Installation testing is pending. |
 
-## New in 0.2.94
+## New in 0.2.95
 
-Open **Play → Spar** for a 15-second illustrated practice match. Returning to Companion after the first message in a new chat prompts a fresh check of the saved-chat connection. Desktop verification of the revised connection is pending.
+Companion shows what to do if you open it before your first Codex message or while Codex is confirming the saved chat. Open **Play → Spar** for a 15-second illustrated practice match. Desktop verification of the new guidance is pending.
 
 ## Install the Codex private beta
 
@@ -23,28 +23,26 @@ If Companion is already installed through a setup program or local marketplace f
 1. In Codex desktop, open **Plugins → Add → Add a marketplace**.
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source**. Leave **Git ref** and **Sparse paths** empty, then select **Add marketplace**.
 3. In **Plugins → Browse directory**, search for **Companion League** and select **+** to install it.
-4. Open a new local chat and choose **Companion** from the chat's panel menu.
-5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.94**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
+4. Open an existing local chat, or send your first message in a new local chat. Then choose **Companion** from that chat's panel menu.
+5. Choose and name your animal, then select **Meet your companion**. Open **About Companion → Check versions** and confirm both versions show **0.2.95**. If the panel menu still omits Companion or About still shows the old version, restart Codex.
 
 ### Upgrade an existing Git installation
 
 For installations under `companion-codex-marketplace` (0.2.88 or later), pause voice and close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion** on 0.2.88 or **Companion League** on later versions. If the plugin is missing from **Plugins** after the upgrade, find **Companion League** in **Browse directory** and select **+**.
 
-Open **Companion** from the panel menu in a new chat. Use **About Companion → Check versions** to confirm **0.2.94**. Restart Codex if About still shows the old version.
+Return to an existing local chat, or send your first message in a new local chat. Then open **Companion** from that chat's panel menu. Use **About Companion → Check versions** to confirm **0.2.95**. Restart Codex if About still shows the old version.
 
 #### Migrate the older marketplace
 
 Use these steps only for the earlier `voicecompanion-codex-marketplace` registration. In **Plugins**, verify that the old marketplace `voicecompanion-codex-marketplace` points to the Git URL above. Turn off its **Companion** plugin, then remove that old marketplace in Codex. Keep the local Companion data folder.
 
-Add the same Git URL again using the steps above. It registers as `companion-codex-marketplace` and displays as **Companion League**. In **Plugins → Browse directory**, search for **Companion League** and select **+**. Open **Companion** from the panel menu in a new local chat. If the panel menu still omits Companion, restart Codex. Your animal, name, diary, Play progress and preferences should still be there. If onboarding appears, stop before saving a new profile.
+Add the same Git URL again using the steps above. It registers as `companion-codex-marketplace` and displays as **Companion League**. In **Plugins → Browse directory**, search for **Companion League** and select **+**. Open an existing local chat, or send your first message in a new local chat. Then open **Companion** from that chat's panel menu. If the panel menu still omits Companion, restart Codex. Your animal, name, diary, Play progress and preferences should still be there. If onboarding appears, stop before saving a new profile.
 
 ## Connecting to a new chat
 
-If you open Companion before typing your first message, the quiet panel says **Waiting for this chat. I’ll keep checking.** When you send a message, Companion waits for Codex to open the saved chat and verifies its first observed turn. Automatic handoff uses a bounded local read of the Windows Store Codex desktop logs to corroborate that the same panel moved to the saved chat.
+Open Companion in an existing local Codex chat, or send your first message in a new chat before opening it. If you opened Companion too soon, close and reopen just the Companion tab in the same chat after your first message. You don’t need to send it again.
 
-In the revised source, returning to the panel prompts a fresh check of the same handoff. If confirmation stays pending, open **Tools & connection** to see whether the desktop log changed during the check, an entry is incomplete, or confirmation has yet to appear. If the check persists or fails, or the logs are unavailable, close just Companion and reopen it from the saved chat. If the reply has already finished, you may briefly see **Connected to this chat**.
-
-Desktop verification of the revised handoff is pending.
+If you leave the tab open, Companion can try to verify the saved chat. The handoff check reads a limited portion of the Windows Store Codex desktop logs on your PC to confirm that the panel moved to the saved chat. **Tools & connection** can show whether the log changed, an entry is incomplete, or confirmation is still pending. If the first reply has already finished when the handoff verifies, you may briefly see **Connected to this chat**.
 
 ## Local access, diary and voice
 
