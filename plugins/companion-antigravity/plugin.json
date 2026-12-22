@@ -1,0 +1,13 @@
+{
+  "name": "companion",
+  "displayName": "Companion League",
+  "description": "Your coding pet. Train it. Challenge rivals. Illustrated companion in Antigravity's side pane with local diary, Play drills, 2.5D Quick Spar, and Companion League.",
+  "version": "0.2.94",
+  "logo": "assets/companion-league.png",
+  "repository": "https://github.com/VisionsInCode/companion-marketplace",
+  "suggestedPrompts": [
+    "Open my Companion panel",
+    "How did my companion do in recent matches?",
+    "Show this week's Companion League Battle Royale"
+  ]
+}
