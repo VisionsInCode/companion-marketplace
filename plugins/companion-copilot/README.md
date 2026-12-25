@@ -166,7 +166,7 @@ Training measures finished work, not model use: one point per finished request t
 
 #### This week’s Royale (Companion League)
 
-Select **This week’s Royale** on the shelf beside the notebook and trophies to view the weekly Battle Royale lineup without voice, a microphone, or a chat message. It defaults to `LEAGUE_API_ORIGIN` (`http://localhost:5143` when unset; must be an HTTP/HTTPS origin with no path, query, hash, or credentials).
+Select **This week’s Royale** on the shelf beside the notebook and trophies to view the weekly Battle Royale lineup without voice, a microphone, or a chat message. It defaults to `LEAGUE_API_ORIGIN` (`https://companionleague.dev` when unset; must be an HTTP/HTTPS origin with no path, query, hash, or credentials).
 
 - **Browse unlinked:** view the event title, UTC start time, UTC entry cutoff, entrant count, and entrant list before linking.
 - **Register:** choose **Register &lt;Name&gt;** to create a browser confirmation link, sign in and confirm your companion's public profile on the league site, then return to the panel. Registration keeps your companion sitting out until you explicitly enter.
