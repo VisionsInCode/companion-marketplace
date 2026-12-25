@@ -4,7 +4,7 @@
       "command": "node",
       "args": ["${PLUGIN_ROOT}/src/mcp-server.mjs"],
       "env": {
-        "LEAGUE_API_ORIGIN": "http://localhost:5143"
+        "LEAGUE_API_ORIGIN": "https://companionleague.dev"
       }
     }
   }
