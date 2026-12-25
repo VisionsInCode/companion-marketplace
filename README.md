@@ -4,9 +4,9 @@ Choose and name an illustrated animal that sits beside your chat, reacts while y
 
 | App | Availability |
 | --- | --- |
-| Codex desktop on Windows x64 | Private beta (0.2.96) |
-| GitHub Copilot app (Windows x64 & macOS) | Private beta (0.2.96 · installation testing in progress) |
-| Google Antigravity (Windows, macOS & Linux) | Private beta (0.2.96 · requires Node.js 20+ · installation testing in progress) |
+| Codex desktop on Windows x64 | Public preview (0.2.96 · Node.js bundled) |
+| GitHub Copilot app (Windows x64 & macOS) | Public preview (0.2.96 · installation testing in progress) |
+| Google Antigravity (Windows, macOS & Linux) | Public preview (0.2.96 · requires Node.js 20+) |
 
 ## New in 0.2.96
 
@@ -15,13 +15,11 @@ Choose and name an illustrated animal that sits beside your chat, reacts while y
 - Read-only **Companion Life** status sync (displays synced keepsake, trick learned, and shared days from `companionleague.dev/play?life=1` when linked).
 - Codex continues to show guidance when opened before the first chat message or while confirming the saved chat. Open **Play → Spar** for the 15-second illustrated practice match.
 
-## Install the Codex private beta
+## Install for Codex desktop
 
-Use Codex desktop on an Intel or AMD Windows x64 PC. Node.js is bundled.
+Use Codex desktop on an Intel or AMD Windows x64 PC. Official Node.js `v24.22.3` is bundled (see [Security, Privacy & Trust](#security-privacy--trust) below). *(macOS builds for Codex are not yet published in this marketplace.)*
 
-Accept your GitHub repository invitation and check that you can open the repository with your tester account. Local Git on this PC also needs access. If Codex reports an authentication error, set up GitHub authentication for Git with your tester account and verify repository access from Git before retrying.
-
-If Companion is already installed through a setup program or local marketplace folder, use a separate Codex test profile for the Git beta. If you already installed from this private Git repository, follow the upgrade steps below.
+If Companion is already installed through a setup program or local marketplace folder, use a separate Codex test profile for the Git marketplace install. If you already installed from this Git repository, follow the upgrade steps below.
 
 1. In Codex desktop, open **Plugins → Add → Add a marketplace**.
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source**. Leave **Git ref** and **Sparse paths** empty, then select **Add marketplace**.
@@ -51,15 +49,14 @@ If you leave the tab open, Companion can try to verify the saved chat. The hando
 
 Available for the GitHub Copilot app on Windows x64 and macOS (uses Copilot's built-in extension runtime; optional local voice files download only when you choose **Download** in **Setup**).
 
-1. Accept your GitHub repository invitation and confirm Git can access `https://github.com/VisionsInCode/companion-marketplace.git`.
-2. In the Copilot app (or Copilot CLI), register the marketplace and install the plugin:
+1. In the Copilot app (or Copilot CLI), register the marketplace and install the plugin:
    ```bash
    /plugin marketplace add https://github.com/VisionsInCode/companion-marketplace.git
    /plugin install companion-league@companion-league
    ```
    *(If you previously installed the `voice-companion@companion-league` preview, uninstall `voice-companion` first and install `companion-league@companion-league`; your saved companion, diary, and models stay intact.)*
-3. Start a **new** Copilot app chat. Copilot will show its standard one-time extension approval prompt (`Run plugin:companion-league:companion?`) because the panel runs a local extension server on your computer — choose **Always allow this extension to run for this location** (all source code is readable in `plugins/companion-copilot` and runs locally without uploading your chats).
-4. Open **Companion** from the canvas list, choose and name your animal, then try **Play → Spar** for the 15-second illustrated Quick Spar.
+2. Start a **new** Copilot app chat. Copilot will show its standard one-time extension approval prompt (`Run plugin:companion-league:companion?`) because the panel runs a local extension server on your computer — choose **Always allow this extension to run for this location** (all source code is readable in `plugins/companion-copilot` and runs locally without uploading your chats).
+3. Open **Companion** from the canvas list, choose and name your animal, then try **Play → Spar** for the 15-second illustrated Quick Spar.
 
 See [plugins/companion-copilot/README.md](plugins/companion-copilot/README.md) for optional local voice, meeting notes, and macOS notes.
 
@@ -88,6 +85,13 @@ Available for Google Antigravity on Windows, macOS, and Linux. Requires **Node.j
 3. Open **Companion** from the side pane's **`+`** menu (or full-page from the left sidebar).
 
 See [plugins/companion-antigravity/README.md](plugins/companion-antigravity/README.md) for details.
+
+## Security, Privacy & Trust
+
+- **Local-first privacy:** Source code, prompts, chat transcripts, coding diary details, helper counts, model names, token counts, and optional voice recordings **never leave your computer**. Read the full policy and manage/delete your League data at **[companionleague.dev/privacy](https://companionleague.dev/privacy)**.
+- **Why Copilot prompts for extension approval:** The GitHub Copilot plugin runs a local HTTP/SSE extension server bound strictly to loopback (`127.0.0.1`) with a per-run random token so the canvas can animate locally without sending your chats anywhere.
+- **Why Codex bundles `node.exe`:** To give Windows x64 users a zero-prerequisite install, `plugins/companion-codex/runtime/node.exe` is the official Node.js `v24.22.3` binary extracted directly from `nodejs.org`. Its archive and executable SHA-256 checksums are recorded in `plugins/companion-codex/runtime/distribution.json` alongside the original `runtime/LICENSE`.
+- **License:** MIT License — see [LICENSE](LICENSE). Third-party bundled notices remain intact in each plugin folder.
 
 ## Local access, diary and voice
 
