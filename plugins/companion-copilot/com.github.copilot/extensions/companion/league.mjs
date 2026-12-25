@@ -1,5 +1,5 @@
 // Companion League client and local HTTP proxy for the GitHub Copilot Companion canvas.
-// Talks to LEAGUE_API_ORIGIN (default http://localhost:5143) only on explicit user action or
+// Talks to LEAGUE_API_ORIGIN (default https://companionleague.dev) only on explicit user action or
 // best-effort appearance sync when a companion is already linked.
 // Secrets (deviceToken, pollToken) stay strictly on the extension side and are never returned to page.html,
 // SSE payloads, diagnostics, or Copilot prompt context.
@@ -10,7 +10,7 @@ import { cleanDate, cleanText, MARK_KINDS, TIERS } from "./battle-marks.mjs";
 import { patiently, withLock, writeFileAtomic } from "./file-lock.mjs";
 import { AVATAR_LOOK_SETTING } from "./settings-store.mjs";
 
-export const DEFAULT_LEAGUE_API_ORIGIN = "http://localhost:5143";
+export const DEFAULT_LEAGUE_API_ORIGIN = "https://companionleague.dev";
 export const LEAGUE_LINK_SCHEMA_VERSION = 1;
 export const KNOWN_ANIMALS = Object.freeze([
     "dog", "cat", "owl", "rabbit", "lion", "bear", "tiger", "panda", "mouse", "octopus", "penguin",
@@ -29,7 +29,7 @@ const PORTRAIT_KEY = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const PACK_ID = /^[a-z0-9][a-z0-9_-]{0,127}$/;
 const MOMENT = /^\d{1,2}:[0-5]\d$/;
 const REPLAY_PATH = /^\/matches\/[A-Za-z0-9_-]{1,128}(?:\?t=\d{1,5})?$/;
-const CHALLENGE_PATH = /^\/challenges\/[A-Za-z0-9_-]{1,128}$/;
+const CHALLENGE_PATH = /^\/(?:challenges|invite)\/[A-Za-z0-9_-]{1,128}$/;
 const MAX_CHALLENGES = 30;
 
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -805,6 +805,7 @@ export function createLeague({
             body: {
                 portraitKey: profile.portraitKey,
                 appearancePack: profile.appearancePack,
+                ...(profile.name ? { name: profile.name } : {}),
             },
         });
         if (res.status !== 200 || !isObject(res.data)) {
@@ -813,12 +814,14 @@ export function createLeague({
         }
         const nextPortrait = isPortraitKey(res.data.portraitKey) ? res.data.portraitKey : profile.portraitKey;
         const nextPack = sanitizeAppearancePack(res.data.appearancePack) ?? profile.appearancePack;
+        const nextName = cleanText(res.data.name ?? profile.name ?? "", 80) || link.name;
         try {
             await withLock(lockFile, async () => {
                 const latest = await readStoredLink();
                 if (!latest || latest.companionId !== link.companionId || latest.pluginLinkId !== link.pluginLinkId) return;
                 const updated = {
                     ...latest,
+                    name: nextName,
                     animal: profile.animal,
                     portraitKey: nextPortrait,
                     appearancePack: nextPack,
@@ -829,7 +832,7 @@ export function createLeague({
             // Best-effort local cache update; remote profile is already updated.
         }
         stats.appearanceSyncs++;
-        return { synced: true, portraitKey: nextPortrait, appearancePack: nextPack };
+        return { synced: true, name: nextName, portraitKey: nextPortrait, appearancePack: nextPack };
     }
 
     // Coalesced best-effort appearance sync: never throws, never blocks local settings saves.
@@ -990,7 +993,8 @@ export function createLeague({
         if (!challengeId) return null;
         const challengerName = cleanText(raw.challengerName ?? raw.fromCompanion ?? "", 80);
         if (!challengerName) return null;
-        const challengeUrl = resolveChallengeUrl(raw.challengePath ?? raw.url ?? `/challenges/${challengeId}`);
+        const isFriendInvite = raw.isFriendInvite === true;
+        const challengeUrl = resolveChallengeUrl(raw.challengePath ?? raw.url ?? (isFriendInvite ? `/invite/${challengeId}` : `/challenges/${challengeId}`));
         if (!challengeUrl) return null;
         const challengerAnimal = KNOWN_ANIMALS.includes(raw.challengerAnimal)
             ? raw.challengerAnimal
@@ -1015,10 +1019,74 @@ export function createLeague({
             expiresAt: typeof raw.expiresAt === "string" ? cleanText(raw.expiresAt, 64) : "",
             challengeUrl,
             matchUrl: raw.matchPath ? resolveReplayUrl(raw.matchPath, apiOrigin) : null,
+            matchPath: typeof raw.matchPath === "string" && REPLAY_PATH.test(raw.matchPath) ? raw.matchPath : null,
+            winnerCompanionId: isLeagueId(raw.winnerCompanionId) ? raw.winnerCompanionId : null,
             winnerName: raw.winnerName ? cleanText(raw.winnerName, 80) : null,
             canAccept: raw.canAccept === true,
             canDecline: raw.canDecline !== false && status === "pending",
             isSeededTarget: raw.isSeededTarget === true,
+            isFriendInvite,
+            targetGithubLogin: typeof raw.targetGithubLogin === "string" ? (cleanText(raw.targetGithubLogin, 60) || null) : null,
+        };
+    }
+
+    function sanitizeHarnesses(raw) {
+        return Array.isArray(raw)
+            ? raw.filter((h) => typeof h === "string" && ["antigravity", "codex", "copilot"].includes(h))
+            : [];
+    }
+
+    function sanitizeRivalRecord(raw) {
+        if (!isObject(raw)) return null;
+        const wins = Number.isInteger(raw.wins) && raw.wins >= 0 ? raw.wins : 0;
+        const losses = Number.isInteger(raw.losses) && raw.losses >= 0 ? raw.losses : 0;
+        const totalMatches = Number.isInteger(raw.totalMatches) && raw.totalMatches >= 0 ? raw.totalMatches : wins + losses;
+        return {
+            wins,
+            losses,
+            totalMatches,
+            lastPlayedAt: typeof raw.lastPlayedAt === "string" ? cleanText(raw.lastPlayedAt, 64) : null,
+            lastResult: raw.lastResult === "win" || raw.lastResult === "loss" ? raw.lastResult : null,
+            lastMatchPath: typeof raw.lastMatchPath === "string" && REPLAY_PATH.test(raw.lastMatchPath) ? raw.lastMatchPath : null,
+        };
+    }
+
+    function sanitizePendingSummary(raw) {
+        if (!isObject(raw) || !isLeagueId(raw.challengeId)) return null;
+        const challengeUrl = resolveChallengeUrl(raw.challengePath ?? `/challenges/${raw.challengeId}`);
+        if (!challengeUrl) return null;
+        return {
+            challengeId: raw.challengeId,
+            direction: raw.direction === "incoming" ? "incoming" : "outgoing",
+            challengeUrl,
+            expiresAt: typeof raw.expiresAt === "string" ? cleanText(raw.expiresAt, 64) : "",
+        };
+    }
+
+    function sanitizeRivalry(raw) {
+        if (!isObject(raw) || !isLeagueId(raw.rivalCompanionId)) return null;
+        const rivalName = cleanText(raw.rivalName ?? "", 80);
+        if (!rivalName) return null;
+        const rivalAnimal = KNOWN_ANIMALS.includes(raw.rivalAnimal) ? raw.rivalAnimal : "cat";
+        const wins = Number.isInteger(raw.wins) && raw.wins >= 0 ? raw.wins : 0;
+        const losses = Number.isInteger(raw.losses) && raw.losses >= 0 ? raw.losses : 0;
+        const totalMatches = Number.isInteger(raw.totalMatches) && raw.totalMatches >= 0 ? raw.totalMatches : wins + losses;
+        return {
+            rivalCompanionId: raw.rivalCompanionId,
+            rivalName,
+            rivalCoachName: cleanText(raw.rivalCoachName ?? "", 80),
+            rivalAnimal,
+            rivalPortraitKey: isPortraitKey(raw.rivalPortraitKey) ? raw.rivalPortraitKey : rivalAnimal,
+            rivalHarnesses: sanitizeHarnesses(raw.rivalHarnesses),
+            rivalOpenToChallenges: raw.rivalOpenToChallenges === true,
+            isSeeded: raw.isSeeded === true,
+            wins,
+            losses,
+            totalMatches,
+            lastPlayedAt: typeof raw.lastPlayedAt === "string" ? cleanText(raw.lastPlayedAt, 64) : null,
+            lastResult: raw.lastResult === "win" || raw.lastResult === "loss" ? raw.lastResult : null,
+            lastMatchPath: typeof raw.lastMatchPath === "string" && REPLAY_PATH.test(raw.lastMatchPath) ? raw.lastMatchPath : null,
+            pendingChallenge: sanitizePendingSummary(raw.pendingChallenge),
         };
     }
 
@@ -1044,9 +1112,9 @@ export function createLeague({
         }
     }
 
-    async function listRivals(excludeId = null) {
+    async function listRivals(excludeId = null, bearerToken = null) {
         if (!apiOrigin) return [];
-        const res = await apiRequest("/api/v1/companions");
+        const res = await apiRequest("/api/v1/companions?openToChallenges=true", bearerToken ? { bearerToken } : {});
         if (!res.ok || !isObject(res.data) || !Array.isArray(res.data.companions)) return [];
         return res.data.companions
             .filter((c) => isObject(c) && isLeagueId(c.companionId) && c.companionId !== excludeId)
@@ -1057,8 +1125,34 @@ export function createLeague({
                 coachName: cleanText(c.coachName ?? "", 80),
                 animal: KNOWN_ANIMALS.includes(c.animal) ? c.animal : "cat",
                 portraitKey: isPortraitKey(c.portraitKey) ? c.portraitKey : "cat",
+                harnesses: sanitizeHarnesses(c.harnesses),
+                openToChallenges: c.openToChallenges !== false,
+                isSeeded: c.isSeeded === true,
+                headToHead: sanitizeRivalRecord(c.headToHead),
+                pendingChallenge: sanitizePendingSummary(c.pendingChallenge),
             }))
             .filter((c) => Boolean(c.name));
+    }
+
+    async function setOpenToChallenges({ openToChallenges } = {}) {
+        if (!apiOrigin) return { status: 503, body: { status: "offline", error: configError } };
+        const link = await readMatchingLink();
+        if (!link) return { status: 401, body: { status: "not-linked", error: "Register your companion first." } };
+        const res = await apiRequest(`/api/v1/companions/${encodeURIComponent(link.companionId)}/challenge-settings`, {
+            method: "PATCH",
+            bearerToken: link.deviceToken,
+            body: { openToChallenges: Boolean(openToChallenges) },
+        });
+        if (res.ok && isObject(res.data)) {
+            return { status: 200, body: { status: "ok", openToChallenges: res.data.openToChallenges === true } };
+        }
+        if (res.status === 401 || res.status === 403) {
+            return { status: res.status, body: { status: "unauthorized", error: "Re-link your companion to update availability." } };
+        }
+        if (res.networkError) {
+            return { status: 503, body: { status: "offline", error: "Companion League is unreachable." } };
+        }
+        return { status: res.status || 502, body: { status: "unavailable", error: res.error ?? "Could not update availability." } };
     }
 
     async function listChallenges({ includeRivals = false } = {}) {
@@ -1071,11 +1165,13 @@ export function createLeague({
                     status: localIncoming.length ? "local" : "unavailable",
                     linked: false,
                     companionId: null,
+                    openToChallenges: false,
                     maxPendingOutgoing: 3,
                     activePendingOutgoing: 0,
                     incoming: localIncoming,
                     outgoing: [],
                     recent: [],
+                    rivalries: [],
                     rivals: [],
                     challengesUrl,
                 },
@@ -1089,11 +1185,13 @@ export function createLeague({
                     status: localIncoming.length ? "local" : "not-linked",
                     linked: false,
                     companionId: null,
+                    openToChallenges: false,
                     maxPendingOutgoing: 3,
                     activePendingOutgoing: 0,
                     incoming: localIncoming,
                     outgoing: [],
                     recent: [],
+                    rivalries: [],
                     rivals: [],
                     challengesUrl,
                 },
@@ -1101,7 +1199,7 @@ export function createLeague({
         }
         const [res, rivals] = await Promise.all([
             apiRequest("/api/v1/challenges", { bearerToken: link.deviceToken }),
-            includeRivals ? listRivals(link.companionId) : Promise.resolve([]),
+            includeRivals ? listRivals(link.companionId, link.deviceToken) : Promise.resolve([]),
         ]);
         if (res.status === 401 || res.status === 403) {
             return {
@@ -1111,11 +1209,13 @@ export function createLeague({
                     linked: true,
                     authExpired: true,
                     companionId: link.companionId,
+                    openToChallenges: false,
                     maxPendingOutgoing: 3,
                     activePendingOutgoing: 0,
                     incoming: localIncoming,
                     outgoing: [],
                     recent: [],
+                    rivalries: [],
                     rivals,
                     challengesUrl,
                 },
@@ -1128,11 +1228,13 @@ export function createLeague({
                     status: localIncoming.length ? "local" : "offline",
                     linked: true,
                     companionId: link.companionId,
+                    openToChallenges: false,
                     maxPendingOutgoing: 3,
                     activePendingOutgoing: 0,
                     incoming: localIncoming,
                     outgoing: [],
                     recent: [],
+                    rivalries: [],
                     rivals,
                     challengesUrl,
                 },
@@ -1151,17 +1253,23 @@ export function createLeague({
             .map(sanitizeChallenge)
             .filter(Boolean)
             .slice(0, 12);
+        const rivalries = (Array.isArray(res.data.rivalries) ? res.data.rivalries : [])
+            .map(sanitizeRivalry)
+            .filter(Boolean)
+            .slice(0, 50);
         return {
             status: 200,
             body: {
                 status: "ok",
                 linked: true,
                 companionId: isLeagueId(res.data.companionId) ? res.data.companionId : link.companionId,
+                openToChallenges: res.data.openToChallenges === true,
                 maxPendingOutgoing: Number.isInteger(res.data.maxPendingOutgoing) ? res.data.maxPendingOutgoing : 3,
                 activePendingOutgoing: Number.isInteger(res.data.activePendingOutgoing) ? res.data.activePendingOutgoing : outgoing.length,
                 incoming: mergedIncoming,
                 outgoing,
                 recent,
+                rivalries,
                 rivals,
                 challengesUrl,
             },
@@ -1218,18 +1326,25 @@ export function createLeague({
         return { status: res.status || 502, body: { status: "unavailable", error: res.error ?? "Could not update challenge." } };
     }
 
-    function getOpenTarget({ kind, eventId, challengeId } = {}) {
+    function getOpenTarget({ kind, eventId, challengeId, matchPath } = {}) {
         if (kind === "confirm") {
             return pendingPairing?.confirmUrl ?? null;
         }
         if (kind === "event") {
             return publicEventUrlFor(eventId, apiOrigin);
         }
+        if (kind === "invite" && isLeagueId(challengeId) && apiOrigin) {
+            return new URL(`/invite/${encodeURIComponent(challengeId)}`, apiOrigin).toString();
+        }
         if (kind === "challenge" && isLeagueId(challengeId) && apiOrigin) {
-            return new URL(`/challenges/${encodeURIComponent(challengeId)}`, apiOrigin).toString();
+            const path = challengeId.startsWith("inv_") ? `/invite/${encodeURIComponent(challengeId)}` : `/challenges/${encodeURIComponent(challengeId)}`;
+            return new URL(path, apiOrigin).toString();
         }
         if (kind === "challenges" && apiOrigin) {
             return new URL("/challenges", apiOrigin).toString();
+        }
+        if (kind === "match" && typeof matchPath === "string" && apiOrigin) {
+            return resolveReplayUrl(matchPath, apiOrigin);
         }
         return null;
     }
@@ -1309,10 +1424,34 @@ export function createLeague({
         }
     }
 
+    async function getCompanionLife() {
+        if (!apiOrigin) return null;
+        const link = await readMatchingLink();
+        if (!link) return null;
+        try {
+            const res = await apiRequest(`/api/v1/companions/${encodeURIComponent(link.companionId)}/life`, {
+                bearerToken: link.deviceToken,
+            });
+            if (!res.ok || !isObject(res.data)) return null;
+            const sharedDays = Array.isArray(res.data.sharedDays) ? res.data.sharedDays : [];
+            const keepsakes = Array.isArray(res.data.keepsakes) ? res.data.keepsakes : [];
+            const equipped = keepsakes.find(k => isObject(k) && k.equipped === true && typeof k.label === 'string') ?? null;
+            return {
+                sharedDaysCount: sharedDays.length,
+                trickLearned: res.data.returnPassLearned === true,
+                equippedKeepsake: equipped ? cleanText(equipped.label, 80) : null,
+                lifeUrl: new URL("/play?life=1", apiOrigin).toString(),
+            };
+        } catch {
+            return null;
+        }
+    }
+
     return {
         get apiOrigin() { return apiOrigin; },
         get configError() { return configError; },
         getLineup,
+        getCompanionLife,
         startPairing,
         pollPairing,
         cancelPairing,
@@ -1323,6 +1462,7 @@ export function createLeague({
         equipCoaching,
         runQuickSpar,
         listChallenges,
+        setOpenToChallenges,
         createChallenge,
         declineChallenge,
         getOpenTarget,
@@ -1340,6 +1480,10 @@ export async function handleLeagueRequest(req, res, url, { league, playStore, re
         const data = await league.getLineup({ eventId });
         if (data.link && !data.authRequired && data.status !== "unavailable") {
             await league.syncMarks().catch(() => {});
+            const lifeSummary = typeof league.getCompanionLife === "function"
+                ? await league.getCompanionLife().catch(() => null)
+                : null;
+            if (lifeSummary) data.lifeSummary = lifeSummary;
         }
         sendJson(res, 200, data);
         return true;
@@ -1448,11 +1592,20 @@ export async function handleLeagueRequest(req, res, url, { league, playStore, re
         sendJson(res, declined.status, { ...declined.body, challenges: refreshed.body });
         return true;
     }
+    if (url.pathname === "/league/challenges/open") {
+        const updated = await league.setOpenToChallenges({
+            openToChallenges: body?.openToChallenges === true,
+        });
+        const refreshed = await league.listChallenges({ includeRivals: true });
+        sendJson(res, updated.status, { ...updated.body, challenges: refreshed.body });
+        return true;
+    }
     if (url.pathname === "/league/open") {
         const target = league.getOpenTarget({
             kind: typeof body?.kind === "string" ? body.kind : undefined,
             eventId: typeof body?.eventId === "string" ? body.eventId : undefined,
             challengeId: typeof body?.challengeId === "string" ? body.challengeId : undefined,
+            matchPath: typeof body?.matchPath === "string" ? body.matchPath : undefined,
         });
         if (!target) {
             sendJson(res, 404, { opened: false, error: "Link is no longer available." });

@@ -1,9 +1,9 @@
 {
   "name": "companion",
-  "version": "0.2.95",
+  "version": "0.2.96",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Companion League canvas for the GitHub Copilot app, with an illustrated avatar, diary, 2.5D Quick Spar, helper animals and optional local voice.",
+  "description": "(Preview) Companion canvas for the GitHub Copilot app, with a named avatar, diary, helper animals and optional local voice.",
   "main": "extension.mjs"
 }

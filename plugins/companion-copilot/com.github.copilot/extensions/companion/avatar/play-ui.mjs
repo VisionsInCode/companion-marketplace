@@ -77,9 +77,11 @@ export function initCompanionPlayUI({
   let drillState = null;
   let sparPlayer = null;
   let lastSparRival = null;
+  let lastSparTip = null;
   let challengesData = null;
   let challengesBusy = false;
   const snoozedChallenges = new Set();
+  const seenCompletedChallenges = new Set();
   let lastChallengePollMs = 0;
   let selectedVariationId = null;
   let selectedCueId = null;
@@ -111,18 +113,56 @@ export function initCompanionPlayUI({
     return all.find((c) => c.status === "pending" && (c.targetCompanionId === rivalId || c.challengerCompanionId === rivalId)) || null;
   }
 
+  function findRivalRecord(rivalId) {
+    if (!rivalId || !challengesData) return null;
+    const fromRivalries = (challengesData.rivalries || []).find((r) => r.rivalCompanionId === rivalId);
+    if (fromRivalries) return { wins: fromRivalries.wins, losses: fromRivalries.losses, totalMatches: fromRivalries.totalMatches };
+    const fromOpen = (challengesData.rivals || []).find((r) => r.companionId === rivalId)?.headToHead;
+    return fromOpen && fromOpen.totalMatches > 0 ? fromOpen : null;
+  }
+
+  function renderSparTip() {
+    const box = $("sparTipBox");
+    if (!box) return;
+    if (!lastSparTip?.headline || !lastSparTip?.advice) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const h = $("sparTipHeadline");
+    const a = $("sparTipAdvice");
+    const btn = $("sparTipApplyBtn");
+    if (h) h.textContent = `🎯 ${lastSparTip.headline}`;
+    if (a) a.textContent = lastSparTip.advice;
+    if (btn) {
+      const info = animalCoachingInfo(getAnimalId());
+      const canVar = Boolean(lastSparTip.recommendedVariationId && info.variations.some((v) => v.variationId === lastSparTip.recommendedVariationId));
+      const canCue = Boolean(lastSparTip.recommendedCueId);
+      btn.hidden = !canVar && !canCue;
+      btn.textContent = canVar && lastSparTip.recommendedVariationLabel
+        ? `Try ${lastSparTip.recommendedVariationLabel}`
+        : lastSparTip.recommendedCueLabel ? `Use ${lastSparTip.recommendedCueLabel}` : "Use tip";
+    }
+  }
+
   function renderChallengeEnvelope() {
     if (!envelopeEl) return;
     const st = getBusyState?.();
     const busy = st === "thinking" || st === "working" || st === "writing" || st === "speaking" || Boolean(isQuietBlocked?.());
     const incoming = (challengesData?.incoming || []).filter((c) => c.status === "pending" && !snoozedChallenges.has(c.challengeId));
-    const show = !busy && incoming.length > 0;
+    const completed = (challengesData?.recent || []).filter((c) => c.status === "accepted" && c.matchPath && !seenCompletedChallenges.has(c.challengeId));
+    const show = !busy && (incoming.length > 0 || completed.length > 0);
     envelopeEl.hidden = !show;
     if (show) {
-      envelopeEl.textContent = `✉ Challenge (${incoming.length})`;
-      envelopeEl.title = incoming.length === 1
-        ? `${incoming[0].challengerName} challenged your companion`
-        : `${incoming.length} friendly challenges waiting`;
+      if (incoming.length > 0) {
+        envelopeEl.textContent = `✉ Challenge (${incoming.length})`;
+        envelopeEl.title = incoming.length === 1
+          ? `${incoming[0].challengerName} wants to challenge your companion!`
+          : `${incoming.length} friendly challenges waiting`;
+      } else {
+        envelopeEl.textContent = `✉ Result! (${completed.length})`;
+        envelopeEl.title = `Match complete: ${completed[0].challengerName} vs ${completed[0].targetName}`;
+      }
       envelopeEl.style.top = badgeEl && !badgeEl.hidden ? "48px" : "18px";
     }
   }
@@ -154,9 +194,29 @@ export function initCompanionPlayUI({
   function renderChallengesCard() {
     if (!challengesCard || challengesCard.hidden) return;
     const data = challengesData;
+    const linked = Boolean(data?.linked && !data?.authExpired);
     const incoming = (data?.incoming || []).filter((c) => c.status === "pending");
     const outgoing = (data?.outgoing || []).filter((c) => c.status === "pending");
+    const recent = (data?.recent || []).filter((c) => c.status === "accepted");
     const maxOut = data?.maxPendingOutgoing ?? 3;
+    for (const c of recent) seenCompletedChallenges.add(c.challengeId);
+    renderChallengeEnvelope();
+
+    const openBar = $("challengesOpenBar");
+    if (openBar) {
+      openBar.hidden = !linked;
+      if (linked) {
+        const isOpen = data?.openToChallenges === true;
+        openBar.dataset.open = isOpen ? "true" : "false";
+        const lbl = $("challengesOpenLabel");
+        const toggleBtn = $("challengesOpenToggleBtn");
+        if (lbl) lbl.textContent = `Open to challenges · ${isOpen ? "ON" : "OFF"}`;
+        if (toggleBtn) {
+          toggleBtn.disabled = challengesBusy;
+          toggleBtn.textContent = isOpen ? "Turn OFF" : "Turn ON";
+        }
+      }
+    }
     const outHead = $("challengesOutHeading");
     if (outHead) outHead.textContent = `Outgoing (${outgoing.length}/${maxOut})`;
     const inEmpty = $("challengesInEmpty");
@@ -180,7 +240,7 @@ export function initCompanionPlayUI({
         row.style.gap = "6px";
         const viewBtn = document.createElement("button");
         viewBtn.type = "button";
-        viewBtn.textContent = "View challenge";
+        viewBtn.textContent = "Accept & Watch";
         viewBtn.onclick = () => { void openLeagueTarget({ kind: "challenge", challengeId: ch.challengeId }); };
         const laterBtn = document.createElement("button");
         laterBtn.type = "button";
@@ -240,23 +300,132 @@ export function initCompanionPlayUI({
       }));
     }
 
-    const pickerWrap = $("challengesPickerWrap");
-    const sel = $("challengesRivalSel");
-    const sendBtn = $("challengesSendBtn");
-    const linked = Boolean(data?.linked && !data?.authExpired);
-    const rivals = Array.isArray(data?.rivals) && data.rivals.length
-      ? data.rivals
-      : (getLeagueData?.()?.lineup?.entrants || []).filter((e) => e.companionId !== data?.companionId);
-    if (pickerWrap && sel && sendBtn) {
-      pickerWrap.hidden = !linked || !rivals.length;
-      if (!pickerWrap.hidden) {
-        const cur = sel.value;
-        sel.replaceChildren(...rivals.map((r) => new Option(r.coachName ? `${r.name} (${r.coachName})` : r.name, r.companionId)));
-        if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    const oppWrap = $("challengesOpponentsWrap");
+    const oppList = $("challengesOpponentsList");
+    const oppEmpty = $("challengesOpponentsEmpty");
+    const oppHead = $("challengesOpponentsHeading");
+    const openRivals = Array.isArray(data?.rivals) ? data.rivals : [];
+    if (oppWrap && oppList) {
+      oppWrap.hidden = !linked;
+      if (linked) {
+        if (oppHead) oppHead.textContent = `Available opponents (${openRivals.length})`;
+        if (oppEmpty) oppEmpty.hidden = openRivals.length > 0;
         const capped = outgoing.length >= maxOut;
-        sendBtn.disabled = challengesBusy || capped || !sel.value;
-        sendBtn.textContent = capped ? "3/3 pending" : "⚔️ Challenge";
+        const labels = { antigravity: "Antigravity", codex: "Codex", copilot: "Copilot" };
+        oppList.replaceChildren(...openRivals.map((r) => {
+          const li = document.createElement("li");
+          li.className = "challengeCardItem";
+          const top = document.createElement("div");
+          top.className = "row";
+          top.style.justifyContent = "space-between";
+          top.style.alignItems = "center";
+          const left = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = r.coachName ? `${r.name} · ${r.coachName}` : r.name;
+          const badges = document.createElement("div");
+          for (const h of r.harnesses || []) {
+            if (!labels[h]) continue;
+            const b = document.createElement("span");
+            b.className = "rivalBadge";
+            b.textContent = labels[h];
+            badges.append(b);
+          }
+          const rec = r.headToHead;
+          const recBadge = document.createElement("span");
+          recBadge.className = rec && rec.losses > rec.wins ? "rivalBadge rivalBadgeTrailing" : "rivalBadge";
+          recBadge.textContent = rec && rec.totalMatches > 0 ? `${rec.wins}W · ${rec.losses}L` : "Never played";
+          badges.append(recBadge);
+          left.append(title, badges);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const pending = r.pendingChallenge || findPendingChallengeFor(r.companionId);
+          if (pending) {
+            btn.textContent = pending.direction === "incoming" ? "Accept" : "Pending";
+            btn.onclick = () => { void openLeagueTarget({ kind: "challenge", challengeId: pending.challengeId }); };
+          } else if (capped) {
+            btn.disabled = true;
+            btn.textContent = "3/3";
+          } else {
+            btn.disabled = challengesBusy;
+            btn.textContent = rec && rec.totalMatches > 0 ? "Rematch" : "⚔️ Challenge";
+            btn.onclick = () => {
+              if (rec && rec.losses >= 2 && rec.losses > rec.wins) {
+                showToast(`${getName() || "Companion"} looks nervous facing ${r.name} (${rec.wins}W · ${rec.losses}L)…`);
+              }
+              void sendChallenge(r.companionId, r.name);
+            };
+          }
+          top.append(left, btn);
+          li.append(top);
+          return li;
+        }));
       }
+    }
+
+    const rivWrap = $("challengesRivalriesWrap");
+    const rivList = $("challengesRivalriesList");
+    const rivalries = Array.isArray(data?.rivalries) ? data.rivalries : [];
+    if (rivWrap && rivList) {
+      rivWrap.hidden = rivalries.length === 0;
+      if (rivalries.length > 0) {
+        const capped = outgoing.length >= maxOut;
+        rivList.replaceChildren(...rivalries.slice(0, 8).map((r) => {
+          const li = document.createElement("li");
+          li.className = "challengeCardItem";
+          const title = document.createElement("strong");
+          title.textContent = `${r.rivalName} · ${r.wins}W – ${r.losses}L`;
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.gap = "6px";
+          if (r.lastMatchPath) {
+            const watch = document.createElement("button");
+            watch.type = "button";
+            watch.className = "leagueSubtleBtn";
+            watch.textContent = "Watch replay";
+            watch.onclick = () => { void openLeagueTarget({ kind: "match", matchPath: r.lastMatchPath }); };
+            row.append(watch);
+          }
+          if (linked && !capped && !findPendingChallengeFor(r.rivalCompanionId)) {
+            const rem = document.createElement("button");
+            rem.type = "button";
+            rem.disabled = challengesBusy;
+            rem.textContent = "Rematch";
+            rem.onclick = () => { void sendChallenge(r.rivalCompanionId, r.rivalName); };
+            row.append(rem);
+          }
+          li.append(title, row);
+          return li;
+        }));
+      }
+    }
+
+    const pickerWrap = $("challengesPickerWrap");
+    if (pickerWrap) pickerWrap.hidden = true;
+  }
+
+  async function toggleOpenToChallenges() {
+    if (challengesBusy || !challengesData?.linked) return;
+    const next = !(challengesData.openToChallenges === true);
+    challengesBusy = true;
+    const statusEl = $("challengesStatus");
+    if (statusEl) statusEl.textContent = next ? "Opening to challenges…" : "Closing challenges…";
+    renderChallengesCard();
+    try {
+      const res = await apiPost("/league/challenges/open", { openToChallenges: next });
+      if (res?.challenges) challengesData = res.challenges;
+      if (res?.status === "ok") {
+        const openNow = res.openToChallenges === true;
+        const msg = openNow ? "🟢 Open to challenges ON!" : "Open to challenges turned OFF.";
+        if (statusEl) statusEl.textContent = msg;
+        showToast(msg);
+      } else if (statusEl) {
+        statusEl.textContent = res?.error || "Could not update availability.";
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = "Companion League is unreachable.";
+    } finally {
+      challengesBusy = false;
+      renderChallengesCard();
     }
   }
 
@@ -668,13 +837,20 @@ export function initCompanionPlayUI({
       ? sparData.participants[1]
       : null;
     renderSparChallengeBtn();
+    lastSparTip = null;
+    renderSparTip();
     sparPlayer?.stop?.();
     if (canvas) {
       sparPlayer = createMiniSparPlayer(canvas, caption, clock, {
         artwork: sparArtwork,
         reducedMotion: reduced,
-        onFinish: () => {
-          showToast(`Quick Spar complete! ${name} is Warmed up.`);
+        onFinish: (finished) => {
+          const won = finished?.winnerCompanionId === finished?.participants?.[0]?.companionId;
+          const rivalName = finished?.participants?.[1]?.name || "rival";
+          if (won) getPet()?.playReaction?.("highfive");
+          lastSparTip = finished?.coachingTip || null;
+          renderSparTip();
+          showToast(won ? `🏆 ${name} defeated ${rivalName}! Warmed up.` : `Quick Spar done vs ${rivalName}. Warmed up.`);
           renderSparChallengeBtn();
         },
       });
@@ -819,7 +995,15 @@ export function initCompanionPlayUI({
     const name = sel?.selectedOptions?.[0]?.textContent?.split(" (")[0] || "rival";
     if (id) void sendChallenge(id, name);
   });
+  $("challengesOpenToggleBtn")?.addEventListener("click", () => { void toggleOpenToChallenges(); });
   $("challengesOpenSiteBtn")?.addEventListener("click", () => { void openLeagueTarget({ kind: "challenges" }); });
+  $("sparTipApplyBtn")?.addEventListener("click", () => {
+    if (!lastSparTip) return;
+    if (lastSparTip.recommendedVariationId) selectedVariationId = lastSparTip.recommendedVariationId;
+    if (lastSparTip.recommendedCueId) selectedCueId = lastSparTip.recommendedCueId;
+    showToast("🎯 Coaching tip applied! Spar again or open Training.");
+    if (!trainCard.hidden) renderTrainCard();
+  });
   $("sparChallengeBtn")?.addEventListener("click", () => {
     if (!lastSparRival?.companionId) return;
     const existing = findPendingChallengeFor(lastSparRival.companionId);

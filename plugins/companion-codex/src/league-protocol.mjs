@@ -82,6 +82,11 @@ const challengeDeclineFields = {
   explicitUser: explicitUserProperty,
   challengeId: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' },
 };
+const challengeSettingsFields = {
+  ...rendererFields,
+  explicitUser: explicitUserProperty,
+  openToChallenges: { type: 'boolean' },
+};
 
 export const leagueToolNames = Object.freeze({
   lineup: 'handsfree_league_lineup',
@@ -98,6 +103,7 @@ export const leagueToolNames = Object.freeze({
   challenges: 'handsfree_league_challenges',
   challengeSend: 'handsfree_league_challenge_send',
   challengeDecline: 'handsfree_league_challenge_decline',
+  challengeSettings: 'handsfree_league_challenge_settings',
 });
 
 export const leagueTools = [
@@ -283,6 +289,19 @@ export const leagueTools = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     _meta: appOnly,
   },
+  {
+    name: leagueToolNames.challengeSettings,
+    title: 'Update friendly challenge availability',
+    description: 'App-only explicit toggle for whether this companion is open to friendly 1v1 challenges.',
+    inputSchema: {
+      type: 'object',
+      properties: challengeSettingsFields,
+      required: Object.keys(challengeSettingsFields),
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    _meta: appOnly,
+  },
 ];
 
 const playKindSet = new Set(PLAY_KINDS);
@@ -342,6 +361,9 @@ export function validLeagueArguments(name, args) {
     case leagueToolNames.challengeDecline:
       return Object.keys(args).every(key => own(challengeDeclineFields, key)) &&
         args.explicitUser === true && isLeagueId(args.challengeId);
+    case leagueToolNames.challengeSettings:
+      return Object.keys(args).every(key => own(challengeSettingsFields, key)) &&
+        args.explicitUser === true && typeof args.openToChallenges === 'boolean';
     default:
       return false;
   }
@@ -514,6 +536,38 @@ export function createLeagueProtocol({
       }));
     }
 
+    let remoteSettings = null;
+    if (effectiveLink && !authExpired && typeof client.getCompanionSettings === 'function') {
+      const settingsResult = await client.getCompanionSettings(effectiveLink.companionId, effectiveLink.deviceToken, { signal: stop.signal })
+        .catch(() => ({ status: 'offline', settings: null }));
+      if (settingsResult.status === 'ok' && settingsResult.settings) {
+        remoteSettings = settingsResult.settings;
+        if (remoteSettings.name !== effectiveLink.name || remoteSettings.portraitKey !== effectiveLink.portraitKey ||
+            remoteSettings.appearancePack?.packId !== effectiveLink.appearancePack?.packId ||
+            remoteSettings.appearancePack?.version !== effectiveLink.appearancePack?.version) {
+          effectiveLink = await store.updateProfile(effectiveLink.companionId, {
+            name: remoteSettings.name,
+            portraitKey: remoteSettings.portraitKey,
+            appearancePack: remoteSettings.appearancePack,
+          }).catch(() => null) ?? {
+            ...effectiveLink,
+            name: remoteSettings.name,
+            portraitKey: remoteSettings.portraitKey,
+            appearancePack: remoteSettings.appearancePack,
+          };
+        }
+      }
+    }
+
+    let lifeSummary = null;
+    if (effectiveLink && !authExpired && typeof client.getCompanionLife === 'function') {
+      const lifeResult = await client.getCompanionLife(effectiveLink.companionId, effectiveLink.deviceToken, { signal: stop.signal })
+        .catch(() => ({ status: 'offline', lifeSummary: null }));
+      if (lifeResult.status === 'ok' && lifeResult.lifeSummary) {
+        lifeSummary = lifeResult.lifeSummary;
+      }
+    }
+
     const profileUrl = effectiveLink ? client.publicProfileUrl(effectiveLink.companionId) : null;
     return {
       status: lineupResult.status,
@@ -537,6 +591,8 @@ export function createLeagueProtocol({
       ownerUnavailable,
       linkError,
       pendingPairing: sanitizePendingPairing(pendingPairing, nowMs),
+      ...(remoteSettings ? { remoteSettings } : {}),
+      ...(lifeSummary ? { lifeSummary } : {}),
       ...(marksSync ? { marksSync } : {}),
     };
   }
@@ -570,18 +626,20 @@ export function createLeagueProtocol({
         status: localIncoming.length > 0 ? 'local' : 'not-linked',
         linked: false,
         companionId: null,
+        openToChallenges: false,
         maxPendingOutgoing: 3,
         activePendingOutgoing: 0,
         incoming: localIncoming,
         outgoing: [],
         recent: [],
+        rivalries: [],
         rivals: [],
         challengesUrl,
       };
     }
     const [res, rivals] = await Promise.all([
       client.listChallenges(link.deviceToken, { signal: stop.signal }),
-      includeRivals ? client.listRivals(link.companionId, { signal: stop.signal }) : Promise.resolve([]),
+      includeRivals ? client.listRivals(link.companionId, { signal: stop.signal, bearerToken: link.deviceToken }) : Promise.resolve([]),
     ]);
     if (res.status === 'unauthorized') {
       authExpired = true;
@@ -590,11 +648,13 @@ export function createLeagueProtocol({
         linked: true,
         authExpired: true,
         companionId: link.companionId,
+        openToChallenges: false,
         maxPendingOutgoing: 3,
         activePendingOutgoing: 0,
         incoming: localIncoming,
         outgoing: [],
         recent: [],
+        rivalries: [],
         rivals,
         challengesUrl,
       };
@@ -604,11 +664,13 @@ export function createLeagueProtocol({
         status: localIncoming.length > 0 ? 'local' : res.status,
         linked: true,
         companionId: link.companionId,
+        openToChallenges: false,
         maxPendingOutgoing: 3,
         activePendingOutgoing: 0,
         incoming: localIncoming,
         outgoing: [],
         recent: [],
+        rivalries: [],
         rivals,
         challengesUrl,
       };
@@ -620,11 +682,13 @@ export function createLeagueProtocol({
       status: 'ok',
       linked: true,
       companionId: res.companionId ?? link.companionId,
+      openToChallenges: res.openToChallenges === true,
       maxPendingOutgoing: res.maxPendingOutgoing,
       activePendingOutgoing: res.activePendingOutgoing,
       incoming: mergedIncoming,
       outgoing: res.outgoing,
       recent: res.recent,
+      rivalries: Array.isArray(res.rivalries) ? res.rivalries : [],
       rivals,
       challengesUrl,
     };
@@ -902,6 +966,22 @@ export function createLeagueProtocol({
           return panelResult('Challenge updated.', { challengeResult: result, challenges });
         });
       }
+      case leagueToolNames.challengeSettings: {
+        return serialize(async () => {
+          const { link } = await readActiveLink();
+          if (!link) {
+            return panelResult('Companion is not linked.', {
+              challengeSettingsResult: { status: 'not-linked', openToChallenges: false },
+              challenges: await buildChallengesSnapshot({ includeRivals: true }),
+            });
+          }
+          const result = await client.setOpenToChallenges(link.companionId, args.openToChallenges, link.deviceToken, { signal: stop.signal });
+          if (result.status === 'unauthorized') authExpired = true;
+          else if (result.status === 'ok') authExpired = false;
+          const challenges = await buildChallengesSnapshot({ includeRivals: true });
+          return panelResult('Challenge availability updated.', { challengeSettingsResult: result, challenges });
+        });
+      }
       default:
         throw new Error('Unknown League tool.');
     }
@@ -911,7 +991,12 @@ export function createLeagueProtocol({
     if (!client || !object(appearance) || !knownAnimals.has(appearance.avatarId) || stop.signal.aborted) return;
     const portraitKey = appearance.avatarId;
     const appearancePack = buildAppearancePack(portraitKey);
-    latestAppearanceSync = { portraitKey, appearancePack };
+    const prefs = {
+      ...(typeof appearance.look === 'string' ? { look: appearance.look } : {}),
+      ...(typeof appearance.view === 'string' ? { view: appearance.view } : {}),
+      ...(typeof appearance.season === 'string' ? { season: appearance.season } : {}),
+    };
+    latestAppearanceSync = { portraitKey, appearancePack, animal: appearance.avatarId, ...prefs };
 
     const task = appearanceSyncChain.then(async () => {
       const target = latestAppearanceSync;
@@ -923,20 +1008,109 @@ export function createLeagueProtocol({
         ? link.appearancePack === null
         : link.appearancePack?.packId === target.appearancePack.packId &&
           link.appearancePack?.version === target.appearancePack.version;
-      if (link.portraitKey === target.portraitKey && samePack) {
-        return;
+      if (link.portraitKey !== target.portraitKey || !samePack) {
+        const updated = await client.updateAppearance(link.companionId, {
+          portraitKey: target.portraitKey,
+          appearancePack: target.appearancePack,
+        }, link.deviceToken, { signal: stop.signal });
+        if (updated.status === 'ok') {
+          authExpired = false;
+          await store.updateProfile(link.companionId, {
+            name: updated.profile.name,
+            coachName: updated.profile.coachName,
+            portraitKey: updated.profile.portraitKey,
+            appearancePack: updated.profile.appearancePack,
+          }).catch(() => {});
+        } else if (updated.status === 'unauthorized') {
+          authExpired = true;
+          return;
+        }
       }
-      const updated = await client.updateAppearance(link.companionId, target, link.deviceToken, { signal: stop.signal });
-      if (updated.status === 'ok') {
-        authExpired = false;
-        await store.updateProfile(link.companionId, {
-          name: updated.profile.name,
-          coachName: updated.profile.coachName,
-          portraitKey: updated.profile.portraitKey,
-          appearancePack: updated.profile.appearancePack,
-        }).catch(() => {});
-      } else if (updated.status === 'unauthorized') {
-        authExpired = true;
+      if (typeof client.updateCompanionSettings === 'function') {
+        const settingsPatch = {
+          animal: target.animal,
+          portraitKey: target.portraitKey,
+          appearancePack: target.appearancePack,
+          ...(target.look ? { look: target.look } : {}),
+          ...(target.view ? { view: target.view } : {}),
+          ...(target.season ? { season: target.season } : {}),
+        };
+        const synced = await client.updateCompanionSettings(link.companionId, settingsPatch, link.deviceToken, { signal: stop.signal })
+          .catch(() => ({ status: 'offline', settings: null }));
+        if (synced.status === 'ok' && synced.settings) {
+          authExpired = false;
+          await store.updateProfile(link.companionId, {
+            name: synced.settings.name,
+            portraitKey: synced.settings.portraitKey,
+            appearancePack: synced.settings.appearancePack,
+          }).catch(() => {});
+        } else if (synced.status === 'unauthorized') {
+          authExpired = true;
+        }
+      }
+    }).catch(() => {});
+    appearanceSyncChain = task;
+  }
+
+  function syncSettings({ name, appearance, showMarks } = {}) {
+    if (!client || stop.signal.aborted) return;
+    const cleanName = typeof name === 'string' && name.trim().length > 0 ? name.trim() : null;
+    const hasAppearance = object(appearance) && knownAnimals.has(appearance.avatarId);
+    const hasShowMarks = typeof showMarks === 'boolean';
+    if (!cleanName && !hasAppearance && !hasShowMarks) return;
+
+    const task = appearanceSyncChain.then(async () => {
+      if (stop.signal.aborted) return;
+      const { link } = await readActiveLink();
+      if (!link || stop.signal.aborted) return;
+      const portraitKey = hasAppearance ? appearance.avatarId : link.portraitKey;
+      const appearancePack = hasAppearance ? buildAppearancePack(portraitKey) : link.appearancePack;
+
+      if (cleanName && cleanName !== link.name) {
+        const updated = await client.updateAppearance(link.companionId, {
+          portraitKey,
+          appearancePack,
+          name: cleanName,
+        }, link.deviceToken, { signal: stop.signal });
+        if (updated.status === 'ok') {
+          authExpired = false;
+          await store.updateProfile(link.companionId, {
+            name: updated.profile.name,
+            coachName: updated.profile.coachName,
+            portraitKey: updated.profile.portraitKey,
+            appearancePack: updated.profile.appearancePack,
+          }).catch(() => {});
+        } else if (updated.status === 'unauthorized') {
+          authExpired = true;
+          return;
+        }
+      }
+
+      if (typeof client.updateCompanionSettings === 'function') {
+        const patch = {
+          ...(cleanName ? { name: cleanName } : {}),
+          ...(hasAppearance ? {
+            animal: appearance.avatarId,
+            portraitKey,
+            appearancePack,
+            ...(typeof appearance.look === 'string' ? { look: appearance.look } : {}),
+            ...(typeof appearance.view === 'string' ? { view: appearance.view } : {}),
+            ...(typeof appearance.season === 'string' ? { season: appearance.season } : {}),
+          } : {}),
+          ...(hasShowMarks ? { showMarks } : {}),
+        };
+        const synced = await client.updateCompanionSettings(link.companionId, patch, link.deviceToken, { signal: stop.signal })
+          .catch(() => ({ status: 'offline', settings: null }));
+        if (synced.status === 'ok' && synced.settings) {
+          authExpired = false;
+          await store.updateProfile(link.companionId, {
+            name: synced.settings.name,
+            portraitKey: synced.settings.portraitKey,
+            appearancePack: synced.settings.appearancePack,
+          }).catch(() => {});
+        } else if (synced.status === 'unauthorized') {
+          authExpired = true;
+        }
       }
     }).catch(() => {});
     appearanceSyncChain = task;
@@ -948,9 +1122,11 @@ export function createLeagueProtocol({
     marksFile: store.marksFile,
     diaryFile: playStore.file,
     readPlayState: () => playStore.readPlay(),
+    hasLocalLink: async () => Boolean((await readActiveLink()).link),
     recordFrame,
     call,
     syncAppearance,
+    syncSettings,
     flushAppearanceSync: () => appearanceSyncChain,
     close: () => { stop.abort(); },
   };

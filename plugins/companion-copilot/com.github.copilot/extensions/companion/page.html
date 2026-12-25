@@ -300,6 +300,11 @@
   .leagueChallengeMiniBtn[data-pending="true"] { border-color: #d4a72c; color: #b08800; }
   .challengeCardList { list-style: none; display: grid; gap: 6px; margin: 4px 0 8px; padding: 0; }
   .challengeCardItem { display: grid; gap: 4px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border-color-default, #d1d9e0); font-size: 12px; }
+  .openChallengesBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--border-color-default, #d1d9e0); font-size: 12px; }
+  .openChallengesBar[data-open="true"] { border-color: #2da44e; background: rgba(45, 164, 78, 0.1); }
+  .sparTipBox { margin-top: 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border-color-default, #d1d9e0); border-left: 3px solid #2da44e; font-size: 11.5px; display: grid; gap: 3px; }
+  .rivalBadge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 600; border: 1px solid var(--border-color-default, #d1d9e0); margin-right: 4px; }
+  .rivalBadgeTrailing { border-color: #cf222e; color: #cf222e; }
   .playKeepsakes { position: absolute; left: 10px; top: 58px; z-index: 2; display: inline-flex; gap: 4px; pointer-events: none; }
   .playKeepsake { display: inline-flex; width: 22px; height: 22px; }
   .playKeepsake svg { width: 100%; height: 100%; display: block; }
@@ -512,6 +517,13 @@
       <button id="sparTrainBtn" type="button">Training choices</button>
       <span id="sparModeStatus" class="muted" style="font-size:11px"></span>
     </div>
+    <div id="sparTipBox" class="sparTipBox" hidden>
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <strong id="sparTipHeadline"></strong>
+        <button id="sparTipApplyBtn" type="button" hidden>Use tip</button>
+      </div>
+      <span id="sparTipAdvice" class="muted"></span>
+    </div>
   </section>
   <section id="challengesCard" class="card" aria-labelledby="challengesTitle" hidden>
     <div class="helperDetailsHeader">
@@ -522,12 +534,28 @@
       </div>
     </div>
     <p id="challengesStatus" class="muted" role="status" style="font-size:12px;margin:2px 0 6px"></p>
+    <div id="challengesOpenBar" class="openChallengesBar" data-open="false" hidden>
+      <div>
+        <strong id="challengesOpenLabel">Open to challenges · OFF</strong>
+        <div id="challengesOpenSub" class="muted" style="font-size:11px">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</div>
+      </div>
+      <button id="challengesOpenToggleBtn" type="button">Turn ON</button>
+    </div>
     <div style="font-size:12px;font-weight:600">Incoming</div>
     <ul id="challengesInList" class="challengeCardList"></ul>
     <p id="challengesInEmpty" class="muted" style="font-size:12px;margin:0 0 8px">No incoming challenges waiting.</p>
+    <div id="challengesOpponentsWrap" hidden>
+      <div id="challengesOpponentsHeading" style="font-size:12px;font-weight:600">Available opponents</div>
+      <ul id="challengesOpponentsList" class="challengeCardList"></ul>
+      <p id="challengesOpponentsEmpty" class="muted" style="font-size:12px;margin:0 0 8px" hidden>No companions are open to challenges right now.</p>
+    </div>
     <div id="challengesOutHeading" style="font-size:12px;font-weight:600">Outgoing (0/3)</div>
     <ul id="challengesOutList" class="challengeCardList"></ul>
     <p id="challengesOutEmpty" class="muted" style="font-size:12px;margin:0 0 8px">No pending outgoing challenges.</p>
+    <div id="challengesRivalriesWrap" hidden>
+      <div style="font-size:12px;font-weight:600">Rivalries &amp; results</div>
+      <ul id="challengesRivalriesList" class="challengeCardList"></ul>
+    </div>
     <div id="challengesPickerWrap" hidden style="margin-bottom:8px">
       <div style="font-size:12px;font-weight:600;margin-bottom:4px">Challenge a rival</div>
       <div class="row" style="gap:6px;align-items:center">
@@ -6937,6 +6965,17 @@
         );
       }
       footerChildren.push(makeBtn("leagueUnlinkBtn", "Unlink", () => { void unlinkLeague(); }, "leagueSubtleBtn"));
+    }
+
+    if (data?.lifeSummary) {
+      const lifeBits = ["Companion Life"];
+      if (data.lifeSummary.trickLearned) lifeBits.push("Trick learned ✓");
+      if (data.lifeSummary.equippedKeepsake) lifeBits.push(`Keepsake: ${data.lifeSummary.equippedKeepsake}`);
+      if (data.lifeSummary.sharedDaysCount > 0) lifeBits.push(`${data.lifeSummary.sharedDaysCount} shared ${data.lifeSummary.sharedDaysCount === 1 ? "day" : "days"}`);
+      const lifeNote = document.createElement("p");
+      lifeNote.className = "muted leagueInviteDesc";
+      lifeNote.textContent = lifeBits.join(" · ");
+      children.push(lifeNote);
     }
 
     if (leagueCopiedUrl) {
