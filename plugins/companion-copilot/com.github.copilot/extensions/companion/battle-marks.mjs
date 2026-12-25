@@ -24,7 +24,7 @@ const COMPANION_ID = /^vc-[a-z2-7]{20}$/;
 const MARK_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MOMENT = /^\d{1,2}:[0-5]\d$/;
-const DEFAULT_REPLAY_ORIGIN = "http://localhost:5143";
+const DEFAULT_REPLAY_ORIGIN = "https://companionleague.dev";
 const REPLAY_PATH = /^\/matches\/[A-Za-z0-9_-]{1,128}(?:\?t=\d{1,5})?$/;
 
 function normalizeReplayOrigin(raw) {

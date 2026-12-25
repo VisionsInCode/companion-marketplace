@@ -16,7 +16,7 @@ const KINDS = new Set(['plaster', 'trophy', 'medal']);
 const TIERS = new Map([['gold', 'Gold'], ['silver', 'Silver'], ['bronze', 'Bronze']]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MOMENT = /^\d{1,2}:[0-5]\d$/;
-const DEFAULT_LEAGUE_ORIGIN = 'http://localhost:5143';
+const DEFAULT_LEAGUE_ORIGIN = 'https://companionleague.dev';
 const REPLAY_PATH = /^\/matches\/[A-Za-z0-9_-]{1,128}(?:\?t=\d{1,5})?$/;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

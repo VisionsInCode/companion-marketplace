@@ -10,7 +10,7 @@ import { resolveDataDir } from './storage.mjs';
 
 export const PANEL_URI = 'ui://companion/panel.html';
 export const PANEL_MIME = 'text/html;profile=mcp-app';
-export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.95' };
+export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.96' };
 const SUPPORTED_PROTOCOL_VERSION = '2025-11-25';
 
 const APP_ONLY = { ui: { visibility: ['app'] } };
@@ -301,6 +301,21 @@ export const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     _meta: APP_ONLY,
   },
+  {
+    name: 'challenge_open',
+    title: 'Set open to friendly challenges',
+    description: 'App-only opt-in toggle controlling whether other coaches can send friendly challenges to your companion.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        openToChallenges: { type: 'boolean' },
+      },
+      required: ['openToChallenges'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    _meta: APP_ONLY,
+  },
 ];
 
 const DEFAULT_PANEL_HTML_PATH = fileURLToPath(new URL('../dist/panel.html', import.meta.url));
@@ -459,7 +474,7 @@ export function createCompanionServer({
           }
           case 'set_profile': {
             const next = await updateProfile(dataDir, args);
-            if (args.avatarId !== undefined || args.look !== undefined) {
+            if (args.avatarId !== undefined || args.look !== undefined || args.companionName !== undefined) {
               void league.syncAppearance(next);
             }
             const state = await buildState();
@@ -572,6 +587,11 @@ export function createCompanionServer({
             const result = await league.declineChallenge(args.challengeId);
             const challenges = await league.listChallenges({ includeRivals: true });
             return ok(toolOk('Challenge updated.', { result, challenges }));
+          }
+          case 'challenge_open': {
+            const result = await league.setOpenToChallenges(args.openToChallenges === true);
+            const challenges = await league.listChallenges({ includeRivals: true });
+            return ok(toolOk('Challenge availability updated.', { result, challenges }));
           }
           default:
             return err(-32601, `Unknown tool: ${String(name ?? '')}`);

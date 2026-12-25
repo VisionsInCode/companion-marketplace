@@ -1,7 +1,21 @@
 {
-  "name": "companion-antigravity",
-  "version": "0.2.95",
-  "type": "module",
+  "name": "voice-companion-antigravity",
+  "version": "0.2.96",
   "private": true,
-  "description": "Companion League plugin for Google Antigravity"
+  "type": "module",
+  "description": "Companion side-pane MCP App plugin for Google Antigravity.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node src/build-panel.mjs",
+    "start": "node src/mcp-server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0"
+  }
 }

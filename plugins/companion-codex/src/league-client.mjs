@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { cleanText, prepareLeagueDirectory, readLeagueJson, withLeagueLock } from './battle-marks.mjs';
 import { replaceJson, under, writeJson } from './voice-core.mjs';
 
-export const DEFAULT_LEAGUE_API_ORIGIN = 'http://localhost:5143';
+export const DEFAULT_LEAGUE_API_ORIGIN = 'https://companionleague.dev';
 export const LEAGUE_KNOWN_ANIMALS = Object.freeze([
   'bear', 'cat', 'dog', 'lion', 'mouse', 'octopus', 'owl', 'panda', 'penguin', 'rabbit', 'tiger',
 ]);
@@ -23,9 +23,16 @@ const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?Z$/;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const MOMENT = /^\d{1,2}:[0-5]\d$/;
 const REPLAY_PATH = /^\/matches\/[A-Za-z0-9_-]{1,128}(?:\?t=\d{1,5})?$/;
-const CHALLENGE_PATH = /^\/challenges\/[A-Za-z0-9_-]{1,128}$/;
+const CHALLENGE_PATH = /^\/(?:challenges|invite)\/[A-Za-z0-9_-]{1,128}$/;
 const MAX_CHALLENGES = 30;
 const MAX_CHALLENGES_BYTES = 64 * 1024;
+const MAX_RIVALRIES = 50;
+const ALLOWED_HARNESSES = new Set(['antigravity', 'codex', 'copilot']);
+const ALLOWED_COACHING_CUES = new Set(['balanced', 'wait-feint', 'heavy-commit', 'stay-center', 'open-aggressive']);
+const ALLOWED_LOOKS = new Set(['illustrated', 'storybook', 'classic']);
+const ALLOWED_VIEWS = new Set(['upper', 'head']);
+const ALLOWED_SEASONS = new Set(['auto', 'off', 'new-year', 'valentine', 'easter', 'midsummer', 'halloween', 'christmas']);
+const SHORT_TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const MARK_KINDS = new Set(['trophy', 'medal', 'plaster']);
 const MARK_TIERS = new Set(['gold', 'silver', 'bronze']);
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
@@ -352,19 +359,134 @@ export function resolveChallengeUrl(rawPath, origin) {
   }
 }
 
+export function sanitizeHarnesses(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(h => typeof h === 'string' && ALLOWED_HARNESSES.has(h));
+}
+
+export function sanitizeRivalRecord(raw) {
+  if (!object(raw)) return null;
+  const wins = Number.isInteger(raw.wins) && raw.wins >= 0 ? raw.wins : 0;
+  const losses = Number.isInteger(raw.losses) && raw.losses >= 0 ? raw.losses : 0;
+  const totalMatches = Number.isInteger(raw.totalMatches) && raw.totalMatches >= 0 ? raw.totalMatches : wins + losses;
+  return {
+    wins,
+    losses,
+    totalMatches,
+    lastPlayedAt: typeof raw.lastPlayedAt === 'string' ? (cleanPublicString(raw.lastPlayedAt, 64, { allowEmpty: true }) ?? null) : null,
+    lastResult: raw.lastResult === 'win' || raw.lastResult === 'loss' ? raw.lastResult : null,
+    lastMatchPath: typeof raw.lastMatchPath === 'string' && REPLAY_PATH.test(raw.lastMatchPath) ? raw.lastMatchPath : null,
+  };
+}
+
+export function sanitizePendingSummary(raw, origin) {
+  if (!object(raw) || !isLeagueId(raw.challengeId)) return null;
+  const challengeUrl = resolveChallengeUrl(raw.challengePath ?? `/challenges/${raw.challengeId}`, origin);
+  if (!challengeUrl) return null;
+  return {
+    challengeId: raw.challengeId,
+    direction: raw.direction === 'incoming' ? 'incoming' : 'outgoing',
+    challengeUrl,
+    expiresAt: typeof raw.expiresAt === 'string' ? (cleanPublicString(raw.expiresAt, 64, { allowEmpty: true }) ?? '') : '',
+  };
+}
+
+export function sanitizeRivalry(raw, origin) {
+  if (!object(raw) || !isLeagueId(raw.rivalCompanionId)) return null;
+  const rivalName = cleanPublicString(raw.rivalName ?? '', 80);
+  if (!rivalName) return null;
+  const rivalAnimal = KNOWN_ANIMAL_SET.has(raw.rivalAnimal) ? raw.rivalAnimal : 'cat';
+  const wins = Number.isInteger(raw.wins) && raw.wins >= 0 ? raw.wins : 0;
+  const losses = Number.isInteger(raw.losses) && raw.losses >= 0 ? raw.losses : 0;
+  const totalMatches = Number.isInteger(raw.totalMatches) && raw.totalMatches >= 0 ? raw.totalMatches : wins + losses;
+  const lastMatchPath = typeof raw.lastMatchPath === 'string' && REPLAY_PATH.test(raw.lastMatchPath) ? raw.lastMatchPath : null;
+  return {
+    rivalCompanionId: raw.rivalCompanionId,
+    rivalName,
+    rivalCoachName: cleanPublicString(raw.rivalCoachName ?? '', 80, { allowEmpty: true }) ?? '',
+    rivalAnimal,
+    rivalPortraitKey: isPortraitKey(raw.rivalPortraitKey) ? raw.rivalPortraitKey : rivalAnimal,
+    rivalHarnesses: sanitizeHarnesses(raw.rivalHarnesses),
+    rivalOpenToChallenges: raw.rivalOpenToChallenges === true,
+    isSeeded: raw.isSeeded === true,
+    wins,
+    losses,
+    totalMatches,
+    lastPlayedAt: typeof raw.lastPlayedAt === 'string' ? (cleanPublicString(raw.lastPlayedAt, 64, { allowEmpty: true }) ?? null) : null,
+    lastResult: raw.lastResult === 'win' || raw.lastResult === 'loss' ? raw.lastResult : null,
+    lastMatchPath,
+    lastMatchUrl: lastMatchPath ? resolveLeagueReplayUrl(lastMatchPath, origin) : null,
+    pendingChallenge: sanitizePendingSummary(raw.pendingChallenge, origin),
+  };
+}
+
+export function sanitizeCoachingTip(raw) {
+  if (!object(raw)) return null;
+  const headline = cleanPublicString(raw.headline ?? '', 120);
+  const advice = cleanPublicString(raw.advice ?? '', 260);
+  if (!headline || !advice) return null;
+  const recommendedCueId = typeof raw.recommendedCueId === 'string' && ALLOWED_COACHING_CUES.has(raw.recommendedCueId)
+    ? raw.recommendedCueId
+    : null;
+  const recommendedCueLabel = recommendedCueId
+    ? (cleanPublicString(raw.recommendedCueLabel ?? '', 60, { allowEmpty: true }) || null)
+    : null;
+  const recommendedVariationId = typeof raw.recommendedVariationId === 'string' && SHORT_TOKEN.test(raw.recommendedVariationId)
+    ? raw.recommendedVariationId
+    : null;
+  const recommendedVariationLabel = recommendedVariationId
+    ? (cleanPublicString(raw.recommendedVariationLabel ?? '', 60, { allowEmpty: true }) || null)
+    : null;
+  return {
+    headline,
+    advice,
+    recommendedCueId,
+    recommendedCueLabel,
+    recommendedVariationId,
+    recommendedVariationLabel,
+  };
+}
+
+export function sanitizeCompanionSettings(raw, expectedCompanionId) {
+  if (!object(raw) || raw.companionId !== expectedCompanionId) return null;
+  const name = cleanPublicString(raw.name ?? '', 80);
+  if (!name || !KNOWN_ANIMAL_SET.has(raw.animal) || !isPortraitKey(raw.portraitKey) || !isValidAppearancePack(raw.appearancePack)) {
+    return null;
+  }
+  const look = typeof raw.look === 'string' && ALLOWED_LOOKS.has(raw.look) ? raw.look : 'illustrated';
+  const view = typeof raw.view === 'string' && ALLOWED_VIEWS.has(raw.view) ? raw.view : 'upper';
+  const season = typeof raw.season === 'string' && ALLOWED_SEASONS.has(raw.season) ? raw.season : 'auto';
+  return {
+    companionId: raw.companionId,
+    name,
+    animal: raw.animal,
+    portraitKey: raw.portraitKey,
+    appearancePack: raw.appearancePack ? { packId: raw.appearancePack.packId, version: raw.appearancePack.version } : null,
+    openToChallenges: raw.openToChallenges === true,
+    look,
+    view,
+    season,
+    showMarks: raw.showMarks !== false,
+    updatedAt: typeof raw.updatedAt === 'string' ? (cleanPublicString(raw.updatedAt, 64, { allowEmpty: true }) ?? null) : null,
+  };
+}
+
 export function sanitizeChallengeItem(raw, origin) {
   if (!object(raw)) return null;
   const challengeId = isLeagueId(raw.challengeId) ? raw.challengeId : (isLeagueId(raw.id) ? raw.id : null);
   if (!challengeId) return null;
   const challengerName = cleanPublicString(raw.challengerName ?? raw.fromCompanion ?? '', 80);
   if (!challengerName) return null;
-  const challengeUrl = resolveChallengeUrl(raw.challengePath ?? raw.url ?? `/challenges/${challengeId}`, origin);
+  const isFriendInvite = raw.isFriendInvite === true;
+  const fallbackPath = isFriendInvite ? `/invite/${challengeId}` : `/challenges/${challengeId}`;
+  const challengeUrl = resolveChallengeUrl(raw.challengePath ?? raw.url ?? fallbackPath, origin);
   if (!challengeUrl) return null;
   const challengerAnimal = KNOWN_ANIMAL_SET.has(raw.challengerAnimal)
     ? raw.challengerAnimal
     : (KNOWN_ANIMAL_SET.has(raw.animal) ? raw.animal : 'cat');
   const targetAnimal = KNOWN_ANIMAL_SET.has(raw.targetAnimal) ? raw.targetAnimal : 'cat';
   const status = ['pending', 'accepted', 'declined', 'expired'].includes(raw.status) ? raw.status : 'pending';
+  const matchPath = typeof raw.matchPath === 'string' && REPLAY_PATH.test(raw.matchPath) ? raw.matchPath : null;
   return {
     challengeId,
     challengerCompanionId: isLeagueId(raw.challengerCompanionId) ? raw.challengerCompanionId : null,
@@ -382,11 +504,15 @@ export function sanitizeChallengeItem(raw, origin) {
     createdAt: typeof raw.createdAt === 'string' ? (cleanPublicString(raw.createdAt, 64, { allowEmpty: true }) ?? '') : '',
     expiresAt: typeof raw.expiresAt === 'string' ? (cleanPublicString(raw.expiresAt, 64, { allowEmpty: true }) ?? '') : '',
     challengeUrl,
-    matchUrl: raw.matchPath ? resolveReplayUrl(raw.matchPath, origin) : null,
+    matchPath,
+    matchUrl: matchPath ? resolveLeagueReplayUrl(matchPath, origin) : null,
+    winnerCompanionId: isLeagueId(raw.winnerCompanionId) ? raw.winnerCompanionId : null,
     winnerName: raw.winnerName ? cleanPublicString(raw.winnerName, 80) : null,
     canAccept: raw.canAccept === true,
     canDecline: raw.canDecline !== false && status === 'pending',
     isSeededTarget: raw.isSeededTarget === true,
+    isFriendInvite,
+    targetGithubLogin: typeof raw.targetGithubLogin === 'string' ? (cleanPublicString(raw.targetGithubLogin, 60, { allowEmpty: true }) || null) : null,
   };
 }
 
@@ -570,11 +696,12 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     }
   }
 
-  async function updateAppearance(companionId, { portraitKey, appearancePack }, deviceToken, options = {}) {
+  async function updateAppearance(companionId, { portraitKey, appearancePack, name }, deviceToken, options = {}) {
     if (!isLeagueId(companionId) || !isPortraitKey(portraitKey) || !isValidAppearancePack(appearancePack)) {
       return { status: 'invalid' };
     }
     if (!cleanSecretToken(deviceToken, 16, 1024)) return { status: 'unauthorized' };
+    const cleanName = name !== undefined ? cleanPublicString(name, 80) : null;
     try {
       const response = await send('PATCH', `/api/v1/companions/${encodeURIComponent(companionId)}/appearance`, {
         ...options,
@@ -582,6 +709,7 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
         body: {
           portraitKey,
           appearancePack: appearancePack ? { packId: appearancePack.packId, version: appearancePack.version } : null,
+          ...(cleanName ? { name: cleanName } : {}),
         },
       });
       if (response.status === 200) {
@@ -595,6 +723,99 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
       return { status: 'unavailable' };
     } catch {
       return { status: 'unavailable' };
+    }
+  }
+
+  async function getCompanionSettings(companionId, deviceToken, options = {}) {
+    if (!isLeagueId(companionId)) return { status: 'invalid', settings: null };
+    if (!cleanSecretToken(deviceToken, 16, 1024)) return { status: 'unauthorized', settings: null };
+    try {
+      const response = await send('GET', `/api/v1/companions/${encodeURIComponent(companionId)}/settings`, {
+        ...options,
+        bearerToken: deviceToken,
+      });
+      if (response.status === 200) {
+        const settings = sanitizeCompanionSettings(await readBoundedJson(response).catch(() => null), companionId);
+        return settings ? { status: 'ok', settings } : { status: 'unavailable', settings: null };
+      }
+      await response.body?.cancel?.();
+      if (response.status === 401 || response.status === 403) return { status: 'unauthorized', settings: null };
+      if (response.status === 404) return { status: 'not-found', settings: null };
+      return { status: 'unavailable', settings: null };
+    } catch {
+      return { status: 'offline', settings: null };
+    }
+  }
+
+  async function updateCompanionSettings(companionId, patch, deviceToken, options = {}) {
+    if (!isLeagueId(companionId) || !object(patch)) return { status: 'invalid', settings: null };
+    if (!cleanSecretToken(deviceToken, 16, 1024)) return { status: 'unauthorized', settings: null };
+    const body = {};
+    if (patch.name !== undefined) {
+      const cleanName = cleanPublicString(patch.name, 80);
+      if (cleanName) body.name = cleanName;
+    }
+    if (patch.animal !== undefined && KNOWN_ANIMAL_SET.has(patch.animal)) body.animal = patch.animal;
+    if (patch.portraitKey !== undefined && isPortraitKey(patch.portraitKey)) body.portraitKey = patch.portraitKey;
+    if (patch.appearancePack !== undefined && isValidAppearancePack(patch.appearancePack)) {
+      body.appearancePack = patch.appearancePack ? { packId: patch.appearancePack.packId, version: patch.appearancePack.version } : null;
+    }
+    if (typeof patch.openToChallenges === 'boolean') body.openToChallenges = patch.openToChallenges;
+    if (typeof patch.look === 'string' && ALLOWED_LOOKS.has(patch.look)) body.look = patch.look;
+    if (typeof patch.view === 'string' && ALLOWED_VIEWS.has(patch.view)) body.view = patch.view;
+    if (typeof patch.season === 'string' && ALLOWED_SEASONS.has(patch.season)) body.season = patch.season;
+    if (typeof patch.showMarks === 'boolean') body.showMarks = patch.showMarks;
+    if (Object.keys(body).length === 0) return { status: 'invalid', settings: null };
+    try {
+      const response = await send('PATCH', `/api/v1/companions/${encodeURIComponent(companionId)}/settings`, {
+        ...options,
+        bearerToken: deviceToken,
+        body,
+      });
+      if (response.status === 200) {
+        const settings = sanitizeCompanionSettings(await readBoundedJson(response).catch(() => null), companionId);
+        return settings ? { status: 'ok', settings } : { status: 'unavailable', settings: null };
+      }
+      await response.body?.cancel?.();
+      if (response.status === 401 || response.status === 403) return { status: 'unauthorized', settings: null };
+      if (response.status === 404) return { status: 'not-found', settings: null };
+      if (response.status === 400) return { status: 'invalid', settings: null };
+      return { status: 'unavailable', settings: null };
+    } catch {
+      return { status: 'offline', settings: null };
+    }
+  }
+
+  async function getCompanionLife(companionId, deviceToken, options = {}) {
+    if (!isLeagueId(companionId)) return { status: 'invalid', lifeSummary: null };
+    if (!cleanSecretToken(deviceToken, 16, 1024)) return { status: 'unauthorized', lifeSummary: null };
+    try {
+      const response = await send('GET', `/api/v1/companions/${encodeURIComponent(companionId)}/life`, {
+        ...options,
+        bearerToken: deviceToken,
+      });
+      if (response.status === 200) {
+        const raw = await readBoundedJson(response).catch(() => null);
+        if (!object(raw)) return { status: 'unavailable', lifeSummary: null };
+        const sharedDays = Array.isArray(raw.sharedDays) ? raw.sharedDays : [];
+        const keepsakes = Array.isArray(raw.keepsakes) ? raw.keepsakes : [];
+        const equipped = keepsakes.find(k => object(k) && k.equipped === true && typeof k.label === 'string') ?? null;
+        return {
+          status: 'ok',
+          lifeSummary: {
+            sharedDaysCount: sharedDays.length,
+            trickLearned: raw.returnPassLearned === true,
+            equippedKeepsake: equipped ? cleanPublicString(equipped.label, 80) : null,
+            lifeUrl: new URL('/play?life=1', origin).toString(),
+          },
+        };
+      }
+      await response.body?.cancel?.();
+      if (response.status === 401 || response.status === 403) return { status: 'unauthorized', lifeSummary: null };
+      if (response.status === 404) return { status: 'not-found', lifeSummary: null };
+      return { status: 'unavailable', lifeSummary: null };
+    } catch {
+      return { status: 'offline', lifeSummary: null };
     }
   }
 
@@ -704,7 +925,10 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
             Array.isArray(data.events) && data.events.every(event => object(event) &&
               (event.type !== 'state' || Array.isArray(event.poses) && event.poses.every(pose => object(pose) &&
                 isLeagueId(pose.companionId) && Number.isFinite(pose.x) && Number.isFinite(pose.y))))) {
-          return { status: 'ok', spar: data };
+          return { status: 'ok', spar: (() => {
+            const coachingTip = sanitizeCoachingTip(data.coachingTip);
+            return coachingTip ? { ...data, coachingTip } : { ...data, coachingTip: null };
+          })() };
         }
       } else {
         await response.body?.cancel?.();
@@ -716,8 +940,11 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
   }
 
   async function listRivals(excludeId = null, options = {}) {
+    const { openOnly = true, bearerToken, ...rest } = options ?? {};
+    const path = openOnly ? '/api/v1/companions?openToChallenges=true' : '/api/v1/companions';
     try {
-      const response = await send('GET', '/api/v1/companions', options);
+      const sendOptions = { ...rest, ...(bearerToken && cleanSecretToken(bearerToken, 16, 1024) ? { bearerToken } : {}) };
+      const response = await send('GET', path, sendOptions);
       if (!response.ok) {
         await response.body?.cancel?.();
         return [];
@@ -733,6 +960,11 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
           coachName: cleanPublicString(c.coachName ?? '', 80, { allowEmpty: true }) ?? '',
           animal: KNOWN_ANIMAL_SET.has(c.animal) ? c.animal : 'cat',
           portraitKey: isPortraitKey(c.portraitKey) ? c.portraitKey : 'cat',
+          harnesses: sanitizeHarnesses(c.harnesses),
+          openToChallenges: c.openToChallenges !== false,
+          isSeeded: c.isSeeded === true,
+          headToHead: sanitizeRivalRecord(c.headToHead),
+          pendingChallenge: sanitizePendingSummary(c.pendingChallenge, origin),
         }))
         .filter(c => Boolean(c.name));
     } catch {
@@ -740,38 +972,75 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     }
   }
 
+  async function setOpenToChallenges(companionId, openToChallenges, deviceToken, options = {}) {
+    if (!isLeagueId(companionId)) return { status: 'invalid', openToChallenges: false };
+    if (!cleanSecretToken(deviceToken, 16, 1024)) return { status: 'unauthorized', openToChallenges: false };
+    try {
+      const response = await send('PATCH', `/api/v1/companions/${encodeURIComponent(companionId)}/challenge-settings`, {
+        ...options,
+        bearerToken: deviceToken,
+        body: { openToChallenges: Boolean(openToChallenges) },
+      });
+      if (response.status === 200) {
+        const data = await readBoundedJson(response).catch(() => null);
+        return object(data)
+          ? { status: 'ok', openToChallenges: data.openToChallenges === true }
+          : { status: 'unavailable', openToChallenges: false };
+      }
+      await response.body?.cancel?.();
+      if (response.status === 401 || response.status === 403) return { status: 'unauthorized', openToChallenges: false };
+      if (response.status === 404) return { status: 'not-found', openToChallenges: false };
+      return { status: 'unavailable', openToChallenges: false };
+    } catch {
+      return { status: 'offline', openToChallenges: false };
+    }
+  }
+
   async function listChallenges(deviceToken, options = {}) {
+    const empty = status => ({
+      status,
+      openToChallenges: false,
+      incoming: [],
+      outgoing: [],
+      recent: [],
+      rivalries: [],
+      maxPendingOutgoing: 3,
+      activePendingOutgoing: 0,
+    });
     if (!cleanSecretToken(deviceToken, 16, 1024)) {
-      return { status: 'unauthorized', incoming: [], outgoing: [], recent: [], maxPendingOutgoing: 3, activePendingOutgoing: 0 };
+      return empty('unauthorized');
     }
     try {
       const response = await send('GET', '/api/v1/challenges', { ...options, bearerToken: deviceToken });
       if (response.status === 401 || response.status === 403) {
         await response.body?.cancel?.();
-        return { status: 'unauthorized', incoming: [], outgoing: [], recent: [], maxPendingOutgoing: 3, activePendingOutgoing: 0 };
+        return empty('unauthorized');
       }
       if (!response.ok) {
         await response.body?.cancel?.();
-        return { status: 'unavailable', incoming: [], outgoing: [], recent: [], maxPendingOutgoing: 3, activePendingOutgoing: 0 };
+        return empty('unavailable');
       }
       const data = await readBoundedJson(response).catch(() => null);
       if (!object(data)) {
-        return { status: 'unavailable', incoming: [], outgoing: [], recent: [], maxPendingOutgoing: 3, activePendingOutgoing: 0 };
+        return empty('unavailable');
       }
       const incoming = (Array.isArray(data.incoming) ? data.incoming : []).map(c => sanitizeChallengeItem(c, origin)).filter(Boolean).slice(0, MAX_CHALLENGES);
       const outgoing = (Array.isArray(data.outgoing) ? data.outgoing : []).map(c => sanitizeChallengeItem(c, origin)).filter(Boolean).slice(0, MAX_CHALLENGES);
       const recent = (Array.isArray(data.recent) ? data.recent : []).map(c => sanitizeChallengeItem(c, origin)).filter(Boolean).slice(0, 12);
+      const rivalries = (Array.isArray(data.rivalries) ? data.rivalries : []).map(r => sanitizeRivalry(r, origin)).filter(Boolean).slice(0, MAX_RIVALRIES);
       return {
         status: 'ok',
         companionId: isLeagueId(data.companionId) ? data.companionId : null,
+        openToChallenges: data.openToChallenges === true,
         maxPendingOutgoing: Number.isInteger(data.maxPendingOutgoing) ? data.maxPendingOutgoing : 3,
         activePendingOutgoing: Number.isInteger(data.activePendingOutgoing) ? data.activePendingOutgoing : outgoing.length,
         incoming,
         outgoing,
         recent,
+        rivalries,
       };
     } catch {
-      return { status: 'offline', incoming: [], outgoing: [], recent: [], maxPendingOutgoing: 3, activePendingOutgoing: 0 };
+      return empty('offline');
     }
   }
 
@@ -851,9 +1120,13 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     getOwnerEvent,
     enterEvent,
     updateAppearance,
+    getCompanionSettings,
+    updateCompanionSettings,
+    getCompanionLife,
     equipCoaching,
     runQuickSpar,
     listRivals,
+    setOpenToChallenges,
     listChallenges,
     createChallenge,
     declineChallenge,

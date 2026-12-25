@@ -192,13 +192,23 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
     if (args.action === 'select-appearance' && leagueAvailable) {
       league.syncAppearance(state.profile?.appearance ?? state.appearance ?? args);
     }
+    if ((args.action === 'select-names' || args.action === 'save-profile') && leagueAvailable && typeof league.syncSettings === 'function') {
+      league.syncSettings({
+        name: state.profile?.names?.companionName ?? state.names?.companionName ?? args.companionName,
+        appearance: state.profile?.appearance ?? state.appearance,
+      });
+    }
     const playState = playAvailable && typeof league.readPlayState === 'function'
       ? await league.readPlayState().catch(() => null)
       : null;
+    const leagueLinked = leagueAvailable && typeof league.hasLocalLink === 'function'
+      ? await league.hasLocalLink().catch(() => false)
+      : false;
     return success(id, result({
       ...state,
       ...(marksAvailable ? { battleMarksAvailable: true } : {}),
       ...(leagueAvailable ? { leagueAvailable: true } : {}),
+      ...(leagueLinked ? { leagueLinked: true } : {}),
       ...(playAvailable ? { playAvailable: true } : {}),
       ...(playState ? { playState } : {}),
     }));
@@ -263,7 +273,11 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
           try {
             if (params.name === marksToolNames.facts) return success(id, await battleMarks.facts(request));
             const action = params.name === marksToolNames.status ? 'status' : 'opened';
-            return success(id, await battleMarks[action](request, args));
+            const response = await battleMarks[action](request, args);
+            if (action === 'status' && typeof args.shown === 'boolean' && league?.apiOrigin !== null && typeof league?.syncSettings === 'function') {
+              league.syncSettings({ showMarks: args.shown });
+            }
+            return success(id, response);
           } catch (error) {
             if (error instanceof ChatBindingError) return bindingFailure(id, error);
             return failure(id, -32603, 'Could not access local battle marks.');

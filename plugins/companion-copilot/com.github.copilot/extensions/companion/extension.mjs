@@ -1570,7 +1570,7 @@ async function handle(req, res) {
             if (r.status === 200 && body.values && Object.hasOwn(body.values, VOICE_SETTING)) {
                 applyVoicePreference(await readVoice().catch(() => false));
             }
-            if (r.status === 200 && body.values && (Object.hasOwn(body.values, "voice-spike-avatar-model") || Object.hasOwn(body.values, AVATAR_LOOK_SETTING))) {
+            if (r.status === 200 && body.values && (Object.hasOwn(body.values, "voice-spike-avatar-model") || Object.hasOwn(body.values, AVATAR_LOOK_SETTING) || Object.hasOwn(body.values, "voice-spike-name"))) {
                 void league.syncAppearance();
             }
             sendJson(res, r.status, r.body);
@@ -1887,7 +1887,7 @@ async function ensureServer() {
     if (server) return;
     server = createServer((req, res) => {
         handle(req, res).catch((err) => {
-            session?.log(`companion: ${err.message}`, { level: "error" });
+            session?.log(`voice-companion: ${err.message}`, { level: "error" });
             if (!res.headersSent) sendJson(res, err.status ?? 500, { error: err.message });
             else res.end();
         });
@@ -1897,7 +1897,7 @@ async function ensureServer() {
 }
 
 const voiceCanvas = createCanvas({
-    id: "companion",
+    id: "voice-companion",
     displayName: "Companion",
     description: "A named cartoon companion with a diary, trophies and helper animals beside Copilot chat, plus optional local voice, meeting notes, camera and a floating window.",
     open: async () => {
