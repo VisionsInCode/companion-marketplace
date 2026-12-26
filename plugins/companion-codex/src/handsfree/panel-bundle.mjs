@@ -128,6 +128,13 @@ export async function renderHandsfreePanel() {
   html = replaceOnce(html, '/* __PLAY_MODULE__ */', playMod);
   const story = await storybookBundle();
   html = replaceOnce(html, '/* __STORYBOOK__ */', story.code);
+  if (process.env.COMPANION_EXPERIMENTAL_FEATURES === '1') {
+    html = replaceOnce(
+      html,
+      '<html lang="en" data-quiet-companion="true" data-experimental-features="off">',
+      '<html lang="en" data-quiet-companion="true" data-experimental-features="on">',
+    );
+  }
   // Match the line endings used by the HTML parser when it checks inline CSP hashes.
   html = html.replace(/\r\n?/g, '\n');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

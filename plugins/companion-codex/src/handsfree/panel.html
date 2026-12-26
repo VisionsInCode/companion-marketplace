@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-quiet-companion="true">
+<html lang="en" data-quiet-companion="true" data-experimental-features="off">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -475,6 +475,7 @@
     button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     [hidden], :root[data-quiet-companion="true"] [data-voice-only] { display: none !important; }
     :root[data-marketplace-companion="true"] #live-experiment { display: none !important; }
+    :root[data-experimental-features="off"] :is([data-experimental="true"], label[for="profile-look"], #avatar-look-field, .talk-row, #meeting-notes, #captures) { display: none !important; }
     .field-help { color: var(--muted); font-size: 12px; }
     .banner { background: var(--surface); border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 12px; }
     .settings { margin-top: 16px; }
