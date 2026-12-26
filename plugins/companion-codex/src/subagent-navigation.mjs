@@ -188,6 +188,6 @@ async function resolveSubagent(config, helperId, dependencies, mode) {
       }
       settled = true; unschedule(timer); resolve(result);
     });
-    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'voicecompanion-codex', version: '0.2.30' }, capabilities: { experimentalApi: true } } });
+    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'companion-codex', version: '0.2.30' }, capabilities: { experimentalApi: true } } });
   });
 }

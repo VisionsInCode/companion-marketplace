@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <defs><radialGradient id="voice-companion-logo" cx="7" cy="5.5" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8ab4ff"/><stop offset=".45" stop-color="#7d6fe4"/><stop offset="1" stop-color="#6e40c9"/></radialGradient></defs>
-  <g fill="url(#voice-companion-logo)" stroke="url(#voice-companion-logo)" stroke-width="1.6" stroke-linejoin="round"><path d="M5 10.5 7 2.8 13.5 7.5z"/><path d="M27 10.5 25 2.8 18.5 7.5z"/></g>
-  <path fill="url(#voice-companion-logo)" d="M8 7h16a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-7.6l-5.6 4.2c-.66.5-1.6.03-1.6-.8V25H8a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z"/>
+  <defs><radialGradient id="companion-logo" cx="7" cy="5.5" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8ab4ff"/><stop offset=".45" stop-color="#7d6fe4"/><stop offset="1" stop-color="#6e40c9"/></radialGradient></defs>
+  <g fill="url(#companion-logo)" stroke="url(#companion-logo)" stroke-width="1.6" stroke-linejoin="round"><path d="M5 10.5 7 2.8 13.5 7.5z"/><path d="M27 10.5 25 2.8 18.5 7.5z"/></g>
+  <path fill="url(#companion-logo)" d="M8 7h16a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-7.6l-5.6 4.2c-.66.5-1.6.03-1.6-.8V25H8a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z"/>
   <g fill="#fff"><rect x="8.8" y="14" width="2.4" height="4" rx="1.2"/><rect x="12.8" y="11.5" width="2.4" height="9" rx="1.2"/><rect x="16.8" y="12.75" width="2.4" height="6.5" rx="1.2"/><rect x="20.8" y="14.5" width="2.4" height="3" rx="1.2"/></g>
 </svg>

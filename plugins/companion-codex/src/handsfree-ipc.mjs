@@ -38,7 +38,7 @@ export async function handsfreeIdentity(config, codeVersion) {
 export function handsfreeEndpoint(identity, { platform = process.platform, macDirectory } = {}) {
   if (!/^[a-f0-9]{64}$/.test(identity)) throw new Error('Invalid shared companion identity.');
   if (platform === 'darwin') return macSocketPath(macDirectory ?? macSocketDirectory(), `v${Buffer.from(identity, 'hex').toString('base64url')}`);
-  return platform === 'win32' ? `\\\\.\\pipe\\voicecompanion-codex-${identity}` : join(tmpdir(), `voicecompanion-${identity}.sock`);
+  return platform === 'win32' ? `\\\\.\\pipe\\companion-codex-${identity}` : join(tmpdir(), `voicecompanion-${identity}.sock`);
 }
 
 function listen(server, endpoint) {

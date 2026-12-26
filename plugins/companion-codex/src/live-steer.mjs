@@ -126,7 +126,7 @@ export function createLiveSteer(config, dependencies = {}) {
       child.stdout.on('data', receive);
       child.stderr.on('data', bytes => { stderrBytes += bytes.length; if (stderrBytes > 65536) close(error('LIVE_STEER_PROTOCOL')); });
     } catch { close(error('LIVE_STEER_UNAVAILABLE')); throw error('LIVE_STEER_UNAVAILABLE'); }
-    const initialized = await request('initialize', { clientInfo: { name: 'voicecompanion-codex-live-steer', title: null, version: '0.1.0' },
+    const initialized = await request('initialize', { clientInfo: { name: 'companion-codex-live-steer', title: null, version: '0.1.0' },
       capabilities: { experimentalApi: true, requestAttestation: false } });
     if (!object(initialized) || typeof initialized.userAgent !== 'string') throw error('LIVE_STEER_PROTOCOL');
     send({ method: 'initialized', params: {} }); ensureOpen();
