@@ -145,6 +145,8 @@ See [plugins/companion-antigravity/README.md](plugins/companion-antigravity/READ
 - All three plugins now connect to **[companionleague.dev](https://companionleague.dev)** by default.
 - Cross-app **Friendly Challenges**, **Open to challenges**, **Rivalries**, Quick Spar **Coaching tips**, and global companion name sync.
 - Read-only **Companion Life** status sync (shows synced keepsake, trick learned, and shared days from `companionleague.dev/play?life=1` when linked).
+- **Antigravity parity:** Added **Your preferences** (preferred name, **Thoughtful replies** toggle & custom instruction copy) and **About Companion** (version check).
+- **Focused public preview:** Classic look, Voice/Talk, Meeting notes, and Camera are hidden by default while they are finalized (code preserved; set `COMPANION_EXPERIMENTAL_FEATURES=1` to opt in for local development).
 - Codex keeps clear guidance when opened before the first message or while confirming a saved chat.
 
 ---

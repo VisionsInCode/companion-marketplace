@@ -1339,7 +1339,11 @@ async function handle(req, res) {
     if (req.method === "GET" && url.pathname === "/") {
         const [snapshot, savedReplyStyle] = await Promise.all([settings.snapshot(), replyStyle.read()]);
         const saved = JSON.stringify({ ...snapshot, voiceEnabled: await allowVoice(snapshot.values), replyStyle: savedReplyStyle }).replace(/</g, "\\u003c");
-        const html = readFileSync(join(here, "page.html"), "utf8")
+        const rawHtml = readFileSync(join(here, "page.html"), "utf8");
+        const gatedHtml = process.env.COMPANION_EXPERIMENTAL_FEATURES === "1"
+            ? rawHtml.replace('data-experimental-features="off"', 'data-experimental-features="on"')
+            : rawHtml;
+        const html = gatedHtml
             .replaceAll("__TOKEN__", token)
             .replace("__NOTEBOOK_ICON__", () => notebookIcon)
             .replace("__SETTINGS__", () => saved);

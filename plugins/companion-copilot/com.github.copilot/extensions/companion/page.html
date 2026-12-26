@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-experimental-features="off">
 <head>
 <meta charset="utf-8">
 <title>Companion</title>
@@ -350,6 +350,7 @@
   .touchSpark { position: absolute; top: 24%; right: 24%; font-size: 21px; color: #ee8877; pointer-events: none; animation: touchRise .85s ease-out both; }
   @keyframes touchRise { to { transform: translateY(-26px); opacity: 0; } }
   @media (prefers-reduced-motion:reduce) { .touchSpark { display: none; } }
+  :root[data-experimental-features="off"] :is([data-experimental="true"], label:has(#pickLook), #head3dLookRow, .talkSectionWrap, details.section[data-section="talk"], details.section[data-section="voice"], details.section[data-section="loyal"], details.section[data-section="meeting"], details.section[data-section="camera"]) { display: none !important; }
 </style>
 </head>
 <body>
@@ -1060,6 +1061,7 @@
   // A problem the user has to see is also scrolled into view, because its section can be far from where they are.
   const sectionParents = { voice: "talk", loyal: "talk" };
   function showSection(id, { scroll = false } = {}) {
+    if (document.documentElement?.dataset?.experimentalFeatures === "off" && ["talk", "voice", "loyal", "meeting", "camera"].includes(id)) return;
     const d = sections.find((s) => s.dataset.section === id);
     if (!d) return;
     const parentId = sectionParents[id];

@@ -76,10 +76,30 @@ export const TOOLS = [
         showAvatar: { type: 'boolean' },
         showMarks: { type: 'boolean' },
         keepDiary: { type: 'boolean' },
+        replyStyle: {
+          type: 'object',
+          properties: {
+            enabled: { type: 'boolean' },
+            text: { type: 'string', maxLength: 2000 },
+          },
+          additionalProperties: false,
+        },
       },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    _meta: APP_ONLY,
+  },
+  {
+    name: 'check_versions',
+    title: 'Check Companion versions',
+    description: 'App-only check comparing the running MCP server version with the installed plugin manifest version.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: APP_ONLY,
   },
   {
@@ -367,25 +387,53 @@ export function createCompanionServer({
     return typeof uri === 'string' && (uri === PANEL_URI || uri.startsWith(`${PANEL_URI}?`));
   }
 
+  async function readVersionInfo() {
+    const runningVersion = SERVER_INFO.version;
+    let installedVersion = null;
+    for (const rel of ['../plugin.json', '../package.json']) {
+      try {
+        const raw = JSON.parse(await readFile(new URL(rel, import.meta.url), 'utf8'));
+        if (typeof raw?.version === 'string' && raw.version.trim()) {
+          installedVersion = raw.version.trim();
+          break;
+        }
+      } catch {
+      }
+    }
+    return {
+      runningVersion,
+      installedVersion,
+      match: Boolean(installedVersion && installedVersion === runningVersion),
+      status: !installedVersion ? 'unknown' : installedVersion === runningVersion ? 'match' : 'mismatch',
+    };
+  }
+
   async function buildState() {
     const profile = await loadProfile(dataDir);
-    const [activity, marks, diary] = await Promise.all([
+    const [activity, marks, diary, versions] = await Promise.all([
       readActivity(dataDir, now()),
       loadBattleMarks(dataDir, { shown: profile.showMarks, now: now(), leagueOrigin: league.apiOrigin }),
       summarizeDiary(dataDir, { enabled: profile.keepDiary, now: now() }),
+      readVersionInfo(),
     ]);
     return {
       profile,
       activity,
       marks,
       diary,
+      versions,
       leagueOrigin: league.apiOrigin,
     };
   }
 
   async function loadHtml() {
-    if (typeof readPanelHtml === 'function') return readPanelHtml();
-    return readFile(panelHtmlPath, 'utf8');
+    const html = typeof readPanelHtml === 'function'
+      ? await readPanelHtml()
+      : await readFile(panelHtmlPath, 'utf8');
+    if (process.env.COMPANION_EXPERIMENTAL_FEATURES === '1') {
+      return html.replace('data-experimental-features="off"', 'data-experimental-features="on"');
+    }
+    return html;
   }
 
   async function handleRequest(message) {
@@ -479,6 +527,10 @@ export function createCompanionServer({
             }
             const state = await buildState();
             return ok(toolOk('Companion profile updated.', state));
+          }
+          case 'check_versions': {
+            const versions = await readVersionInfo();
+            return ok(toolOk('Companion versions checked.', versions));
           }
           case 'mark_opened': {
             const recorded = await recordMarkOpen(dataDir, args.markId);
