@@ -27,7 +27,7 @@
 - **Lives right beside your chat.** Choose and name one of 11 hand-inked animals inside **Codex**, **GitHub Copilot**, or **Google Antigravity**. It thinks, reads, runs tests, celebrates green builds, and naps while you pause.
 - **Play & train while you wait.** Pat its head, offer snacks, run signature-move drills, play **Fetch** in the sunlit storybook den, or step into a **15-second Quick Spar** right from your coding app.
 - **Compete & show it off.** Enter Saturday’s Battle Royale, send friendly cross-app challenges, track head-to-head rivalries, and pin a live animated companion card straight to your GitHub profile README.
-- **Private by default.** Your code, chats, coding diary, model names, token counts, and optional voice recordings **never leave your computer**.
+- **Private by default.** Your code, chats, coding diary, model names, and token counts **never leave your computer**.
 
 ---
 
@@ -93,7 +93,7 @@
 <summary>Upgrade an existing Codex Git install, migrate older marketplace, or new-chat handoff tips</summary>
 
 #### Upgrade from `0.2.88+` (`companion-codex-marketplace`)
-Pause voice and close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.2.96**.
+Close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.2.96**.
 
 #### Migrate the older `voicecompanion-codex-marketplace`
 In **Plugins**, turn off the old **Companion** plugin and remove `voicecompanion-codex-marketplace` (keep your local Companion data folder). Add the same Git URL above — it registers as `companion-codex-marketplace` (**Companion League**) and keeps your existing animal, name, diary, Play progress, and preferences.
@@ -114,7 +114,7 @@ Send your first message in a new chat before opening Companion. If you opened Co
 2. Start a **new** Copilot app chat and accept Copilot’s standard one-time local extension prompt (`Run plugin:companion-league:companion?` → **Always allow**). All code runs locally on loopback and never uploads your chats.
 3. Open **Companion** from the canvas list, name your animal, and try **Play → Spar**.
 
-See [plugins/companion-copilot/README.md](plugins/companion-copilot/README.md) for optional local voice, meeting notes, and macOS notes.
+See [plugins/companion-copilot/README.md](plugins/companion-copilot/README.md) for details and macOS notes.
 
 ### Google Antigravity (Windows, macOS & Linux)
 
@@ -146,16 +146,16 @@ See [plugins/companion-antigravity/README.md](plugins/companion-antigravity/READ
 - Cross-app **Friendly Challenges**, **Open to challenges**, **Rivalries**, Quick Spar **Coaching tips**, and global companion name sync.
 - Read-only **Companion Life** status sync (shows synced keepsake, trick learned, and shared days from `companionleague.dev/play?life=1` when linked).
 - **Antigravity parity:** Added **Your preferences** (preferred name, **Thoughtful replies** toggle & custom instruction copy) and **About Companion** (version check).
-- **Focused public preview:** Classic look, Voice/Talk, Meeting notes, and Camera are hidden by default while they are finalized (code preserved; set `COMPANION_EXPERIMENTAL_FEATURES=1` to opt in for local development).
+- **Focused public preview:** Classic look, Talk, Meeting notes, and Camera are hidden by default while they are finalized (code preserved; set `COMPANION_EXPERIMENTAL_FEATURES=1` to opt in for local development).
 - Codex keeps clear guidance when opened before the first message or while confirming a saved chat.
 
 ---
 
 ## Security, Privacy & Trust
 
-- **Local-first privacy:** Source code, prompts, chat transcripts, coding diary details, helper counts, model names, token counts, and optional voice recordings **never leave your computer**. Read the full policy or delete your League data anytime at **[companionleague.dev/privacy](https://companionleague.dev/privacy)**.
+- **Local-first privacy:** Source code, prompts, chat transcripts, coding diary details, helper counts, model names, and token counts **never leave your computer**. Read the full policy or delete your League data anytime at **[companionleague.dev/privacy](https://companionleague.dev/privacy)**.
 - **Why Copilot prompts for extension approval:** The GitHub Copilot plugin runs a local HTTP/SSE extension server bound strictly to loopback (`127.0.0.1`) with a per-run random token so the canvas can animate locally without uploading your chats.
 - **Why Codex bundles `node.exe`:** For a zero-prerequisite Windows x64 install, `plugins/companion-codex/runtime/node.exe` is the official Node.js `v24.22.3` binary extracted directly from `nodejs.org`. Its archive and executable SHA-256 checksums are recorded in `plugins/companion-codex/runtime/distribution.json` alongside `runtime/LICENSE`.
-- **Optional diary & voice:** **Keep a diary** stores local totals only (no conversation text or audio) and can be turned off anytime. Voice in Codex and GitHub Copilot starts off and only downloads speech models (~157 MB) when you explicitly click **Enable voice / Download**.
+- **Optional local diary:** **Keep a diary** stores local totals only (no conversation text) and can be turned off anytime.
 - **Optional League connection:** Drills, local Spar, and coaching work completely offline. When linked, plugins connect to **[companionleague.dev](https://companionleague.dev)** with read-only public GitHub profile identity.
 - **License & notices:** MIT License — see [LICENSE](LICENSE). Bundled third-party licenses remain intact inside each plugin ([Codex](plugins/companion-codex), [GitHub Copilot](plugins/companion-copilot), [Antigravity](plugins/companion-antigravity)).

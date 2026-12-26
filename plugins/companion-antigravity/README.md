@@ -1,27 +1,31 @@
-# Companion for Antigravity (`VoiceCompanion-Antigravity`)
+# Companion League for Antigravity
 
-With the projects checked out side by side, open the [shared Companion brain](../VoiceCompanion-Codex/docs/COMPANION-BRAIN.md) for product decisions, character direction and the latest checks across all four projects.
-
-Your coding companion (Kiki, Moss, Bramble, Pip, Ember, Pebble, Tula, Scout, Leo, Bao, and Tux) in **Google Antigravity’s side pane**, connected to the shared **Companion League** API.
+Your coding companion (Kiki, Moss, Bramble, Pip, Ember, Pebble, Tula, Scout, Leo, Bao, and Tux) in **Google Antigravity’s side pane**, connected to **[companionleague.dev](https://companionleague.dev)**.
 
 ## What’s inside
-- **MCP App (`aux_pane` + `global`)**: Single-file `ui://companion/panel.html` built with `@modelcontextprotocol/ext-apps`, featuring all 11 animals in Illustrated and Classic, seasonal holiday outfits, wooden shelf (Diary, Trophies, This week’s Royale), and Companion settings.
-- **Lifecycle Hooks (`hooks.json`)**: `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `PostInvocation`, and `Stop` update Kiki’s live state (`idle` / `thinking` / `working` with tool props) and private local coding diary (1 training point per finished tool-using request + 2 daily bonus, capped at 20/day — chat text and tool arguments stay private and are never stored).
-- **Companion League Sync**: Weekly Battle Royale lineup, browser GitHub registration/pairing, weekly entry, **Sync trophies** into `user/league/marks.json`, **View league profile**, and clickable **Watch replay** links.
+- **MCP App (`aux_pane` + `global`)**: Single-file `ui://companion/panel.html` built with `@modelcontextprotocol/ext-apps`, featuring all 11 illustrated animals, seasonal holiday outfits, wooden shelf (Diary, Trophies, This week’s Royale, Challenges), and live settings.
+- **Lifecycle Hooks (`hooks.json`)**: `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `PostInvocation`, and `Stop` update your companion’s live state (`idle` / `thinking` / `working` with tool props) and private local coding diary (1 training point per finished tool-using request + 2 daily bonus, capped at 20/day — chat text and tool arguments stay private and are never stored).
+- **Play & Companion League**: Petting and high-fives, toys, timing drills, 2.5D Quick Spar with coaching tips, Friendly Challenges, **My League** (with Companion Life status), weekly Battle Royale lineup, browser GitHub pairing, and **Sync trophies**.
+- **Your preferences & About Companion**: Save your preferred name, toggle **Thoughtful replies** with editable guidance, copy the one-time chat instruction, and check running vs. installed versions.
 
 ## Artwork and Play
+Tap the head or press `Enter` for a pat. Tap a paw, wing, or tentacle or press `Shift+Enter` for a high-five. Earned keepsakes at Bond 3, 8, and 15 replay a sip, a lift, or an agility move without awarding extra points. Only newly unlocked items have dates.
 
-The app bundles a pinned Companion art release locally. In the VoiceCompanion-Codex checkout run `node companion-art/release.mjs sync antigravity ../VoiceCompanion-Antigravity`, then rebuild and test here. The release includes the personality and motion modules. The app owns its UI, local diary and League connection.
-
-Tap the head or press Enter for a pat. Tap a paw, wing or tentacle or press Shift+Enter for a high-five. Earned keepsakes at Bond 3, 8 and 15 replay a sip, a lift or an agility move without awarding extra points. Only newly unlocked items have dates.
-
-## Build & test
+## Build & test (from source)
 ```powershell
 npm install
 npm run build
 npm test
 ```
 
-## Link into Antigravity
-Install this plugin from `https://github.com/VisionsInCode/companion-marketplace` using `agy plugin install ./plugins/companion-antigravity` or copy it into `~/.gemini/config/plugins/companion-antigravity`.
-Open the **Companion** tab from the side pane’s **`+`** menu (or full-page from the left sidebar).
+## Install into Antigravity
+Requires **Node.js 20+** on your `PATH` (the panel is pre-built).
+
+```bash
+agy plugin install ./plugins/companion-antigravity
+```
+
+Or copy `plugins/companion-antigravity` into `~/.gemini/config/plugins/companion-antigravity`. Open **Companion** from the side pane’s **`+`** menu (or full-page from the left sidebar).
+
+## Privacy
+Source code, prompts, chat transcripts, coding diary totals, helper counts, model names, and token counts stay on your computer. When you link Companion League, only public lineup fields are shared with **[companionleague.dev](https://companionleague.dev)**. See **[companionleague.dev/privacy](https://companionleague.dev/privacy)**.
