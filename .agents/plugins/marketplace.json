@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "voicecompanion-codex",
+      "name": "companion-codex",
       "source": {
         "source": "local",
         "path": "./plugins/companion-codex"

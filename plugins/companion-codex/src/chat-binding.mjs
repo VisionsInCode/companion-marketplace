@@ -302,7 +302,7 @@ export async function readThreadMetadata(config, id, dependencies = {}) {
       if (code !== 0 || signal || !result || buffer.toString('utf8').trim()) { fail(); return; }
       settled = true; clearTimeout(timer); resolve(result);
     });
-    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'voicecompanion-codex', version: '0.2.30' }, capabilities: {} } });
+    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'companion-codex', version: '0.2.30' }, capabilities: {} } });
   });
 }
 

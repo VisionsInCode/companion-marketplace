@@ -23,7 +23,7 @@ import { APPEARANCE_LOOKS, explicitProfileActions, MAX_REPLY_STYLE_LENGTH } from
 import { COMPANION_VERSION, inspectCompanionVersion, inspectPreparedCompanionVersion } from './companion-version.mjs';
 
 export const HANDSFREE_VERSION = COMPANION_VERSION;
-export const HANDSFREE_RESOURCE = `ui://voicecompanion-codex/handsfree-v${HANDSFREE_VERSION}.html`;
+export const HANDSFREE_RESOURCE = `ui://companion-codex/handsfree-v${HANDSFREE_VERSION}.html`;
 const mimeType = 'text/html;profile=mcp-app';
 const versions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -224,7 +224,7 @@ export function createHandsfreeProtocol(controllerOrSelector, html, onError = as
         if (typeof params.protocolVersion !== 'string' || !object(params.capabilities) || !object(params.clientInfo) ||
             typeof params.clientInfo.name !== 'string' || typeof params.clientInfo.version !== 'string') return failure(id, -32602, 'Invalid initialization.');
         return success(id, { protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
-          capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'voicecompanion-codex', version: HANDSFREE_VERSION },
+          capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'companion-codex', version: HANDSFREE_VERSION },
           instructions: 'Open the native panel for explicit hands-free controls. Startup and status do not activate voice or send messages. Never invoke panel controls on behalf of the model, supply chat text, change the bound UUID, or retry an uncertain dispatch.' });
       case 'ping': return success(id, {});
       case 'tools/list': return success(id, { tools: handsfreeTools });

@@ -1,4 +1,4 @@
-# Third-party notices: voice-companion (Preview)
+# Third-party notices: Companion League
 
 The plugin's own code is MIT, like the rest of this repository. This file lists the third-party parts.
 

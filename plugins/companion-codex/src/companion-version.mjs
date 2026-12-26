@@ -6,10 +6,10 @@ const versionPattern = /^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/;
 export const COMPANION_MARKETPLACE = 'companion-codex-marketplace';
 
 export const inspectCompanionVersion = (deps = {}) => inspectVersion(COMPANION_MARKETPLACE, deps);
-export const inspectPreparedCompanionVersion = (deps = {}) => inspectVersion('voicecompanion-codex-local', deps);
+export const inspectPreparedCompanionVersion = (deps = {}) => inspectVersion('companion-codex-local', deps);
 
 async function inspectVersion(marketplace, deps) {
-  const runningVersion = COMPANION_VERSION, pluginId = 'voicecompanion-codex@' + marketplace;
+  const runningVersion = COMPANION_VERSION, pluginId = 'companion-codex@' + marketplace;
   try {
     const run = deps.run ?? (await import('./voice-worker.mjs')).runWorker;
     const findDesktopCodex = deps.findDesktopCodex ?? (await import('./marketplace-voice-setup.mjs')).findDesktopCodex;

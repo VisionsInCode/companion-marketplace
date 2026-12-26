@@ -96,7 +96,7 @@ The folder lives outside the plugin, so plugin updates keep the models and the u
 | "Could not unpack …" or a rename fails | Antivirus often holds new files for a moment. Click **Download** again; finished files are kept. |
 | "Voice and speech files are available for Windows x64 and Macs only." | Not supported on this computer; the avatar, helpers and battle marks still work. |
 | "Speech input is not available on an Intel Mac." | There is no speech runtime for Intel Macs. Type to Copilot; replies can still be read aloud. |
-| No **Companion** canvas | Start a new chat after installing. Check that `copilot plugin list` shows `voice-companion`. |
+| No **Companion** canvas | Start a new chat after installing. Check that `copilot plugin list` shows `companion-league`. |
 | The voice is silent but text works | Check that **Spoken replies** says ready, then check the computer's sound output device. |
 | The voice pauses in the middle of replies | The Kokoro voice is close to real time on many laptops. Click **Get the faster Kitten voice…** under **Spoken replies**, download it, and pick a Kitten voice. |
 | The avatar does not show | Check **Avatar → Show avatar**. This setting is remembered. |
@@ -137,4 +137,4 @@ Uninstalling removes only the plugin. To remove the models, settings, voiceprint
 
 ## Related skills
 
-None. This is the only skill in the `voice-companion` plugin; the canvas itself is the extension in `com.github.copilot/extensions/voice-companion`.
+None. This is the only skill in the `companion-league` plugin; the canvas itself is the extension in `com.github.copilot/extensions/companion`.

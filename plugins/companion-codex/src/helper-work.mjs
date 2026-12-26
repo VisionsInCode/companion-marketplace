@@ -209,7 +209,7 @@ async function withConnection(codex, live, dependencies, operation, onNotificati
     child.stdout.on('data', receive);
     child.stderr.on('data', bytes => { stderr += bytes.length; if (stderr > 65536) close(); });
     timer = schedule(close, 8000);
-    const result = await request('initialize', { clientInfo: { name: 'voicecompanion-codex-helper-work', version: '0.1.0' },
+    const result = await request('initialize', { clientInfo: { name: 'companion-codex-helper-work', version: '0.1.0' },
       capabilities: { experimentalApi: true, requestAttestation: false } });
     if (typeof result?.userAgent !== 'string' || !result.userAgent) throw new HelperWorkError();
     send({ method: 'initialized', params: {} });

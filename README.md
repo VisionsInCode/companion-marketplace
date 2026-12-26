@@ -96,7 +96,7 @@
 Close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.2.96**.
 
 #### Migrate the older `voicecompanion-codex-marketplace`
-In **Plugins**, turn off the old **Companion** plugin and remove `voicecompanion-codex-marketplace` (keep your local Companion data folder). Add the same Git URL above — it registers as `companion-codex-marketplace` (**Companion League**) and keeps your existing animal, name, diary, Play progress, and preferences.
+In **Plugins**, turn off the old **Companion** plugin and remove `voicecompanion-codex-marketplace` (keep your local Companion data folder). Add the same Git URL above — it registers as `companion-codex-marketplace` (**Companion League**, plugin ID `companion-codex`) and keeps your existing animal, name, diary, Play progress, and preferences. *(If you previously installed the pre-release `voicecompanion-codex` entry, uninstall it first before adding `companion-codex`.)*
 
 #### Connecting to a new Codex chat
 Send your first message in a new chat before opening Companion. If you opened Companion too soon, close and reopen just the Companion tab in the same chat after sending. **Tools & connection** reports whether chat verification is still pending; once confirmed, live reactions start automatically.

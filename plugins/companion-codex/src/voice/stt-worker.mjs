@@ -11,7 +11,7 @@ const validId = id => typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id);
 export async function loadSpeechModel(value) {
   const config = await verifySpeechDependencies(value), started = performance.now();
   const { FoundryLocalManager } = await import(pathToFileURL(config.sdkPath).href);
-  const manager = await FoundryLocalManager.createAsync({ appName: 'voicecompanion-codex-streaming',
+  const manager = await FoundryLocalManager.createAsync({ appName: 'companion-codex-streaming',
     libraryPath: config.libraryPath, modelCacheDir: config.modelCacheDir, disableNonessentialTelemetry: true,
     additionalSettings: { AzureCatalogFilter: "'',test" } });
   const cached = await manager.catalog.getCachedModels();
