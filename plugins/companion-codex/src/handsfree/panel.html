@@ -106,7 +106,7 @@
     .avatar-scene .battle-trophy:hover, .battle-trophy[aria-expanded="true"] { border-color: var(--line); }
     .avatar-scene .diary-notebook { display: grid; place-items: end center; position: absolute; left: 10px; top: 7px; z-index: 2; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; }
     .avatar-scene .diary-notebook:hover, .diary-notebook[aria-expanded="true"] { border-color: var(--line); }
-    .avatar-scene .league-royale { display: inline-flex; align-items: center; gap: 5px; position: absolute; right: 6px; top: 7px; z-index: 2; min-height: 44px; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .avatar-scene .league-royale { display: inline-flex; align-items: center; gap: 5px; position: absolute; right: 6px; top: 7px; z-index: 2; min-height: 44px; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .avatar-scene .league-royale:hover, .league-royale[aria-expanded="true"] { border-color: var(--accent); background: var(--surface); }
     .league-royale-icon { flex: none; width: 16px; height: 16px; color: var(--accent); }
     .league-royale-icon svg { display: block; width: 100%; height: 100%; pointer-events: none; }
@@ -144,8 +144,19 @@
     .league-status:empty { display: none; }
     .league-count { margin: 9px 0 3px; color: #f3f4ed; font-size: 14px; font-weight: 650; line-height: 1.25; }
     .league-event-subtitle { margin: 0 0 3px; color: #c8d3be; font-size: 12px; font-weight: 600; }
-    .league-schedule { margin: 0 0 10px; font-size: 12px; line-height: 1.4; color: #d2d8cc; font-variant-numeric: tabular-nums; }
+    .league-schedule { margin: 0 0 10px; font-size: 12px; line-height: 1.4; color: #d2d8cc; font-variant-numeric: tabular-nums; display: grid; gap: 4px; }
     .league-schedule-line { margin: 0; }
+    .avatar-scene .league-royale.is-ready { border-color: rgba(230, 184, 76, 0.72); background: rgba(230, 184, 76, 0.16); color: #ffe8a3; }
+    .avatar-scene .league-royale.is-countdown { border-color: rgba(242, 168, 92, 0.56); background: rgba(242, 168, 92, 0.12); color: #ffdcb0; }
+    .league-closed-pill { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(242, 168, 92, 0.55); background: rgba(242, 168, 92, 0.14); color: #ffdcb0; font-size: 11px; font-weight: 700; }
+    .league-countdown-box { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(196, 224, 155, 0.45); background: rgba(196, 224, 155, 0.11); color: #eaf5d8; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .league-result-card { margin: 8px 0 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(230, 184, 76, 0.6); background: linear-gradient(135deg, rgba(230, 184, 76, 0.16), rgba(45, 58, 38, 0.35)); display: grid; gap: 7px; }
+    .league-result-card[hidden] { display: none; }
+    .league-result-title { margin: 0; font-size: 13.5px; font-weight: 800; color: #ffe8a3; }
+    .league-result-own { margin: 0; font-size: 12px; font-weight: 700; color: #f3f4ed; }
+    .league-countdown-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .league-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .league-podium-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: #f3f4ed; }
     .league-empty { margin: 8px 0 2px; color: #b9c1b4; font-size: 12px; }
     .league-entrants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; list-style: none; margin: 0; padding: 0; }
     .league-tile { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px; padding: 6px 5px 7px; border: 1px solid #6b7a66; border-radius: 10px; background: #1e251e; text-align: center; min-width: 0; }
@@ -192,8 +203,14 @@
     .challenge-item-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .challenge-picker-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
     .challenge-picker-row select { flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 4px 8px; border-radius: 8px; border: 1px solid #495647; background: #202820; color: #f3f4ed; font-size: 12px; }
-    .challenge-open-row { margin: 2px 0 8px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--line); background: var(--field); align-items: flex-start; }
-    .challenge-open-row > span { display: grid; gap: 2px; min-width: 0; }
+    .challenge-open-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); }
+    .challenge-open-row[data-open="true"] { border-color: #2da44e; background: rgba(45, 164, 78, 0.12); }
+    .challenge-open-info { display: grid; gap: 2px; min-width: 0; font-size: 12px; }
+    .challenge-open-toggle-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; margin: 0; }
+    .challenge-open-btn { flex: 0 0 auto; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .challenge-open-row[data-open="true"] .challenge-open-btn { border-color: rgba(45, 164, 78, 0.55); }
+    .challenge-opp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .challenge-opp-left { display: grid; gap: 3px; min-width: 0; }
     .challenge-nervous { margin: 6px 0 0; padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(230, 184, 76, .55); background: rgba(230, 184, 76, .1); color: var(--ink); font-size: 12px; }
     .challenge-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     .challenge-badge, .challenge-record { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
@@ -584,7 +601,7 @@
             <div id="battle-shelf" class="battle-shelf" aria-hidden="true" hidden></div>
             <button id="diary-notebook" class="diary-notebook" type="button" aria-label="Companion diary" title="Companion diary" aria-controls="diary-details" aria-expanded="false" hidden><span class="notebook-cover" aria-hidden="true"></span></button>
             <button id="battle-trophy" class="battle-trophy" type="button" aria-controls="battle-mark-details" aria-expanded="false" hidden><span id="battle-trophy-icon" aria-hidden="true"></span><span id="battle-trophy-count" class="battle-trophy-count" aria-hidden="true"></span></button>
-            <button id="league-royale" class="league-royale" type="button" aria-controls="league-details" aria-expanded="false" hidden><span class="league-royale-icon" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 12.2 7 7.6 10 9.6 13 7.6 14.5 12.2z" fill="currentColor"/></svg></span><span>League</span></button>
+            <button id="league-royale" class="league-royale" type="button" aria-controls="league-details" aria-expanded="false" hidden><span class="league-royale-icon" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 12.2 7 7.6 10 9.6 13 7.6 14.5 12.2z" fill="currentColor"/></svg></span><span id="league-royale-label">League</span></button>
             <div id="avatar" class="avatar" aria-label="Cartoon cat"></div>
             <div id="work-reaction" class="work-reaction" aria-hidden="true" hidden>
               <svg viewBox="0 0 72 72" aria-hidden="true">
@@ -708,11 +725,26 @@
             </div>
             <p id="league-status" class="league-status" role="status"></p>
             <div id="league-event-body" hidden>
+              <div id="league-result-card" class="league-result-card" hidden>
+                <p id="league-result-title" class="league-result-title">🏆 Tonight’s Battle Royale is ready!</p>
+                <div class="league-result-actions">
+                  <button id="league-result-watch" class="league-primary-pill" type="button">▶ Watch replay ↗</button>
+                  <button id="league-result-reveal" class="league-head-button" type="button" aria-expanded="false">Reveal podium</button>
+                </div>
+                <div id="league-result-spoilers" hidden>
+                  <p id="league-result-own" class="league-result-own" hidden></p>
+                  <ul id="league-result-podium" class="league-podium-list" role="list"></ul>
+                </div>
+              </div>
               <p id="league-entrant-count" class="league-count"></p>
               <p id="league-event-title" class="league-event-subtitle" hidden></p>
               <div class="league-schedule">
                 <p id="league-starts" class="league-schedule-line"></p>
                 <p id="league-cutoff" class="league-schedule-line"></p>
+                <div class="league-countdown-row">
+                  <p id="league-countdown" class="league-countdown-box" hidden></p>
+                  <button id="league-countdown-open" class="league-head-button" type="button" hidden>Watch on web ↗</button>
+                </div>
               </div>
               <p id="league-empty" class="league-empty" hidden>No companions have entered yet.</p>
               <ul id="league-entrants" class="league-entrants" role="list"></ul>
@@ -805,26 +837,32 @@
           </div>
           <p id="play-challenges-status" class="league-action-status" role="status"></p>
           <p id="play-life-summary" class="field-help" hidden></p>
-          <label id="play-challenges-open-row" class="shelf-setting challenge-open-row" hidden>
-            <input id="play-challenges-open-toggle" type="checkbox">
-            <span><strong>Open to challenges</strong><span id="play-challenges-open-help" class="challenge-item-meta">Allow other coaches to challenge your companion.</span></span>
-          </label>
+          <div id="play-challenges-open-row" class="challenge-open-row" data-open="false" hidden>
+            <input id="play-challenges-open-toggle" class="challenge-open-toggle-input" type="checkbox" aria-label="Open to challenges">
+            <div class="challenge-open-info">
+              <strong id="play-challenges-open-label">Open to challenges · OFF</strong>
+              <span id="play-challenges-open-help" class="challenge-item-meta">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</span>
+            </div>
+            <button id="play-challenges-open-btn" class="challenge-open-btn" type="button">Turn ON</button>
+          </div>
           <h3>Incoming</h3>
           <ul id="play-challenges-in" class="challenge-list"></ul>
           <p id="play-challenges-in-empty" class="field-help">No incoming challenges waiting.</p>
-          <h3 id="play-challenges-out-head">Outgoing (0/3)</h3>
-          <ul id="play-challenges-out" class="challenge-list"></ul>
-          <p id="play-challenges-out-empty" class="field-help">No pending outgoing challenges.</p>
           <div id="play-challenges-picker" hidden>
-            <h3>Available opponents</h3>
-            <div class="challenge-picker-row">
+            <h3 id="play-challenges-opponents-head">Available opponents (0)</h3>
+            <ul id="play-challenges-opponents" class="challenge-list"></ul>
+            <p id="play-challenges-opponents-empty" class="field-help">No companions are open to challenges right now.</p>
+            <div class="challenge-picker-row" hidden>
               <select id="play-challenges-rival" aria-label="Choose rival to challenge"></select>
               <button id="play-challenges-send" class="league-head-button" type="button">⚔️ Challenge</button>
             </div>
             <p id="play-challenges-nervous" class="challenge-nervous" role="status" hidden></p>
           </div>
+          <h3 id="play-challenges-out-head">Outgoing (0/3)</h3>
+          <ul id="play-challenges-out" class="challenge-list"></ul>
+          <p id="play-challenges-out-empty" class="field-help">No pending outgoing challenges.</p>
           <div id="play-challenges-rivalries-wrap" hidden>
-            <h3>Rivalries</h3>
+            <h3>Rivalries &amp; results</h3>
             <ul id="play-challenges-rivalries" class="challenge-list"></ul>
           </div>
           <div id="play-challenges-recent-wrap" hidden>
@@ -1112,7 +1150,7 @@
         'play-drill-card', 'play-drill-title', 'play-drill-close', 'play-drill-ready', 'play-drill-pause-message', 'play-drill-resume', 'play-drill-progress', 'play-drill-cue', 'play-drill-meter', 'play-drill-fill', 'play-drill-tap', 'play-drill-feedback',
         'play-spar-card', 'play-spar-title', 'play-spar-again', 'play-spar-close', 'play-spar-ready', 'play-spar-pause-message', 'play-spar-resume', 'play-spar-canvas', 'play-spar-practice', 'play-spar-tip', 'play-spar-tip-headline', 'play-spar-tip-advice', 'play-spar-use-tip', 'play-spar-caption', 'play-spar-clock', 'play-spar-rival', 'play-spar-challenge', 'play-spar-cue', 'play-spar-mode',
         'play-train-card', 'play-train-title', 'play-train-close', 'play-bond-summary', 'play-train-variations', 'play-train-cues', 'play-train-notes', 'play-train-save', 'play-train-equip', 'play-train-status',
-        'league-sync-settings', 'challenge-envelope', 'play-challenges-card', 'play-challenges-title', 'play-challenges-refresh', 'play-challenges-close', 'play-challenges-status', 'play-challenges-open-row', 'play-challenges-open-toggle', 'play-challenges-open-help', 'play-challenges-in', 'play-challenges-in-empty', 'play-challenges-out-head', 'play-challenges-out', 'play-challenges-out-empty', 'play-challenges-picker', 'play-challenges-rival', 'play-challenges-send', 'play-challenges-nervous', 'play-challenges-rivalries-wrap', 'play-challenges-rivalries', 'play-challenges-recent-wrap', 'play-challenges-recent', 'play-challenges-open-site']) elements[id] = document.getElementById(id);
+        'league-sync-settings', 'challenge-envelope', 'play-challenges-card', 'play-challenges-title', 'play-challenges-refresh', 'play-challenges-close', 'play-challenges-status', 'play-challenges-open-row', 'play-challenges-open-toggle', 'play-challenges-open-label', 'play-challenges-open-btn', 'play-challenges-open-help', 'play-challenges-in', 'play-challenges-in-empty', 'play-challenges-out-head', 'play-challenges-out', 'play-challenges-out-empty', 'play-challenges-picker', 'play-challenges-opponents-head', 'play-challenges-opponents', 'play-challenges-opponents-empty', 'play-challenges-rival', 'play-challenges-send', 'play-challenges-nervous', 'play-challenges-rivalries-wrap', 'play-challenges-rivalries', 'play-challenges-recent-wrap', 'play-challenges-recent', 'play-challenges-open-site']) elements[id] = document.getElementById(id);
       const pending = new Map();
       const DRAFT_STATUS_TIMEOUT_MS = 5000, DRAFT_STATUS_RETRIES = 4;
       const desktopPendingDetails = Object.freeze({
@@ -1238,6 +1276,7 @@
       let diary = null, diaryTimer = null, diaryPending = false, diarySaving = false, diaryError = '', diaryVisible = false, diaryView = 0;
       let diaryHighWater = null, diaryNewMilestone = 0, diaryStoryKey = '';
       let leagueData = null, leaguePairing = null, leagueLoading = false, leagueActionPending = false, leaguePollTimer = null;
+      let royaleTickTimer = null, lastRoyaleAutoPollMs = 0, lastRoyalePhase = '', royalePodiumRevealedMatchId = '';
       let leagueRequestSeq = 0, leagueActionStatus = '', leagueActionCopied = false, leagueShowShareUrl = false, leagueRenderedKey = '';
       const conversationStates = new Set(['idle', 'thinking', 'working', 'responding', 'done', 'interrupted', 'unknown']);
       const activeConversationStates = new Set(['thinking', 'working', 'responding']);
@@ -3255,6 +3294,146 @@
       }
       const leagueDateFmt = typeof Intl === 'object' ? new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
       const leagueTimeFmt = typeof Intl === 'object' ? new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }) : null;
+      const leagueLocalDateFmt = typeof Intl === 'object' ? new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : null;
+      const leagueLocalTimeFmt = typeof Intl === 'object' ? new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null;
+      function formatLeagueLocal(instant) {
+        const date = new Date(instant);
+        if (!Number.isFinite(date.valueOf())) return String(instant ?? '');
+        if (!leagueLocalDateFmt || !leagueLocalTimeFmt) return formatLeagueUtc(instant);
+        return `${leagueLocalDateFmt.format(date)} · ${leagueLocalTimeFmt.format(date)}`;
+      }
+      function formatRoyaleCountdown(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const days = Math.floor(totalSec / 86_400);
+        const hours = Math.floor((totalSec % 86_400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        const pad = n => String(n).padStart(2, '0');
+        if (days >= 1) return `${days}d ${hours}h ${mins}m`;
+        if (hours >= 1) return `${hours}h ${pad(mins)}m ${pad(secs)}s`;
+        return `${pad(mins)}:${pad(secs)}`;
+      }
+      function formatRoyaleShortRemaining(ms) {
+        const totalMin = Math.max(0, Math.floor(ms / 60_000));
+        if (totalMin < 1) return '< 1m';
+        const days = Math.floor(totalMin / (24 * 60));
+        const hours = Math.floor((totalMin % (24 * 60)) / 60);
+        const mins = totalMin % 60;
+        if (days >= 1) return `${days}d ${hours}h`;
+        if (hours >= 1) return `${hours}h ${mins}m`;
+        return `${mins}m`;
+      }
+      function computeCodexRoyalePhase(lineup, settledMatch, nowMs) {
+        if (settledMatch) return 'settled';
+        if (!lineup) return 'none';
+        const startMs = Date.parse(lineup.startsAt);
+        const cutoffMs = Date.parse(lineup.cutoffAt);
+        if (!Number.isFinite(startMs) || !Number.isFinite(cutoffMs)) return 'open';
+        if (nowMs >= startMs) return 'settling';
+        if (nowMs >= cutoffMs) return 'locked';
+        return 'open';
+      }
+      function stopRoyaleTick() {
+        if (royaleTickTimer) { clearInterval(royaleTickTimer); royaleTickTimer = null; }
+      }
+      function startRoyaleTick() {
+        if (royaleTickTimer || typeof setInterval !== 'function' || document.hidden || elements['league-details']?.hidden) return;
+        royaleTickTimer = setInterval(() => {
+          if (!alive || document.hidden) { stopRoyaleTick(); return; }
+          updateCodexRoyaleClock(true);
+        }, 1000);
+      }
+      function updateCodexRoyaleClock(fromTick = false) {
+        const data = leagueData;
+        const lineup = data?.status === 'available' ? data.lineup : null;
+        const settledMatch = data?.settledMatch ?? null;
+        const nowMs = Date.now();
+        const phase = computeCodexRoyalePhase(lineup, settledMatch, nowMs);
+        const btn = elements['league-royale'];
+        const label = elements['league-royale-label'];
+        if (btn && label) {
+          btn.classList?.toggle?.('is-ready', phase === 'settled');
+          btn.classList?.toggle?.('is-countdown', phase === 'locked' || phase === 'settling');
+          const rem = lineup ? Date.parse(lineup.startsAt) - nowMs : 0;
+          label.textContent = phase === 'settled' ? '🏆 Watch Royale!'
+            : phase === 'settling' ? '🔔 Royale live!'
+            : (phase === 'locked' && lineup) ? `⏱️ Royale in ${rem < 3_600_000 ? formatRoyaleCountdown(rem) : formatRoyaleShortRemaining(rem)}`
+            : 'League';
+        }
+        if (!lineup) return;
+        const startMs = Date.parse(lineup.startsAt);
+        const cutoffMs = Date.parse(lineup.cutoffAt);
+        const startsEl = elements['league-starts'];
+        const cutoffEl = elements['league-cutoff'];
+        const countdownEl = elements['league-countdown'];
+        const countdownOpenBtn = elements['league-countdown-open'];
+        const publicUrl = safeLeagueHttpUrl(data.publicEventUrl);
+        const resultCard = elements['league-result-card'];
+        if (phase === 'settled' && settledMatch) {
+          if (startsEl) startsEl.textContent = `Finished · ${formatLeagueLocal(lineup.startsAt)}`;
+          if (cutoffEl) { cutoffEl.className = 'league-closed-pill'; cutoffEl.textContent = 'Entries closed · Battle Royale complete'; }
+          if (countdownEl) countdownEl.hidden = true;
+          if (countdownOpenBtn) countdownOpenBtn.hidden = true;
+          if (resultCard) resultCard.hidden = false;
+          const revealed = royalePodiumRevealedMatchId === settledMatch.matchId;
+          if (elements['league-result-spoilers']) elements['league-result-spoilers'].hidden = !revealed;
+          if (elements['league-result-reveal']) {
+            elements['league-result-reveal'].textContent = revealed ? 'Hide podium' : 'Reveal podium';
+            elements['league-result-reveal'].setAttribute?.('aria-expanded', String(revealed));
+          }
+          const ownEl = elements['league-result-own'];
+          if (ownEl) {
+            const compName = (data.link?.linked && data.link.name) || leagueCompanionLabel();
+            if (Number.isFinite(settledMatch.ownPlacement) && settledMatch.ownPlacement > 0) {
+              ownEl.textContent = `${compName} finished #${settledMatch.ownPlacement}!`;
+              ownEl.hidden = false;
+            } else { ownEl.hidden = true; }
+          }
+          const podiumEl = elements['league-result-podium'];
+          if (podiumEl) {
+            const medals = ['🥇', '🥈', '🥉'];
+            podiumEl.replaceChildren(...(settledMatch.podium ?? []).map((p, idx) => {
+              const li = document.createElement('li');
+              li.textContent = `${medals[idx] ?? `#${p.placement}`} ${p.name}`;
+              return li;
+            }));
+          }
+          if (elements['league-result-watch']) elements['league-result-watch'].disabled = !safeLeagueHttpUrl(settledMatch.replayUrl);
+        } else if (phase === 'settling') {
+          if (resultCard) resultCard.hidden = true;
+          if (startsEl) startsEl.textContent = `Started ${formatLeagueLocal(lineup.startsAt)}`;
+          if (cutoffEl) { cutoffEl.className = 'league-closed-pill'; cutoffEl.textContent = 'Entries closed'; }
+          if (countdownEl) { countdownEl.hidden = false; countdownEl.textContent = '🔔 Battle Royale is starting…'; }
+          if (countdownOpenBtn) countdownOpenBtn.hidden = !publicUrl;
+        } else if (phase === 'locked') {
+          if (resultCard) resultCard.hidden = true;
+          if (startsEl) startsEl.textContent = `Starts ${formatLeagueLocal(lineup.startsAt)}`;
+          if (cutoffEl) { cutoffEl.className = 'league-closed-pill'; cutoffEl.textContent = 'Entries closed'; }
+          if (countdownEl) { countdownEl.hidden = false; countdownEl.textContent = `⏱️ Battle Royale starts in ${formatRoyaleCountdown(startMs - nowMs)}`; }
+          if (countdownOpenBtn) countdownOpenBtn.hidden = !publicUrl;
+        } else {
+          if (resultCard) resultCard.hidden = true;
+          if (startsEl) startsEl.textContent = `Starts ${formatLeagueLocal(lineup.startsAt)}`;
+          if (cutoffEl) {
+            cutoffEl.className = 'league-schedule-line';
+            const rem = cutoffMs - nowMs;
+            cutoffEl.textContent = rem > 0
+              ? `Entries open · closes in ${rem < 3_600_000 ? formatRoyaleCountdown(rem) : formatRoyaleShortRemaining(rem)}`
+              : `Entries close ${formatLeagueLocal(lineup.cutoffAt)}`;
+          }
+          if (countdownEl) countdownEl.hidden = true;
+          if (countdownOpenBtn) countdownOpenBtn.hidden = true;
+        }
+        if (fromTick && connected && alive && !document.hidden && !leagueLoading && !elements['league-details']?.hidden) {
+          const crossed = lastRoyalePhase && lastRoyalePhase !== phase && (phase === 'locked' || phase === 'settling');
+          const pollSettling = phase === 'settling' && (nowMs - lastRoyaleAutoPollMs >= 15_000);
+          if (crossed || pollSettling) {
+            lastRoyaleAutoPollMs = nowMs;
+            void refreshLeagueLineup();
+          }
+        }
+        lastRoyalePhase = phase;
+      }
       function formatLeagueUtc(instant) {
         const date = new Date(instant);
         if (!Number.isFinite(date.valueOf())) return String(instant ?? '');
@@ -3349,7 +3528,19 @@
             lifeUrl: typeof payload.lifeSummary.lifeUrl === 'string' ? payload.lifeSummary.lifeUrl : 'https://companionleague.dev/play?life=1',
           }
           : null;
-        return { status: lineup ? 'available' : status === 'available' ? 'unavailable' : status, lineup, publicEventUrl, link, owner, ownerUnavailable: payload.ownerUnavailable === true, linkError: payload.linkError === true, pendingPairing, marksSync, remoteSettings, lifeSummary };
+        const rawSettled = payload.settledMatch;
+        const settledMatch = rawSettled && typeof rawSettled === 'object' && typeof rawSettled.matchId === 'string' && safeLeagueHttpUrl(rawSettled.replayUrl)
+          ? {
+            matchId: rawSettled.matchId,
+            title: typeof rawSettled.title === 'string' ? rawSettled.title : '',
+            replayUrl: safeLeagueHttpUrl(rawSettled.replayUrl),
+            podium: Array.isArray(rawSettled.podium)
+              ? rawSettled.podium.slice(0, 3).filter(p => p && typeof p.name === 'string').map(p => ({ companionId: String(p.companionId ?? ''), name: p.name, placement: Number(p.placement) }))
+              : [],
+            ownPlacement: Number.isFinite(rawSettled.ownPlacement) ? Number(rawSettled.ownPlacement) : null,
+          }
+          : null;
+        return { status: lineup ? 'available' : status === 'available' ? 'unavailable' : status, lineup, settledMatch, publicEventUrl, link, owner, ownerUnavailable: payload.ownerUnavailable === true, linkError: payload.linkError === true, pendingPairing, marksSync, remoteSettings, lifeSummary };
       }
       function stopLeaguePolling() {
         clearTimeout(leaguePollTimer);
@@ -3365,6 +3556,7 @@
       }
       function closeLeague(restoreFocus = true) {
         stopLeaguePolling();
+        stopRoyaleTick();
         if (elements['league-details'].hidden) return;
         elements['league-details'].hidden = true;
         elements['league-royale'].setAttribute('aria-expanded', 'false');
@@ -3490,8 +3682,8 @@
           put('league-event-title', data.lineup.title);
           const normTitle = normalizeName(data.lineup.title).toLowerCase().replaceAll('’', "'");
           elements['league-event-title'].hidden = !normTitle || normTitle === "this week's royale" || normTitle === "this week's battle royale";
-          put('league-starts', formatLeagueUtc(data.lineup.startsAt));
-          put('league-cutoff', `Entries close ${formatLeagueUtc(data.lineup.cutoffAt)}`);
+          updateCodexRoyaleClock();
+          startRoyaleTick();
           const ownedId = data.link.linked && !data.link.authExpired ? data.link.companionId : null;
           renderLeagueEntrants(data.lineup, ownedId);
         } else {
@@ -5596,6 +5788,20 @@
       elements['diary-notebook'].addEventListener('click', openDiary);
       elements['diary-close'].addEventListener('click', () => closeDiary());
       elements['league-royale'].addEventListener('click', openLeague);
+      elements['league-result-watch']?.addEventListener?.('click', () => {
+        const url = safeLeagueHttpUrl(leagueData?.settledMatch?.replayUrl);
+        if (url && !elements['league-result-watch'].disabled) void openLeagueExternalUrl(url, 'replay');
+      });
+      elements['league-result-reveal']?.addEventListener?.('click', () => {
+        const matchId = leagueData?.settledMatch?.matchId ?? '';
+        if (!matchId) return;
+        royalePodiumRevealedMatchId = royalePodiumRevealedMatchId === matchId ? '' : matchId;
+        updateCodexRoyaleClock(false);
+      });
+      elements['league-countdown-open']?.addEventListener?.('click', () => {
+        const url = safeLeagueHttpUrl(leagueData?.publicEventUrl);
+        if (url && !elements['league-countdown-open'].disabled) void openLeagueExternalUrl(url, 'public');
+      });
       elements['league-close'].addEventListener('click', () => closeLeague());
       elements['league-refresh'].addEventListener('click', () => { if (!elements['league-refresh'].disabled) void refreshLeagueLineup(); });
       elements['league-register'].addEventListener('click', () => { if (!elements['league-register'].disabled) void startLeaguePairing(); });
@@ -6082,7 +6288,7 @@
           const viewBtn = document.createElement('button');
           viewBtn.type = 'button';
           viewBtn.className = 'league-head-button';
-          viewBtn.textContent = 'View challenge';
+          viewBtn.textContent = 'Accept & Watch';
           viewBtn.addEventListener('click', () => { void openLeagueExternalUrl(ch.challengeUrl, 'challenge'); });
           const laterBtn = document.createElement('button');
           laterBtn.type = 'button';
@@ -6144,21 +6350,71 @@
         const openRow = elements['play-challenges-open-row'];
         if (openRow) {
           openRow.hidden = !linked;
+          const isOpen = data?.openToChallenges === true;
+          openRow.dataset.open = isOpen ? 'true' : 'false';
+          const openLabel = elements['play-challenges-open-label'];
+          if (openLabel) openLabel.textContent = `Open to challenges · ${isOpen ? 'ON' : 'OFF'}`;
+          const openBtn = elements['play-challenges-open-btn'];
+          if (openBtn) {
+            openBtn.textContent = isOpen ? 'Turn OFF' : 'Turn ON';
+            openBtn.disabled = challengesBusy || !alive || !connected;
+          }
           const toggle = elements['play-challenges-open-toggle'];
           if (toggle) {
-            toggle.checked = data?.openToChallenges === true;
+            toggle.checked = isOpen;
             toggle.disabled = challengesBusy || !alive || !connected;
           }
         }
-        const rivals = Array.isArray(data?.rivals) && data.rivals.length > 0
-          ? data.rivals
-          : (leagueData?.lineup?.entrants || []).filter(e => e.companionId !== data?.companionId);
+        const openRivals = Array.isArray(data?.rivals) ? data.rivals : [];
         const picker = elements['play-challenges-picker'];
-        picker.hidden = !linked || rivals.length === 0;
+        picker.hidden = !linked;
         if (!picker.hidden) {
+          put('play-challenges-opponents-head', `Available opponents (${openRivals.length})`);
+          elements['play-challenges-opponents-empty'].hidden = openRivals.length > 0;
+          const capped = outgoing.length >= maxOut;
+          elements['play-challenges-opponents'].replaceChildren(...openRivals.map(r => {
+            const li = document.createElement('li');
+            li.className = 'challenge-item';
+            const top = document.createElement('div');
+            top.className = 'challenge-opp-top';
+            const left = document.createElement('div');
+            left.className = 'challenge-opp-left';
+            const title = document.createElement('strong');
+            title.textContent = r.coachName ? `${r.name} · ${r.coachName}` : r.name;
+            const metaRow = document.createElement('div');
+            metaRow.className = 'challenge-meta-row';
+            for (const badge of buildHarnessBadges(r.harnesses)) metaRow.appendChild(badge);
+            const rec = recordForRival(r);
+            const recBadge = document.createElement('span');
+            recBadge.className = 'challenge-record';
+            recBadge.textContent = formatRecordLabel(rec);
+            metaRow.appendChild(recBadge);
+            left.appendChild(title);
+            left.appendChild(metaRow);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'league-head-button';
+            const pending = r.pendingChallenge ?? findPendingChallengeFor(r.companionId);
+            if (pending) {
+              btn.textContent = pending.direction === 'incoming' ? 'Accept' : 'Pending';
+              btn.addEventListener('click', () => { void openLeagueExternalUrl(pending.challengeUrl, 'challenge'); });
+            } else if (capped) {
+              btn.disabled = true;
+              btn.textContent = '3/3';
+            } else {
+              btn.disabled = challengesBusy;
+              btn.textContent = rec && rec.totalMatches > 0 ? 'Rematch' : '⚔️ Challenge';
+              btn.addEventListener('click', () => { void sendFriendlyChallenge(r.companionId, r.name, 'challenges'); });
+            }
+            top.appendChild(left);
+            top.appendChild(btn);
+            li.appendChild(top);
+            return li;
+          }));
+
           const sel = elements['play-challenges-rival'];
           const prev = sel.value;
-          const opts = rivals.map(r => {
+          const opts = openRivals.map(r => {
             const opt = document.createElement('option');
             opt.value = r.companionId;
             const rec = recordForRival(r);
@@ -6171,8 +6427,7 @@
             return opt;
           });
           sel.replaceChildren(...opts);
-          sel.value = rivals.some(r => r.companionId === prev) ? prev : (rivals[0]?.companionId ?? '');
-          const capped = outgoing.length >= maxOut;
+          sel.value = openRivals.some(r => r.companionId === prev) ? prev : (openRivals[0]?.companionId ?? '');
           elements['play-challenges-send'].disabled = challengesBusy || capped || !sel.value;
           elements['play-challenges-send'].textContent = capped ? '3/3 pending' : '⚔️ Challenge';
         }
@@ -6200,13 +6455,9 @@
             const li = document.createElement('li');
             li.className = 'challenge-item';
             const title = document.createElement('strong');
-            title.textContent = r.rivalCoachName ? `${r.rivalName} (${r.rivalCoachName})` : r.rivalName;
+            title.textContent = `${r.rivalName} · ${r.wins}W – ${r.losses}L`;
             const metaRow = document.createElement('div');
             metaRow.className = 'challenge-meta-row';
-            const recBadge = document.createElement('span');
-            recBadge.className = 'challenge-record';
-            recBadge.textContent = `${r.wins}W · ${r.losses}L`;
-            metaRow.appendChild(recBadge);
             for (const badge of buildHarnessBadges(r.rivalHarnesses)) metaRow.appendChild(badge);
             const row = document.createElement('div');
             row.className = 'challenge-item-actions';
@@ -6214,7 +6465,7 @@
               const watchBtn = document.createElement('button');
               watchBtn.type = 'button';
               watchBtn.className = 'league-subtle-action';
-              watchBtn.textContent = 'Watch last';
+              watchBtn.textContent = 'Watch replay';
               watchBtn.addEventListener('click', () => { void openLeagueExternalUrl(r.lastMatchUrl, 'replay'); });
               row.appendChild(watchBtn);
             }
@@ -7002,6 +7253,9 @@
       elements['league-sync-settings'].addEventListener('click', () => { void syncSettingsFromLeague(); });
       elements['play-challenges-open-toggle'].addEventListener('change', event => {
         void setOpenToChallengesSetting(Boolean(event.target?.checked));
+      });
+      elements['play-challenges-open-btn'].addEventListener('click', () => {
+        void setOpenToChallengesSetting(!(challengesData?.openToChallenges === true));
       });
       elements['play-challenges-rival'].addEventListener('change', () => { renderChallengeNervousNote(); });
       elements['play-challenges-send'].addEventListener('click', () => {

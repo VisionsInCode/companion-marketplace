@@ -214,7 +214,7 @@
   .trophy { position: absolute; left: 12px; top: 6px; z-index: 1; width: 48px; height: 56px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; }
   .withDiary .trophy { left: 52px; }
   .notebook { position: absolute; left: 8px; top: 6px; z-index: 1; width: 44px; height: 56px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; }
-  .leagueShelfBtn { position: absolute; left: 10px; top: 18px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: 38px; max-width: calc(100% - 20px); padding: 0 10px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; background: var(--background-color-default, #fff); color: inherit; font-size: 12px; font-weight: var(--font-weight-semibold, 600); line-height: 1; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+  .leagueShelfBtn { position: absolute; left: 10px; top: 18px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: 38px; max-width: calc(100% - 20px); padding: 0 10px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; background: var(--background-color-default, #fff); color: inherit; font-size: 12px; font-weight: var(--font-weight-semibold, 600); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
   .withDiary .leagueShelfBtn { left: 56px; max-width: calc(100% - 64px); }
   .withTrophy:not(.withDiary) .leagueShelfBtn { left: 64px; max-width: calc(100% - 72px); }
   .withDiary.withTrophy .leagueShelfBtn { left: 104px; max-width: calc(100% - 112px); }
@@ -257,7 +257,15 @@
   #leagueNote { text-align: center; }
   .leagueEventTitle { margin-top: 8px; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
   .leagueEventCount { margin-top: 2px; font-size: 13px; font-weight: var(--font-weight-semibold, 600); line-height: 18px; }
-  .leagueEventMeta { margin-top: 2px; font-size: 12px; line-height: 17px; white-space: pre-line; }
+  .leagueEventMeta { margin-top: 2px; font-size: 12px; line-height: 17px; white-space: pre-line; font-variant-numeric: tabular-nums; }
+  .leagueShelfBtn.isReady { border-color: rgba(230, 184, 76, 0.72); background: rgba(230, 184, 76, 0.16); }
+  .leagueShelfBtn.isCountdown { border-color: rgba(242, 168, 92, 0.56); background: rgba(242, 168, 92, 0.12); }
+  .leagueCountdownRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .leagueCountdown { display: inline-flex; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-color-default, #d1d9e0); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .leagueResultActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .leagueResultCard { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(230, 184, 76, 0.65); background: rgba(230, 184, 76, 0.12); display: grid; gap: 6px; }
+  .leagueResultTitle { margin: 0; font-size: 13px; font-weight: 700; }
+  .leagueResultPodium { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; }
   .leagueEntrants { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; }
   .leagueEntrant { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 3px; padding: 7px 4px 6px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; min-width: 0; background: transparent; }
   .leagueEntrant.isYours { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 10px; padding: 6px 10px; border-color: var(--border-color-default, #d1d9e0); }
@@ -386,7 +394,7 @@
     <div id="shelf" class="shelf" hidden></div>
     <button id="notebookBtn" class="notebook" type="button" aria-label="Diary" aria-controls="diaryDetails" aria-expanded="false" hidden>__NOTEBOOK_ICON__</button>
     <button id="trophyBtn" class="trophy" type="button" aria-controls="markDetails" aria-expanded="false" hidden><span id="trophyIcon"></span><span id="trophyCount" class="trophyCount"></span></button>
-    <button id="leagueBtn" class="leagueShelfBtn" type="button" aria-controls="leagueDetails" aria-expanded="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4h10v4a5 5 0 0 1-10 0V4z" fill="#f2c14e" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 6H2.8a1.5 1.5 0 0 0 0 3H5M15 6h2.2a1.5 1.5 0 0 1 0 3H15M10 13v3M7 16h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>This week’s Royale</span></button>
+    <button id="leagueBtn" class="leagueShelfBtn" type="button" aria-controls="leagueDetails" aria-expanded="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4h10v4a5 5 0 0 1-10 0V4z" fill="#f2c14e" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 6H2.8a1.5 1.5 0 0 0 0 3H5M15 6h2.2a1.5 1.5 0 0 1 0 3H15M10 13v3M7 16h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="leagueBtnLabel">This week’s Royale</span></button>
   </div>
   <div id="helpers" role="group" aria-label="Copilot helpers"></div>
   <div id="playWaitHint" class="playWaitHint" hidden>
@@ -466,9 +474,24 @@
     </div>
     <p id="leagueStatus" class="muted" role="status" hidden></p>
     <div id="leagueEventWrap" hidden>
+      <div id="leagueResultCard" class="leagueResultCard" hidden>
+        <p id="leagueResultTitle" class="leagueResultTitle">🏆 Tonight’s Battle Royale is ready!</p>
+        <div class="leagueResultActions">
+          <button id="leagueResultWatchBtn" type="button">▶ Watch replay ↗</button>
+          <button id="leagueResultRevealBtn" type="button" aria-expanded="false">Reveal podium</button>
+        </div>
+        <div id="leagueResultSpoilers" hidden>
+          <p id="leagueResultOwn" class="muted" hidden></p>
+          <ul id="leagueResultPodium" class="leagueResultPodium"></ul>
+        </div>
+      </div>
       <div id="leagueEventTitle" class="leagueEventTitle muted"></div>
       <div id="leagueEventCount" class="leagueEventCount"></div>
       <div id="leagueEventMeta" class="leagueEventMeta muted"></div>
+      <div class="leagueCountdownRow">
+        <div id="leagueCountdown" class="leagueCountdown" hidden></div>
+        <button id="leagueCountdownOpenBtn" type="button" hidden>Watch on web ↗</button>
+      </div>
       <ul id="leagueEntrants" class="leagueEntrants"></ul>
       <p id="leagueEmpty" class="muted" hidden></p>
     </div>
@@ -6698,6 +6721,123 @@
     return `${days[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
   }
 
+  function formatLeagueLocal(iso) {
+    if (typeof iso !== "string" || !iso) return "";
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return iso;
+    const pad = (n) => String(n).padStart(2, "0");
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return `${days[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatRoyaleCountdown(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    if (d >= 1) return `${d}d ${h}h ${m}m`;
+    if (h >= 1) return `${h}h ${pad(m)}m ${pad(sec)}s`;
+    return `${pad(m)}:${pad(sec)}`;
+  }
+
+  let leagueTickTimer = null;
+  let lastLeagueSettlingPollMs = 0;
+  let leagueRevealedMatchId = "";
+
+  function updateCopilotRoyaleClock(fromTick = false) {
+    const data = leagueData;
+    const lineup = data?.status === "ok" ? data.lineup : null;
+    const settled = data?.settledMatch ?? null;
+    const nowMs = Date.now();
+    const btnEl = $("leagueBtn");
+    const labelEl = $("leagueBtnLabel");
+    if (!lineup) return;
+    const startMs = Date.parse(lineup.startsAt);
+    const cutoffMs = Date.parse(lineup.cutoffAt);
+    const phase = settled ? "settled"
+      : (!Number.isFinite(startMs) || !Number.isFinite(cutoffMs)) ? "open"
+      : nowMs >= startMs ? "settling"
+      : nowMs >= cutoffMs ? "locked"
+      : "open";
+    if (btnEl && labelEl) {
+      btnEl.classList?.toggle?.("isReady", phase === "settled");
+      btnEl.classList?.toggle?.("isCountdown", phase === "locked" || phase === "settling");
+      const rem = startMs - nowMs;
+      labelEl.textContent = phase === "settled" ? "🏆 Watch Royale!"
+        : phase === "settling" ? "🔔 Royale live!"
+        : phase === "locked" ? `⏱️ Royale in ${rem < 3600000 ? formatRoyaleCountdown(rem) : `${Math.max(1, Math.floor(rem / 60000))}m`}`
+        : "This week’s Royale";
+    }
+    const metaEl = $("leagueEventMeta");
+    const cdEl = $("leagueCountdown");
+    const cdOpenBtn = $("leagueCountdownOpenBtn");
+    const publicUrl = leagueSafeUrl(data?.publicEventUrl);
+    if (cdOpenBtn) {
+      cdOpenBtn.onclick = () => { if (publicUrl && typeof api?.openExternal === "function") void api.openExternal(publicUrl); else if (publicUrl) window.open?.(publicUrl, "_blank", "noopener"); };
+    }
+    const resCard = $("leagueResultCard");
+    if (phase === "settled" && settled) {
+      if (metaEl) metaEl.textContent = `Finished · ${formatLeagueLocal(lineup.startsAt)}\nEntries closed · Battle Royale complete`;
+      if (cdEl) cdEl.hidden = true;
+      if (cdOpenBtn) cdOpenBtn.hidden = true;
+      if (resCard) {
+        resCard.hidden = false;
+        const revealed = leagueRevealedMatchId === settled.matchId;
+        const spoilersEl = $("leagueResultSpoilers");
+        const revealBtn = $("leagueResultRevealBtn");
+        if (spoilersEl) spoilersEl.hidden = !revealed;
+        if (revealBtn) {
+          revealBtn.textContent = revealed ? "Hide podium" : "Reveal podium";
+          revealBtn.setAttribute?.("aria-expanded", String(revealed));
+          revealBtn.onclick = () => {
+            leagueRevealedMatchId = leagueRevealedMatchId === settled.matchId ? "" : settled.matchId;
+            updateCopilotRoyaleClock(false);
+          };
+        }
+        const ownEl = $("leagueResultOwn");
+        if (ownEl) {
+          if (Number.isFinite(settled.ownPlacement) && settled.ownPlacement > 0) {
+            ownEl.hidden = false;
+            ownEl.textContent = `${leagueCompanionLabel()} finished #${settled.ownPlacement}!`;
+          } else { ownEl.hidden = true; }
+        }
+        const podEl = $("leagueResultPodium");
+        if (podEl) {
+          const medals = ["🥇", "🥈", "🥉"];
+          podEl.replaceChildren(...(settled.podium ?? []).map((p, i) => {
+            const li = document.createElement("li");
+            li.textContent = `${medals[i] ?? `#${p.placement}`} ${p.name}`;
+            return li;
+          }));
+        }
+        const wBtn = $("leagueResultWatchBtn");
+        if (wBtn) wBtn.onclick = () => { const u = leagueSafeUrl(settled.replayUrl); if (u && typeof api?.openExternal === "function") void api.openExternal(u); else if (u) window.open?.(u, "_blank", "noopener"); };
+      }
+    } else if (phase === "settling") {
+      if (resCard) resCard.hidden = true;
+      if (metaEl) metaEl.textContent = `Started ${formatLeagueLocal(lineup.startsAt)}\nEntries closed`;
+      if (cdEl) { cdEl.hidden = false; cdEl.textContent = "🔔 Battle Royale is starting…"; }
+      if (cdOpenBtn) cdOpenBtn.hidden = !publicUrl;
+      if (fromTick && leagueOpen && nowMs - lastLeagueSettlingPollMs >= 15000 && typeof loadLeagueLineup === "function") {
+        lastLeagueSettlingPollMs = nowMs;
+        void loadLeagueLineup();
+      }
+    } else if (phase === "locked") {
+      if (resCard) resCard.hidden = true;
+      if (metaEl) metaEl.textContent = `Starts ${formatLeagueLocal(lineup.startsAt)}\nEntries closed`;
+      if (cdEl) { cdEl.hidden = false; cdEl.textContent = `⏱️ Battle Royale starts in ${formatRoyaleCountdown(startMs - nowMs)}`; }
+      if (cdOpenBtn) cdOpenBtn.hidden = !publicUrl;
+    } else {
+      if (resCard) resCard.hidden = true;
+      const rem = cutoffMs - nowMs;
+      if (metaEl) metaEl.textContent = `Starts ${formatLeagueLocal(lineup.startsAt)}\n${rem > 0 ? `Entries open · closes in ${rem < 3600000 ? formatRoyaleCountdown(rem) : `${Math.floor(rem / 60000)}m`}` : `Entries close ${formatLeagueLocal(lineup.cutoffAt)}`}`;
+      if (cdEl) cdEl.hidden = true;
+      if (cdOpenBtn) cdOpenBtn.hidden = true;
+    }
+  }
+
   function leagueSafeUrl(raw) {
     if (typeof safeHttpUrl === "function") return safeHttpUrl(raw);
     try {
@@ -6800,7 +6940,13 @@
       $("leagueEventTitle").textContent = lineup.title;
       const countLabel = `${entrants.length} ${entrants.length === 1 ? "entrant" : "entrants"}`;
       $("leagueEventCount").textContent = countLabel;
-      $("leagueEventMeta").textContent = `Starts ${formatLeagueUtc(lineup.startsAt)}\nEntries close ${formatLeagueUtc(lineup.cutoffAt)}`;
+      updateCopilotRoyaleClock(false);
+      if (!leagueTickTimer && leagueOpen && typeof setInterval === "function") {
+        leagueTickTimer = setInterval(() => {
+          if (!leagueOpen) { clearInterval(leagueTickTimer); leagueTickTimer = null; return; }
+          updateCopilotRoyaleClock(true);
+        }, 1000);
+      }
       const listEl = $("leagueEntrants");
       const emptyEl = $("leagueEmpty");
       if (entrants.length === 0) {
