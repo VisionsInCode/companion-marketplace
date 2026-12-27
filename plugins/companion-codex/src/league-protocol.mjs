@@ -568,10 +568,44 @@ export function createLeagueProtocol({
       }
     }
 
+    let settledMatch = null;
+    if (lineup?.eventId && typeof client.getMatch === 'function') {
+      const startMs = Date.parse(lineup.startsAt);
+      if (Number.isFinite(startMs) && nowMs >= startMs) {
+        const matchResult = await client.getMatch(lineup.eventId, { signal: stop.signal })
+          .catch(() => ({ status: 'unavailable', match: null }));
+        if (matchResult.status === 'ok' && matchResult.match) {
+          const m = matchResult.match;
+          settledMatch = {
+            matchId: m.matchId,
+            title: typeof m.title === 'string' && m.title.trim() ? m.title.trim().slice(0, 120) : lineup.title,
+            replayUrl: new URL(`/matches/${encodeURIComponent(m.matchId)}`, client.apiOrigin).toString(),
+            podium: [...m.placements]
+              .sort((a, b) => Number(a.placement) - Number(b.placement))
+              .slice(0, 3)
+              .map(p => ({
+                companionId: String(p.companionId ?? ''),
+                name: typeof p.name === 'string' ? p.name.trim().slice(0, 80) : '',
+                placement: Number(p.placement),
+              })),
+            ownPlacement: effectiveLink && !authExpired
+              ? (m.placements.find(p => p.companionId === effectiveLink.companionId)?.placement ?? null)
+              : null,
+          };
+          if (!marksSync && effectiveLink && !authExpired && localCompanionId) {
+            marksSync = await syncCompanionMarks(effectiveLink, localCompanionId).catch(() => ({
+              status: 'unavailable', synced: 0, trophies: 0, medals: 0, plasters: 0, updated: false,
+            }));
+          }
+        }
+      }
+    }
+
     const profileUrl = effectiveLink ? client.publicProfileUrl(effectiveLink.companionId) : null;
     return {
       status: lineupResult.status,
       lineup,
+      settledMatch,
       publicEventUrl,
       link: sanitizeLeagueLink(effectiveLink, { authExpired, publicEventUrl, profileUrl }),
       owner: owner ? {

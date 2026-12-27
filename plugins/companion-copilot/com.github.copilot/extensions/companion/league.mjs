@@ -501,10 +501,40 @@ export function createLeague({
             }
         }
 
+        let settledMatch = null;
+        const startMs = Date.parse(lineup.startsAt);
+        if (Number.isFinite(startMs) && Date.now() >= startMs) {
+            try {
+                const matchRes = await apiRequest(`/api/v1/matches/${encodeURIComponent(lineup.eventId)}`);
+                if (matchRes.status === 200 && matchRes.data && typeof matchRes.data === "object" && typeof matchRes.data.matchId === "string" && Array.isArray(matchRes.data.placements)) {
+                    const matchId = matchRes.data.matchId;
+                    settledMatch = {
+                        matchId,
+                        title: typeof matchRes.data.title === "string" && matchRes.data.title.trim() ? matchRes.data.title.trim().slice(0, 120) : lineup.title,
+                        replayUrl: new URL(`/matches/${encodeURIComponent(matchId)}`, apiOrigin).toString(),
+                        podium: [...matchRes.data.placements]
+                            .sort((a, b) => Number(a.placement) - Number(b.placement))
+                            .slice(0, 3)
+                            .map((p) => ({
+                                companionId: String(p.companionId ?? ""),
+                                name: typeof p.name === "string" ? p.name.trim().slice(0, 80) : "",
+                                placement: Number(p.placement),
+                            })),
+                        ownPlacement: link && !authRequired
+                            ? (matchRes.data.placements.find((p) => p.companionId === link.companionId)?.placement ?? null)
+                            : null,
+                    };
+                }
+            } catch {
+                // Settled match lookup is fail-soft.
+            }
+        }
+
         return {
             status: "ok",
             error: null,
             lineup,
+            settledMatch,
             link: sanitizeLink(link),
             owner,
             ownerError,

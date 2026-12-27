@@ -579,6 +579,26 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     }
   }
 
+  async function getMatch(matchId, options = {}) {
+    if (typeof matchId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(matchId)) {
+      return { status: 'not-found', match: null };
+    }
+    try {
+      const response = await send('GET', `/api/v1/matches/${encodeURIComponent(matchId)}`, options);
+      if (!response.ok) {
+        await response.body?.cancel?.();
+        return response.status === 404 ? { status: 'not-found', match: null } : { status: 'unavailable', match: null };
+      }
+      const data = await readBoundedJson(response);
+      if (!data || typeof data !== 'object' || typeof data.matchId !== 'string' || !Array.isArray(data.placements)) {
+        return { status: 'unavailable', match: null };
+      }
+      return { status: 'ok', match: data };
+    } catch {
+      return { status: 'unavailable', match: null };
+    }
+  }
+
   async function createPairing({ localCompanionId, name, animal, portraitKey, appearancePack }, options = {}) {
     const cleanName = cleanPublicString(name, 80);
     if (typeof localCompanionId !== 'string' || !COMPANION_ID.test(localCompanionId) ||
@@ -1113,6 +1133,7 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     publicProfileUrl,
     challengesUrl: () => new URL('/challenges', origin).toString(),
     getLineup,
+    getMatch,
     getCompanionMarks,
     syncMarks,
     createPairing,

@@ -420,6 +420,40 @@ export function createLeagueService({
       marksSync = await syncMarks();
     }
 
+    let settledMatch = null;
+    if (lineup?.eventId) {
+      const startMs = Date.parse(lineup.startsAt);
+      if (Number.isFinite(startMs) && now().valueOf() >= startMs) {
+        try {
+          const matchRes = await requestJson('GET', `/api/v1/matches/${encodeURIComponent(lineup.eventId)}`);
+          if (matchRes.ok && isObject(matchRes.json) && typeof matchRes.json.matchId === 'string' && Array.isArray(matchRes.json.placements)) {
+            const matchId = matchRes.json.matchId;
+            settledMatch = {
+              matchId,
+              title: cleanText(matchRes.json.title ?? lineup.title, 120),
+              replayUrl: new URL(`/matches/${encodeURIComponent(matchId)}`, origin).toString(),
+              podium: [...matchRes.json.placements]
+                .sort((a, b) => Number(a.placement) - Number(b.placement))
+                .slice(0, 3)
+                .map(p => ({
+                  companionId: String(p.companionId ?? ''),
+                  name: cleanText(p.name ?? '', 80),
+                  placement: Number(p.placement),
+                })),
+              ownPlacement: link && !authExpired
+                ? (matchRes.json.placements.find(p => p.companionId === link.companionId)?.placement ?? null)
+                : null,
+            };
+            if (!marksSync && link && !authExpired) {
+              marksSync = await syncMarks();
+            }
+          }
+        } catch {
+          // Settled match lookup is fail-soft.
+        }
+      }
+    }
+
     let lifeSummary = null;
     if (link && !authExpired) {
       try {
@@ -446,6 +480,7 @@ export function createLeagueService({
       status: lineupRes.status,
       ...(lineupRes.errorDetail ? { errorDetail: lineupRes.errorDetail } : {}),
       lineup,
+      settledMatch,
       publicEventUrl: eventUrl,
       link: sanitizeLink(link, origin, { authExpired, publicEventUrl: eventUrl }),
       owner,
