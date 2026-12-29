@@ -8,7 +8,8 @@ import { chmod, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { cleanDate, cleanText, MARK_KINDS, TIERS } from "./battle-marks.mjs";
 import { patiently, withLock, writeFileAtomic } from "./file-lock.mjs";
-import { AVATAR_LOOK_SETTING } from "./settings-store.mjs";
+import { AVATAR_LOOK_SETTING, WARDROBE_SETTING } from "./settings-store.mjs";
+import { normalizeWardrobe, toCompactWardrobe } from "./avatar/wardrobe-style.mjs";
 
 export const DEFAULT_LEAGUE_API_ORIGIN = "https://companionleague.dev";
 export const LEAGUE_LINK_SCHEMA_VERSION = 1;
@@ -93,6 +94,18 @@ export function parseAvatarLooks(raw) {
         }
     }
     return out;
+}
+
+export function wardrobeFromSettings(values = {}) {
+    const raw = values?.[WARDROBE_SETTING];
+    if (typeof raw === "string" && raw.trim()) {
+        try {
+            return normalizeWardrobe(JSON.parse(raw));
+        } catch {
+            return normalizeWardrobe(null);
+        }
+    }
+    return normalizeWardrobe(raw);
 }
 
 export function companionAppearanceFromSettings(values = {}) {
@@ -890,6 +903,97 @@ export function createLeague({
         return run;
     }
 
+    let settingsSyncActive = null;
+    let settingsSyncQueued = false;
+
+    function sanitizeRemoteSettings(raw, expectedId) {
+        if (!isObject(raw) || raw.companionId !== expectedId) return null;
+        const name = cleanText(raw.name ?? "", 80);
+        if (!name || !KNOWN_ANIMALS.includes(raw.animal) || !isPortraitKey(raw.portraitKey)) return null;
+        return {
+            companionId: raw.companionId,
+            name,
+            animal: raw.animal,
+            portraitKey: raw.portraitKey,
+            openToChallenges: raw.openToChallenges === true,
+            look: raw.look === "classic" ? "classic" : "illustrated",
+            view: raw.view === "head" ? "head" : "upper",
+            season: typeof raw.season === "string" ? raw.season : "auto",
+            showMarks: raw.showMarks !== false,
+            wardrobe: normalizeWardrobe(raw.wardrobe),
+            harnesses: Array.isArray(raw.harnesses) ? raw.harnesses.filter((h) => typeof h === "string" && ["antigravity", "codex", "copilot"].includes(h)) : [],
+            updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null,
+        };
+    }
+
+    async function getSettings() {
+        if (!apiOrigin) return null;
+        const link = await readMatchingLink();
+        if (!link) return null;
+        try {
+            const res = await apiRequest(`/api/v1/companions/${encodeURIComponent(link.companionId)}/settings`, {
+                bearerToken: link.deviceToken,
+            });
+            if (res.status === 200 && isObject(res.data)) {
+                return sanitizeRemoteSettings(res.data, link.companionId);
+            }
+            return null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function runSettingsSyncOnce() {
+        if (!apiOrigin) return { skipped: true };
+        const link = await readMatchingLink();
+        if (!link) return { skipped: true, reason: "not-linked" };
+        const values = await readSettings().catch(() => ({}));
+        const profile = companionAppearanceFromSettings(values);
+        const wardrobe = wardrobeFromSettings(values);
+        const res = await apiRequest(`/api/v1/companions/${encodeURIComponent(link.companionId)}/settings`, {
+            method: "PATCH",
+            bearerToken: link.deviceToken,
+            body: {
+                ...(profile.name ? { name: profile.name } : {}),
+                animal: profile.animal,
+                portraitKey: profile.portraitKey,
+                appearancePack: profile.appearancePack,
+                look: profile.look,
+                view: values["voice-spike-avatar-view"] === "upper" ? "upper" : "head",
+                season: typeof values["voice-spike-holiday"] === "string" && values["voice-spike-holiday"] ? values["voice-spike-holiday"] : "auto",
+                showMarks: values["voice-spike-marks"] !== "off",
+                wardrobe,
+            },
+        });
+        if (res.status !== 200 || !isObject(res.data)) {
+            return { synced: false, status: res.status };
+        }
+        return { synced: true, remoteSettings: sanitizeRemoteSettings(res.data, link.companionId) };
+    }
+
+    function syncSettings() {
+        if (settingsSyncActive) {
+            settingsSyncQueued = true;
+            return settingsSyncActive;
+        }
+        const run = (async () => {
+            let last = { skipped: true };
+            do {
+                settingsSyncQueued = false;
+                try {
+                    last = await runSettingsSyncOnce();
+                } catch {
+                    last = { synced: false };
+                }
+            } while (settingsSyncQueued);
+            return last;
+        })().finally(() => {
+            if (settingsSyncActive === run) settingsSyncActive = null;
+        });
+        settingsSyncActive = run;
+        return run;
+    }
+
     async function executeSyncMarks() {
         if (!apiOrigin) return { status: 503, body: { synced: false, error: configError } };
         const link = await readMatchingLink();
@@ -1429,12 +1533,13 @@ export function createLeague({
         }
     }
 
-    async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, rivalCompanionId = null, seed = null } = {}) {
+    async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, rivalCompanionId = null, seed = null, wardrobe = null } = {}) {
         if (configError || !apiOrigin) {
             return { status: 200, body: { status: "offline" } };
         }
         const link = await readMatchingLink();
         const safeAnimal = KNOWN_ANIMALS.includes(animal) ? animal : DEFAULT_ANIMAL;
+        const resolvedWardrobe = wardrobe ? toCompactWardrobe(wardrobe) : toCompactWardrobe(wardrobeFromSettings(await readSettings().catch(() => ({}))));
         const payload = {
             ...(link ? { companionId: link.companionId } : { animal: safeAnimal, name: cleanText(name || "Companion", 80) || "Companion" }),
             ...(typeof variationId === "string" && variationId.trim() ? { variationId: variationId.trim().slice(0, 64) } : {}),
@@ -1442,6 +1547,7 @@ export function createLeague({
             warmedUp: warmedUp === true,
             ...(typeof rivalCompanionId === "string" && isLeagueId(rivalCompanionId) ? { rivalCompanionId } : {}),
             ...(typeof seed === "string" && seed.trim() ? { seed: seed.trim().slice(0, 64) } : {}),
+            ...(resolvedWardrobe ? { wardrobe: resolvedWardrobe } : {}),
         };
         try {
             const res = await apiRequest("/api/v1/matches/spar", { method: "POST", body: payload });
@@ -1488,6 +1594,8 @@ export function createLeague({
         unlink,
         enterEvent,
         syncAppearance,
+        getSettings,
+        syncSettings,
         syncMarks,
         equipCoaching,
         runQuickSpar,
@@ -1505,15 +1613,25 @@ export function createLeague({
 export async function handleLeagueRequest(req, res, url, { league, playStore, readJson, sendJson, openExternalUrl, body: preloadedBody }) {
     if (!url.pathname.startsWith("/league/")) return false;
 
+    if (req.method === "GET" && url.pathname === "/league/settings") {
+        const remoteSettings = typeof league.getSettings === "function"
+            ? await league.getSettings().catch(() => null)
+            : null;
+        sendJson(res, 200, { linked: Boolean(remoteSettings), remoteSettings });
+        return true;
+    }
+
     if (req.method === "GET" && url.pathname === "/league/lineup") {
         const eventId = url.searchParams.get("eventId") || undefined;
         const data = await league.getLineup({ eventId });
         if (data.link && !data.authRequired && data.status !== "unavailable") {
             await league.syncMarks().catch(() => {});
-            const lifeSummary = typeof league.getCompanionLife === "function"
-                ? await league.getCompanionLife().catch(() => null)
-                : null;
+            const [lifeSummary, remoteSettings] = await Promise.all([
+                typeof league.getCompanionLife === "function" ? league.getCompanionLife().catch(() => null) : Promise.resolve(null),
+                typeof league.getSettings === "function" ? league.getSettings().catch(() => null) : Promise.resolve(null),
+            ]);
             if (lifeSummary) data.lifeSummary = lifeSummary;
+            if (remoteSettings) data.remoteSettings = remoteSettings;
         }
         sendJson(res, 200, data);
         return true;
@@ -1581,6 +1699,7 @@ export async function handleLeagueRequest(req, res, url, { league, playStore, re
             warmedUp: body?.warmedUp === true,
             rivalCompanionId: typeof body?.rivalCompanionId === "string" ? body.rivalCompanionId : undefined,
             seed: typeof body?.seed === "string" ? body.seed : undefined,
+            wardrobe: body?.wardrobe && typeof body.wardrobe === "object" ? body.wardrobe : undefined,
         });
         let playSummary = null;
         if (playStore) {

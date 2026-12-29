@@ -447,6 +447,24 @@ export function sanitizeCoachingTip(raw) {
   };
 }
 
+import { normalizeWardrobe, toCompactWardrobe, WARDROBE_ACCENT_IDS, WARDROBE_AURA_IDS, WARDROBE_COAT_IDS } from './handsfree/wardrobe-style.mjs';
+
+const ALLOWED_WARDROBE_ACCENTS = new Set(WARDROBE_ACCENT_IDS);
+const ALLOWED_WARDROBE_COATS = new Set(WARDROBE_COAT_IDS);
+const ALLOWED_WARDROBE_AURAS = new Set(WARDROBE_AURA_IDS);
+
+function sanitizeWardrobe(raw) {
+  if (!object(raw)) return null;
+  return normalizeWardrobe(raw);
+}
+
+function isValidWardrobePatch(raw) {
+  if (!object(raw)) return false;
+  return (raw.accent === undefined || raw.accent === null || ALLOWED_WARDROBE_ACCENTS.has(raw.accent))
+    && (raw.coat === undefined || raw.coat === null || ALLOWED_WARDROBE_COATS.has(raw.coat))
+    && (raw.aura === undefined || raw.aura === null || ALLOWED_WARDROBE_AURAS.has(raw.aura));
+}
+
 export function sanitizeCompanionSettings(raw, expectedCompanionId) {
   if (!object(raw) || raw.companionId !== expectedCompanionId) return null;
   const name = cleanPublicString(raw.name ?? '', 80);
@@ -467,6 +485,8 @@ export function sanitizeCompanionSettings(raw, expectedCompanionId) {
     view,
     season,
     showMarks: raw.showMarks !== false,
+    wardrobe: sanitizeWardrobe(raw.wardrobe),
+    harnesses: Array.isArray(raw.harnesses) ? raw.harnesses.filter(h => typeof h === 'string' && ['antigravity', 'codex', 'copilot'].includes(h)) : [],
     updatedAt: typeof raw.updatedAt === 'string' ? (cleanPublicString(raw.updatedAt, 64, { allowEmpty: true }) ?? null) : null,
   };
 }
@@ -785,6 +805,9 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     if (typeof patch.view === 'string' && ALLOWED_VIEWS.has(patch.view)) body.view = patch.view;
     if (typeof patch.season === 'string' && ALLOWED_SEASONS.has(patch.season)) body.season = patch.season;
     if (typeof patch.showMarks === 'boolean') body.showMarks = patch.showMarks;
+    if (patch.wardrobe !== undefined && isValidWardrobePatch(patch.wardrobe)) {
+      body.wardrobe = normalizeWardrobe(patch.wardrobe);
+    }
     if (Object.keys(body).length === 0) return { status: 'invalid', settings: null };
     try {
       const response = await send('PATCH', `/api/v1/companions/${encodeURIComponent(companionId)}/settings`, {
@@ -918,13 +941,15 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     }
   }
 
-  async function runQuickSpar({ companionId = null, animal = 'cat', name = 'Companion', variationId = null, cueId = null, warmedUp = false, rivalCompanionId = null } = {}, options = {}) {
+  async function runQuickSpar({ companionId = null, animal = 'cat', name = 'Companion', variationId = null, cueId = null, warmedUp = false, rivalCompanionId = null, wardrobe = null } = {}, options = {}) {
     const safeAnimal = KNOWN_ANIMAL_SET.has(animal) ? animal : 'cat';
+    const compactWardrobe = wardrobe ? toCompactWardrobe(wardrobe) : null;
     const payload = {
       ...(companionId && isLeagueId(companionId)
         ? { companionId }
         : { animal: safeAnimal, name: cleanPublicString(name, 80) ?? 'Companion' }),
       warmedUp: warmedUp === true,
+      ...(compactWardrobe ? { wardrobe: compactWardrobe } : {}),
     };
     const cleanVariation = cleanPublicString(variationId ?? '', 64, { allowEmpty: true });
     const cleanCue = cleanPublicString(cueId ?? '', 64, { allowEmpty: true });

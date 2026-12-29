@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { cleanDate, cleanText, ensureLocalCompanionId, leagueDir, mergeLeagueMarks } from './marks.mjs';
 import { ILLUSTRATED_ANIMALS, KNOWN_ANIMALS } from './profile.mjs';
 import { readJsonSafe, writeJsonAtomic } from './storage.mjs';
+import { normalizeWardrobe, toCompactWardrobe } from './wardrobe-style.mjs';
 
 export const DEFAULT_LEAGUE_API_ORIGIN = 'https://companionleague.dev';
 const MAX_ENTRANTS = 5000;
@@ -455,7 +456,9 @@ export function createLeagueService({
     }
 
     let lifeSummary = null;
+    let remoteSettings = null;
     if (link && !authExpired) {
+      remoteSettings = await getSettings();
       try {
         const lifeRes = await requestJson('GET', `/api/v1/companions/${encodeURIComponent(link.companionId)}/life`, {
           bearerToken: link.deviceToken,
@@ -486,6 +489,7 @@ export function createLeagueService({
       owner,
       ownerUnavailable,
       ...(lifeSummary ? { lifeSummary } : {}),
+      ...(remoteSettings ? { remoteSettings } : {}),
       pendingPairing: pendingPairing
         ? { pairingId: pendingPairing.pairingId, confirmUrl: pendingPairing.confirmUrl, expiresAt: pendingPairing.expiresAt }
         : null,
@@ -616,6 +620,87 @@ export function createLeagueService({
     }
   }
 
+  function sanitizeRemoteSettings(raw, expectedId) {
+    if (!isObject(raw) || raw.companionId !== expectedId) return null;
+    const name = cleanText(raw.name ?? '', 80);
+    if (!name || !KNOWN_ANIMALS.includes(raw.animal) || !PORTRAIT_KEY.test(raw.portraitKey ?? '')) return null;
+    return {
+      companionId: raw.companionId,
+      name,
+      animal: raw.animal,
+      portraitKey: raw.portraitKey,
+      openToChallenges: raw.openToChallenges === true,
+      look: raw.look === 'classic' ? 'classic' : 'illustrated',
+      view: raw.view === 'head' ? 'head' : 'upper',
+      season: typeof raw.season === 'string' ? raw.season : 'auto',
+      showMarks: raw.showMarks !== false,
+      wardrobe: normalizeWardrobe(raw.wardrobe),
+      harnesses: sanitizeHarnesses(raw.harnesses),
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
+    };
+  }
+
+  async function getSettings() {
+    const link = await readLink();
+    if (!link || authExpired) return null;
+    try {
+      const res = await requestJson('GET', `/api/v1/companions/${encodeURIComponent(link.companionId)}/settings`, {
+        bearerToken: link.deviceToken,
+      });
+      if (res.status === 401 || res.status === 403) {
+        authExpired = true;
+        return null;
+      }
+      if (res.ok && isObject(res.json)) {
+        authExpired = false;
+        return sanitizeRemoteSettings(res.json, link.companionId);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function syncSettings(profile) {
+    const link = await readLink();
+    if (!link || authExpired) return { synced: false, reason: link ? 'unauthorized' : 'not-linked' };
+    const animal = KNOWN_ANIMALS.includes(profile.avatarId) ? profile.avatarId : 'cat';
+    const appearancePack = profile.look === 'illustrated' ? buildAppearancePack(animal) : null;
+    const cleanName = cleanText(profile.companionName ?? '', 80);
+    const body = {
+      ...(cleanName ? { name: cleanName } : {}),
+      animal,
+      portraitKey: animal,
+      appearancePack,
+      look: profile.look === 'classic' ? 'classic' : 'illustrated',
+      view: profile.view === 'head' ? 'head' : 'upper',
+      season: typeof profile.season === 'string' ? profile.season : 'auto',
+      showMarks: profile.showMarks !== false,
+      wardrobe: normalizeWardrobe(profile.wardrobe),
+    };
+    try {
+      const res = await requestJson('PATCH', `/api/v1/companions/${encodeURIComponent(link.companionId)}/settings`, {
+        bearerToken: link.deviceToken,
+        body,
+      });
+      if (res.status === 401 || res.status === 403) {
+        authExpired = true;
+        return { synced: false, reason: 'unauthorized' };
+      }
+      if (res.ok && isObject(res.json)) {
+        authExpired = false;
+        const remote = sanitizeRemoteSettings(res.json, link.companionId);
+        if (remote && (link.name !== remote.name || link.portraitKey !== remote.portraitKey)) {
+          await saveLink({ ...link, name: remote.name, portraitKey: remote.portraitKey, appearancePack });
+        }
+        return { synced: true, remoteSettings: remote };
+      }
+      return { synced: false, reason: 'unavailable' };
+    } catch {
+      return { synced: false, reason: 'offline' };
+    }
+  }
+
   async function syncAppearance(profile) {
     const link = await readLink();
     if (!link || authExpired) return;
@@ -669,9 +754,10 @@ export function createLeagueService({
     }
   }
 
-  async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, rivalCompanionId = null, seed = null } = {}) {
+  async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, rivalCompanionId = null, seed = null, wardrobe = null } = {}) {
     const link = await readLink();
     const safeAnimal = KNOWN_ANIMALS.includes(animal) ? animal : 'cat';
+    const compactWardrobe = wardrobe ? toCompactWardrobe(wardrobe) : null;
     const body = {
       ...(link && !authExpired ? { companionId: link.companionId } : { animal: safeAnimal, name: cleanText(name || 'Companion', 80) || 'Companion' }),
       ...(typeof variationId === 'string' && variationId.trim() ? { variationId: variationId.trim() } : {}),
@@ -679,6 +765,7 @@ export function createLeagueService({
       warmedUp: warmedUp === true,
       ...(typeof rivalCompanionId === 'string' && LEAGUE_ID.test(rivalCompanionId) ? { rivalCompanionId } : {}),
       ...(typeof seed === 'string' && seed.trim() ? { seed: seed.trim().slice(0, 64) } : {}),
+      ...(compactWardrobe ? { wardrobe: compactWardrobe } : {}),
     };
     try {
       const res = await requestJson('POST', '/api/v1/matches/spar', { body });
@@ -724,6 +811,7 @@ export function createLeagueService({
           harnesses: sanitizeHarnesses(c.harnesses),
           openToChallenges: c.openToChallenges !== false,
           isSeeded: c.isSeeded === true,
+          wardrobe: c.wardrobe && isObject(c.wardrobe) ? toCompactWardrobe(c.wardrobe) : null,
           headToHead: sanitizeRivalRecord(c.headToHead, origin),
           pendingChallenge: sanitizePendingSummary(c.pendingChallenge, origin),
         }))
@@ -943,6 +1031,8 @@ export function createLeagueService({
     enterEvent,
     syncMarks,
     syncAppearance,
+    getSettings,
+    syncSettings,
     equipCoaching,
     runQuickSpar,
     listChallenges,

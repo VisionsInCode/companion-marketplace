@@ -799,12 +799,18 @@ export function initCompanionPlayUI({
 
     let sparData = null;
     let modeLabel = "Local spar";
+    let localWardrobe = null;
+    try {
+      const rawW = localStorage.getItem("voice-spike-wardrobe");
+      if (rawW) localWardrobe = JSON.parse(rawW);
+    } catch {}
     try {
       const res = await apiPost("/league/spar", {
         animal, name, variationId, cueId,
         warmedUp: playState.warmedUpThisWeek === true,
         rivalCompanionId: rivalId,
         scoutingNote: info.scoutingNote,
+        ...(localWardrobe ? { wardrobe: localWardrobe } : {}),
       });
       if (res?.play) {
         playState = res.play;
@@ -825,6 +831,9 @@ export function initCompanionPlayUI({
         warmedUp: playState.warmedUpThisWeek === true,
         rival: rivalObj,
       });
+      if (localWardrobe && sparData?.participants?.[0]) {
+        sparData.participants[0].wardrobe = localWardrobe;
+      }
       void logPlay("spar", { warmedUp: true, scoutingNote: info.scoutingNote });
     }
 

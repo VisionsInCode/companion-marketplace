@@ -10,6 +10,7 @@ export const DIARY_SETTING = "voice-spike-diary";
 export const VOICE_SETTING = "voice-spike-voice-enabled";
 export const READ_ALOUD_SETTING = "voice-spike-read-aloud";
 export const AVATAR_LOOK_SETTING = "voice-spike-avatar-look";
+export const WARDROBE_SETTING = "voice-spike-wardrobe";
 export const PICKED_SETTING = "voice-spike-companion-picked";
 export const SETTING_KEYS = Object.freeze([
     VOICE_SETTING,
@@ -34,6 +35,7 @@ export const SETTING_KEYS = Object.freeze([
     "voice-spike-avatar-model",
     "voice-spike-avatar-view",
     "voice-spike-holiday",
+    WARDROBE_SETTING,
     "voice-spike-marks",
     DIARY_SETTING,
     "voice-spike-loyal",

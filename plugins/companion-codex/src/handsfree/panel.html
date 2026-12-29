@@ -53,6 +53,53 @@
     :root[data-profile-onboarding="true"] .workspace { display: block; max-width: 530px; margin: auto; }
     :root[data-profile-onboarding="true"] .settings > :not(#tools) { display: none !important; }
     .stage { overflow: hidden; background: transparent; color: var(--ink); border-radius: 20px; }
+    [data-coat-tint="warm"] { filter: sepia(0.36) saturate(1.42) brightness(1.04); }
+    [data-coat-tint="ginger"] { filter: sepia(0.48) hue-rotate(-14deg) saturate(1.65) brightness(0.99); }
+    [data-coat-tint="cool"] { filter: sepia(0.34) hue-rotate(175deg) saturate(1.24) brightness(1.05); }
+    [data-coat-tint="midnight"] { filter: brightness(0.72) contrast(1.14) sepia(0.22) hue-rotate(192deg) saturate(1.18); }
+    [data-coat-tint="cream"] { filter: brightness(1.13) saturate(0.62) sepia(0.18); }
+    [data-coat-tint="rosy"] { filter: sepia(0.36) hue-rotate(-40deg) saturate(1.48) brightness(1.04); }
+    [data-coat-tint="lavender"] { filter: sepia(0.34) hue-rotate(232deg) saturate(1.28) brightness(1.03); }
+    [data-coat-tint="mint"] { filter: sepia(0.42) hue-rotate(102deg) saturate(0.88) brightness(1.04); }
+    .stage[data-accent="berry"] { box-shadow: inset 0 0 0 2px rgba(239, 108, 138, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(239, 108, 138, 0.14), transparent 72%); }
+    .stage[data-accent="gold"] { box-shadow: inset 0 0 0 2px rgba(255, 210, 76, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 210, 76, 0.14), transparent 72%); }
+    .stage[data-accent="sky"] { box-shadow: inset 0 0 0 2px rgba(99, 184, 255, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(99, 184, 255, 0.14), transparent 72%); }
+    .stage[data-accent="plum"] { box-shadow: inset 0 0 0 2px rgba(185, 136, 224, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(185, 136, 224, 0.14), transparent 72%); }
+    .stage[data-accent="coral"] { box-shadow: inset 0 0 0 2px rgba(255, 143, 107, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 143, 107, 0.14), transparent 72%); }
+    .stage[data-accent="teal"] { box-shadow: inset 0 0 0 2px rgba(69, 199, 206, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(69, 199, 206, 0.14), transparent 72%); }
+    .stage[data-accent="charcoal"] { box-shadow: inset 0 0 0 2px rgba(138, 154, 168, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(138, 154, 168, 0.14), transparent 72%); }
+    .style-picker { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); margin-top: 8px; }
+    .style-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .style-picker-head strong { font-size: 13px; }
+    .style-sync-note { font-size: 11.5px; color: var(--muted); }
+    .style-group { display: grid; gap: 5px; }
+    .style-group-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .style-swatch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .style-swatch-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 2px; border-radius: 999px; border: 2px solid transparent; background: transparent; display: grid; place-items: center; cursor: pointer; flex: none; }
+    .style-swatch-btn[aria-pressed="true"] { border-color: var(--ink); }
+    .style-swatch-btn:focus-visible, .style-aura-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .style-swatch-dot { width: 24px; height: 24px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.25); display: block; flex: none; }
+    .style-coat-default { background: linear-gradient(135deg, #f3e8d2 0%, #c8b698 100%); }
+    .style-coat-warm { background: linear-gradient(135deg, #ffe3a6 0%, #dfa145 100%); }
+    .style-coat-ginger { background: linear-gradient(135deg, #ffd1a3 0%, #d46d34 100%); }
+    .style-coat-cool { background: linear-gradient(135deg, #e1f2fc 0%, #83b4d8 100%); }
+    .style-coat-midnight { background: linear-gradient(135deg, #525e7a 0%, #242b3d 100%); }
+    .style-coat-cream { background: linear-gradient(135deg, #fffdf6 0%, #e7decb 100%); }
+    .style-coat-rosy { background: linear-gradient(135deg, #fcd8e2 0%, #de8ba4 100%); }
+    .style-coat-lavender { background: linear-gradient(135deg, #e8dcf8 0%, #a586d6 100%); }
+    .style-coat-mint { background: linear-gradient(135deg, #daf4e8 0%, #6fc29f 100%); }
+    .style-accent-forest { background: #4fae78; }
+    .style-accent-berry { background: #ef6c8a; }
+    .style-accent-gold { background: #ffd24c; }
+    .style-accent-sky { background: #63b8ff; }
+    .style-accent-plum { background: #b988e0; }
+    .style-accent-coral { background: #ff8f6b; }
+    .style-accent-teal { background: #45c7ce; }
+    .style-accent-charcoal { background: #8a9aa8; }
+    .style-aura-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+    .style-aura-btn { min-height: 32px; min-width: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; line-height: 1.3; cursor: pointer; }
+    .style-aura-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on); font-weight: 600; }
+    .style-aura-btn:disabled { opacity: 0.48; cursor: not-allowed; }
     .segmented { display: inline-flex; flex-shrink: 0; gap: 2px; padding: 3px; border-radius: 11px; background: var(--surface); }
     .segmented button { min-width: 53px; min-height: 44px; padding: 7px 10px; border: 0; border-radius: 8px; color: var(--muted); font-size: 12px; }
     .segmented button[aria-pressed="true"] { background: var(--field); color: var(--ink); box-shadow: 0 1px 3px #29352514; }
@@ -946,6 +993,24 @@
         <p class="field-help">Only while idle. Off during voice and meetings. Resets when the panel closes.</p>
         <label class="field"><span class="field-label">Seasonal appearance</span><select id="season-select" aria-describedby="season-help" disabled><option value="auto">Automatic · local calendar</option><option value="off">Off</option><option value="st-nicholas">St Nicholas</option><option value="christmas">Christmas</option><option value="lucia">Lucia</option><option value="new-year">New Year</option><option value="valentine">Valentine</option><option value="easter">Easter</option><option value="midsummer">Midsummer</option><option value="halloween">Halloween</option></select></label>
         <p id="season-help" class="field-help">Automatic follows this computer's date: Christmas and snow 1–26 December, with St Nicholas headwear on 6 December and Lucia on 13 December; New Year 31 December–1 January; Valentine 14 February; Western Easter Friday–Monday; Midsummer weekend; Halloween 24 October–1 November. Manual Christmas, St Nicholas and Lucia include snow.</p>
+        <div id="style-picker" class="style-picker" role="group" aria-labelledby="style-picker-title">
+          <div class="style-picker-head">
+            <strong id="style-picker-title">Style · Coat, Color &amp; Aura</strong>
+            <span id="style-sync-note" class="style-sync-note" role="status"></span>
+          </div>
+          <div class="style-group">
+            <span class="style-group-label">Coat</span>
+            <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Coat color"></div>
+          </div>
+          <div class="style-group">
+            <span class="style-group-label">Signature color</span>
+            <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Signature color"></div>
+          </div>
+          <div class="style-group">
+            <span class="style-group-label">Aura</span>
+            <div id="style-aura-grid" class="style-aura-grid" role="group" aria-label="Floating aura"></div>
+          </div>
+        </div>
         <div id="battle-marks-setting" hidden>
           <label class="shelf-setting"><input id="show-battle-marks" type="checkbox" aria-describedby="battle-marks-info" checked disabled> Show battle marks</label>
           <p id="battle-marks-info" class="field-help" role="status"></p>
@@ -1109,6 +1174,7 @@
       /* __ILLUSTRATED_LION__ */
       /* __ILLUSTRATED_PENGUIN__ */
       /* __ILLUSTRATED_PANDA__ */
+      /* __WARDROBE_STYLE__ */
       /* __PLAY_MODULE__ */
       const PROTOCOL = '2026-01-26', RPC_TIMEOUT = 12000, AUDIO_TIMEOUT = 8000;
       const MODEL_SHA256 = '0358f68989b5861f9b7d18871b010fa6cbf88a53bda4954a954d8c548bbcf251';
@@ -1116,7 +1182,7 @@
       const elements = Object.fromEntries(['about-companion', 'about-running', 'about-installed', 'about-status', 'about-refresh', 'phase', 'presence', 'brand-mark', 'conversation-activity', 'reconnect-activity', 'bound-chat', 'avatar', 'helpers', 'avatar-select', 'view-head', 'view-body', 'voice-select', 'voice-help', 'settings-status', 'companion-title', 'user-name', 'companion-name', 'save-names', 'names-status', 'names-instruction', 'name-instruction', 'loyal', 'loyal-state', 'loyal-status', 'loyal-enroll', 'loyal-add', 'loyal-check', 'loyal-cancel', 'loyal-forget', 'loyal-forget-cancel', 'loyal-profile', 'loyal-prompt', 'loyal-threshold-field', 'loyal-threshold', 'loyal-threshold-value', 'loyal-threshold-help', 'status', 'send-banner', 'voice', 'stop', 'play', 'resume-audio', 'mic-test', 'saved', 'model-summary', 'thread', 'expected-model', 'execution-model', 'connection-status', 'transcript', 'input-section', 'input-text', 'final-section', 'final-text', 'refresh-status', 'voice-setup', 'setup-status', 'setup-progress', 'setup-download', 'setup-items', 'setup-install', 'setup-cancel', 'setup-check', 'setup-engine', 'wake-mode', 'speech-language', 'wake-help', 'wake-notice', 'capture-state', 'capture-status', 'capture-photo', 'capture-screen', 'capture-preview', 'capture-path', 'activity-receipt', 'activity-text'].map(id => [id, document.getElementById(id)]));
       const put = (id, value) => { elements[id].textContent = value; };
       for (const id of ['avatar-look-field', 'avatar-look', 'avatar-animation-field', 'avatar-animation', 'avatar-preview', 'avatar-preview-status', 'season-select', 'season-snow', 'marketplace-setup', 'marketplace-setup-start', 'speech-language-help', 'speech-language-auto']) elements[id] = document.getElementById(id);
-      for (const id of ['stage', 'profile-setup', 'profile-form', 'animal-picker', 'profile-name', 'profile-look', 'profile-art', 'profile-greeting', 'profile-traits', 'profile-intro', 'save-profile', 'profile-status', 'avatar-visibility', 'show-avatar', 'show-avatar-label',
+      for (const id of ['stage', 'style-picker', 'style-coat-grid', 'style-accent-grid', 'style-aura-grid', 'style-sync-note', 'profile-setup', 'profile-form', 'animal-picker', 'profile-name', 'profile-look', 'profile-art', 'profile-greeting', 'profile-traits', 'profile-intro', 'save-profile', 'profile-status', 'avatar-visibility', 'show-avatar', 'show-avatar-label',
         'voice-entry', 'voice-entry-title', 'voice-entry-help', 'talk-summary', 'talk-state', 'read-replies', 'read-replies-status', 'read-replies-voice-help', 'enable-voice', 'meeting-status', 'meeting-download', 'meeting-start', 'meeting-download-files', 'meeting-continue', 'meeting-stop', 'meeting-file', 'capture-cancel', 'play-summary']) elements[id] = document.getElementById(id);
       for (const id of ['avatar-scene', 'work-reaction', 'personalization-summary', 'avatar-summary-title', 'avatar-summary-state', 'your-name-state', 'meeting-summary-state',
         'companion-name-label', 'save-companion-name', 'companion-name-status', 'companion-name-instruction', 'companion-instruction', 'battle-shelf', 'battle-trophy', 'battle-trophy-icon', 'battle-trophy-count',
@@ -1226,8 +1292,13 @@
         penguin: [['bellySlide', 'Belly Slide'], ['frostFlurry', 'Frost Flurry'], ['flipperParry', 'Flipper Parry']],
       };
       let avatarAnimSpecies = 'bear';
+      const validWardrobe = value => value && typeof value === 'object' && !Array.isArray(value)
+        && (value.accent === undefined || WARDROBE_ACCENT_IDS.includes(value.accent))
+        && (value.coat === undefined || WARDROBE_COAT_IDS.includes(value.coat))
+        && (value.aura === undefined || WARDROBE_AURA_IDS.includes(value.aura));
       const validAppearance = next => next && Object.hasOwn(animalLabels, next.avatarId) && ['head', 'upper'].includes(next.view) &&
-        (next.season === undefined || APPEARANCE_SEASONS.includes(next.season)) && (next.look === undefined || avatarLooks.includes(next.look));
+        (next.season === undefined || APPEARANCE_SEASONS.includes(next.season)) && (next.look === undefined || avatarLooks.includes(next.look)) &&
+        (next.wardrobe === undefined || validWardrobe(next.wardrobe));
       const supportsIllustrated = animal => animal === 'cat' || Object.hasOwn(illustratedSpecies, animal);
       const usesIllustrated = value => supportsIllustrated(value.avatarId) && value.look === 'illustrated';
       const validProfile = value => value && ['onboarded', 'avatarEnabled', 'voiceEnabled'].every(key => typeof value[key] === 'boolean') &&
@@ -1278,6 +1349,7 @@
       let leagueData = null, leaguePairing = null, leagueLoading = false, leagueActionPending = false, leaguePollTimer = null;
       let royaleTickTimer = null, lastRoyaleAutoPollMs = 0, lastRoyalePhase = '', royalePodiumRevealedMatchId = '';
       let leagueRequestSeq = 0, leagueActionStatus = '', leagueActionCopied = false, leagueShowShareUrl = false, leagueRenderedKey = '';
+      let styleSyncNote = '', lastAutoSyncedWardrobeKey = '';
       const conversationStates = new Set(['idle', 'thinking', 'working', 'responding', 'done', 'interrupted', 'unknown']);
       const activeConversationStates = new Set(['thinking', 'working', 'responding']);
       const conversationDoneMs = 6000, conversationStaleMs = 300000, questionWritingMs = 8000;
@@ -1401,6 +1473,7 @@
             sampleSpeech: updateMouth,
             draw(pose, options) {
               avatar.draw(pose, options);
+              syncSvgAura(avatar, appearance.wardrobe, document);
               drawStory(next.avatarId, options.scene, options, pose.personality);
               if (elements.avatar.dataset.pose !== options.scene) {
                 elements.avatar.dataset.pose = options.scene;
@@ -1425,6 +1498,7 @@
             sampleSpeech: updateMouth,
             draw(clip, progress, options) {
               avatar.draw(clip, progress, options);
+              syncSvgAura(avatar, appearance.wardrobe, document);
               drawStory('cat', clip, options, options.personality);
               if (elements.avatar.dataset.pose !== clip) elements.avatar.dataset.pose = clip;
               return avatar.svg.dataset.idleScene;
@@ -1799,8 +1873,13 @@
             if (!illustratedMotion) avatar.setView(next.view);
           }
           appearance = { avatarId: next.avatarId, view: next.view,
-            ...(APPEARANCE_SEASONS.includes(next.season) ? { season: next.season } : {}), ...(next.look === undefined ? {} : { look: next.look }) };
+            ...(APPEARANCE_SEASONS.includes(next.season) ? { season: next.season } : {}),
+            ...(next.look === undefined ? {} : { look: next.look }),
+            ...(next.wardrobe === undefined ? {} : { wardrobe: normalizeWardrobe(next.wardrobe) }) };
         }
+        if (elements['stage']?.dataset) elements['stage'].dataset.accent = normalizeWardrobe(appearance.wardrobe).accent;
+        applySvgWardrobe(avatar, appearance.wardrobe, document);
+        renderStylePicker();
         elements['season-select'].value = appearance.season ?? 'auto';
         elements['avatar-select'].value = appearance.avatarId;
         elements['avatar-look'].value = appearance.look ?? 'classic';
@@ -1860,8 +1939,95 @@
         }
       }
       function selectAppearance(changes) {
-        const { avatarId, view, season } = appearance;
-        return selectPreference('select-appearance', { avatarId, view, ...(season === undefined ? {} : { season }), ...changes });
+        const { avatarId, view, season, wardrobe } = appearance;
+        return selectPreference('select-appearance', {
+          avatarId,
+          view,
+          ...(season === undefined ? {} : { season }),
+          ...(wardrobe === undefined ? {} : { wardrobe: normalizeWardrobe(wardrobe) }),
+          ...changes,
+        });
+      }
+      function styleUnlockContext() {
+        const marks = Array.isArray(battleMarks?.marks) ? battleMarks.marks : [];
+        const hasTrophy = marks.some(m => m.kind === 'trophy' || m.kind === 'medal');
+        const wonAny = marks.some(m => m.kind === 'trophy' || m.tier === 'gold' || /won|1st/i.test(m.result || ''));
+        const podiumAny = marks.some(m => ['gold', 'silver', 'bronze'].includes(m.tier));
+        return {
+          connectedTool: true,
+          enteredRoyale: Boolean(leagueData?.owner?.isEntered || hasTrophy),
+          playedMatch: Boolean(marks.length > 0 || (playState?.totalSpars ?? 0) > 0),
+          podiumFinish: Boolean(podiumAny),
+          wonMatch: Boolean(wonAny),
+        };
+      }
+      function renderStylePicker() {
+        const coatGrid = elements['style-coat-grid'];
+        const accentGrid = elements['style-accent-grid'];
+        const auraGrid = elements['style-aura-grid'];
+        if (!coatGrid || !accentGrid || !auraGrid) return;
+        const currentStyle = normalizeWardrobe(appearance.wardrobe);
+        const ctx = styleUnlockContext();
+        coatGrid.replaceChildren(...WARDROBE_COATS.map(coat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'style-swatch-btn';
+          btn.title = coat.label;
+          btn.setAttribute('aria-label', `${coat.label} coat`);
+          btn.setAttribute('aria-pressed', String(currentStyle.coat === coat.id));
+          const dot = document.createElement('span');
+          dot.className = `style-swatch-dot style-coat-${coat.id}`;
+          dot.setAttribute('aria-hidden', 'true');
+          btn.appendChild(dot);
+          btn.addEventListener('click', () => {
+            const nextStyle = { ...currentStyle, coat: coat.id };
+            styleSyncNote = current?.leagueLinked ? 'Syncing with Companion League…' : 'Saved locally';
+            if (elements['stage']?.dataset) elements['stage'].dataset.accent = nextStyle.accent;
+            applySvgWardrobe(avatar, nextStyle, document);
+            void selectAppearance({ wardrobe: nextStyle });
+          });
+          return btn;
+        }));
+        accentGrid.replaceChildren(...WARDROBE_ACCENTS.map(accent => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'style-swatch-btn';
+          btn.title = accent.label;
+          btn.setAttribute('aria-label', `${accent.label} signature color`);
+          btn.setAttribute('aria-pressed', String(currentStyle.accent === accent.id));
+          const dot = document.createElement('span');
+          dot.className = `style-swatch-dot style-accent-${accent.id}`;
+          dot.setAttribute('aria-hidden', 'true');
+          btn.appendChild(dot);
+          btn.addEventListener('click', () => {
+            const nextStyle = { ...currentStyle, accent: accent.id };
+            styleSyncNote = current?.leagueLinked ? 'Syncing with Companion League…' : 'Saved locally';
+            if (elements['stage']?.dataset) elements['stage'].dataset.accent = nextStyle.accent;
+            applySvgWardrobe(avatar, nextStyle, document);
+            void selectAppearance({ wardrobe: nextStyle });
+          });
+          return btn;
+        }));
+        auraGrid.replaceChildren(...WARDROBE_AURAS.map(aura => {
+          const unlocked = isWardrobeAuraUnlocked(aura, ctx) || currentStyle.aura === aura.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'style-aura-btn';
+          btn.disabled = !unlocked;
+          btn.setAttribute('aria-pressed', String(currentStyle.aura === aura.id));
+          btn.textContent = unlocked ? aura.label : `🔒 ${aura.label}`;
+          btn.title = unlocked ? aura.label : (aura.unlockHint || 'Locked milestone aura');
+          btn.addEventListener('click', () => {
+            if (!unlocked) return;
+            const nextStyle = { ...currentStyle, aura: aura.id };
+            styleSyncNote = current?.leagueLinked ? 'Syncing with Companion League…' : 'Saved locally';
+            if (elements['stage']?.dataset) elements['stage'].dataset.accent = nextStyle.accent;
+            applySvgWardrobe(avatar, nextStyle, document);
+            void selectAppearance({ wardrobe: nextStyle });
+          });
+          return btn;
+        }));
+        put('style-sync-note', styleSyncNote || describeWardrobeSummary(currentStyle) || 'Natural look');
       }
       function readLoyal(value) {
         const next = value.loyal;
@@ -3518,6 +3684,7 @@
             season: typeof rawRemoteSettings.season === 'string' ? rawRemoteSettings.season : 'auto',
             openToChallenges: rawRemoteSettings.openToChallenges === true,
             showMarks: rawRemoteSettings.showMarks !== false,
+            wardrobe: rawRemoteSettings.wardrobe && typeof rawRemoteSettings.wardrobe === 'object' ? normalizeWardrobe(rawRemoteSettings.wardrobe) : null,
           }
           : null;
         const lifeSummary = payload.lifeSummary && typeof payload.lifeSummary === 'object'
@@ -3812,7 +3979,8 @@
 
         const remoteSettings = data.remoteSettings;
         const showRemoteSync = Boolean(linked && !link.authExpired && remoteSettings &&
-          (remoteSettings.name !== names.companionName || remoteSettings.animal !== appearance.avatarId));
+          (remoteSettings.name !== names.companionName || remoteSettings.animal !== appearance.avatarId ||
+            (remoteSettings.wardrobe && !wardrobeEquals(remoteSettings.wardrobe, appearance.wardrobe))));
         elements['league-sync-settings'].hidden = !showRemoteSync;
         if (showRemoteSync) {
           put('league-sync-settings', `Sync from League (${remoteSettings.name})`);
@@ -3854,6 +4022,16 @@
           const parsed = result?.isError ? null : parseLeagueLineupPayload(result?._meta?.league);
           leagueData = parsed ?? { status: 'unavailable', lineup: null, publicEventUrl: null, link: { linked: false, companionId: null, name: null, coachName: null, authExpired: false, publicEventUrl: null, profileUrl: null }, owner: null, ownerUnavailable: false, linkError: false, pendingPairing: null, marksSync: null };
           if (leagueData.marksSync?.updated) void refreshBattleMarks();
+          const remoteWardrobe = leagueData.remoteSettings?.wardrobe;
+          if (remoteWardrobe && !settingsPending && !leagueActionPending) {
+            const rw = normalizeWardrobe(remoteWardrobe);
+            const rwKey = `${rw.coat}|${rw.accent}|${rw.aura}`;
+            if (rwKey !== lastAutoSyncedWardrobeKey && !wardrobeEquals(rw, appearance.wardrobe)) {
+              lastAutoSyncedWardrobeKey = rwKey;
+              styleSyncNote = 'Synced from Companion League';
+              void selectAppearance({ wardrobe: rw });
+            }
+          }
           if (leagueData.pendingPairing) {
             leaguePairing = leagueData.pendingPairing;
             scheduleLeaguePairingPoll();
@@ -6679,16 +6857,19 @@
             if (nameRes?.profile) { profile = nameRes.profile; profileRevision++; }
             readNames({ names: nameRes?.profile?.names ?? { ...names, companionName: remote.name } });
           }
-          if (remote.animal && Object.hasOwn(animalLabels, remote.animal) && remote.animal !== appearance.avatarId) {
+          if (remote.animal && Object.hasOwn(animalLabels, remote.animal) &&
+              (remote.animal !== appearance.avatarId || (remote.wardrobe && !wardrobeEquals(remote.wardrobe, appearance.wardrobe)))) {
             const appRes = await control('select-appearance', {
               ...ids(),
               avatarId: remote.animal,
               view: remote.view === 'head' ? 'head' : 'upper',
               season: remote.season ?? appearance.season,
+              ...(remote.wardrobe ? { wardrobe: normalizeWardrobe(remote.wardrobe) } : {}),
             });
             if (appRes?.profile) { profile = appRes.profile; profileRevision++; }
             if (appRes?.profile?.appearance ?? appRes?.appearance) {
               appearance = { ...(appRes.profile?.appearance ?? appRes.appearance) };
+              styleSyncNote = 'Synced from Companion League';
             }
           }
           leagueActionStatus = `Synced ${remote.name} from League.`;
@@ -7004,6 +7185,9 @@
           playLastSparRival = sparData?.participants?.[1] ?? null;
           playLastSparTip = sparData?.coachingTip ?? null;
           const replay = sparData ?? createOfflineSparSimulation({ playerAnimal: animal, playerName: label, variationId, cueId, warmedUp });
+          if (!sparData && replay?.participants?.[0]) {
+            replay.participants[0].wardrobe = normalizeWardrobe(appearance.wardrobe);
+          }
           if (!sparData) {
             const cue = COACHING_CUES.find(candidate => candidate.cueId === cueId) ?? COACHING_CUES[0];
             put('play-spar-practice', `Practicing ${variation.label} · ${cue.label}`);
@@ -7581,6 +7765,7 @@
       }
       window.addEventListener('pagehide', teardown); window.addEventListener('beforeunload', teardown);
       readNames({ names });
+      renderStylePicker();
       void refreshStatus();
     })();
   </script>

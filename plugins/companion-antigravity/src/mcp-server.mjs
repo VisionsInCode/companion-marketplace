@@ -7,10 +7,11 @@ import { loadBattleMarks, marksContext, recordMarkOpen } from './marks.mjs';
 import { loadProfile, updateProfile } from './profile.mjs';
 import { SPAR_ARENA_ANIMALS } from './spar-arena.mjs';
 import { resolveDataDir } from './storage.mjs';
+import { wardrobeEquals } from './wardrobe-style.mjs';
 
 export const PANEL_URI = 'ui://companion/panel.html';
 export const PANEL_MIME = 'text/html;profile=mcp-app';
-export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.96' };
+export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.97' };
 const SUPPORTED_PROTOCOL_VERSION = '2025-11-25';
 
 const APP_ONLY = { ui: { visibility: ['app'] } };
@@ -76,6 +77,15 @@ export const TOOLS = [
         showAvatar: { type: 'boolean' },
         showMarks: { type: 'boolean' },
         keepDiary: { type: 'boolean' },
+        wardrobe: {
+          type: 'object',
+          properties: {
+            accent: { type: 'string' },
+            coat: { type: 'string' },
+            aura: { type: 'string' },
+          },
+          additionalProperties: false,
+        },
         replyStyle: {
           type: 'object',
           properties: {
@@ -88,6 +98,18 @@ export const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    _meta: APP_ONLY,
+  },
+  {
+    name: 'sync_settings',
+    title: 'Sync companion style with Companion League',
+    description: 'App-only pull of companion style (coat, signature color, aura) from Companion League.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     _meta: APP_ONLY,
   },
   {
@@ -522,11 +544,38 @@ export function createCompanionServer({
           }
           case 'set_profile': {
             const next = await updateProfile(dataDir, args);
+            let styleSync = null;
             if (args.avatarId !== undefined || args.look !== undefined || args.companionName !== undefined) {
               void league.syncAppearance(next);
             }
+            if (
+              args.avatarId !== undefined
+              || args.look !== undefined
+              || args.view !== undefined
+              || args.season !== undefined
+              || args.showMarks !== undefined
+              || args.companionName !== undefined
+              || args.wardrobe !== undefined
+            ) {
+              styleSync = await league.syncSettings(next);
+            }
             const state = await buildState();
-            return ok(toolOk('Companion profile updated.', state));
+            return ok(toolOk('Companion profile updated.', { ...state, ...(styleSync ? { styleSync } : {}) }));
+          }
+          case 'sync_settings': {
+            const remoteSettings = await league.getSettings();
+            if (!remoteSettings) {
+              const state = await buildState();
+              return ok(toolOk('Style sync unavailable.', { synced: false, remoteSettings: null, ...state }));
+            }
+            const current = await loadProfile(dataDir);
+            let updated = false;
+            if (!wardrobeEquals(current.wardrobe, remoteSettings.wardrobe)) {
+              await updateProfile(dataDir, { wardrobe: remoteSettings.wardrobe });
+              updated = true;
+            }
+            const state = await buildState();
+            return ok(toolOk('Companion style synced.', { synced: true, updated, remoteSettings, ...state }));
           }
           case 'check_versions': {
             const versions = await readVersionInfo();
@@ -539,6 +588,12 @@ export function createCompanionServer({
           case 'lineup': {
             const eventId = typeof args.eventId === 'string' && args.eventId.trim() ? args.eventId.trim() : 'current';
             const snap = await league.snapshot(eventId, { syncMarks: true });
+            if (snap.remoteSettings?.wardrobe) {
+              const current = await loadProfile(dataDir);
+              if (!wardrobeEquals(current.wardrobe, snap.remoteSettings.wardrobe)) {
+                await updateProfile(dataDir, { wardrobe: snap.remoteSettings.wardrobe });
+              }
+            }
             return ok(toolOk('Companion League lineup.', snap));
           }
           case 'pair_start': {
@@ -615,6 +670,7 @@ export function createCompanionServer({
               warmedUp: args.warmedUp === true || diary.play?.warmedUpThisWeek === true,
               rivalCompanionId: args.rivalCompanionId,
               seed: args.seed,
+              wardrobe: profile.wardrobe,
             });
             return ok(toolOk('Quick spar completed.', res));
           }
