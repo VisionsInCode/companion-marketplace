@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { readJsonSafe, writeJsonAtomic } from './storage.mjs';
+import { DEFAULT_WARDROBE, normalizeWardrobe } from './wardrobe-style.mjs';
 
 export const KNOWN_ANIMALS = Object.freeze([
   'cat', 'dog', 'owl', 'rabbit', 'lion', 'bear', 'tiger', 'panda', 'octopus', 'mouse', 'penguin',
@@ -60,6 +61,7 @@ export function defaultProfile() {
     showAvatar: true,
     showMarks: true,
     keepDiary: true,
+    wardrobe: { ...DEFAULT_WARDROBE },
     replyStyle: { enabled: false, text: DEFAULT_REPLY_STYLE_TEXT },
   };
 }
@@ -98,6 +100,11 @@ export function sanitizeProfile(raw, base = defaultProfile()) {
     showAvatar: typeof input.showAvatar === 'boolean' ? input.showAvatar : base.showAvatar,
     showMarks: typeof input.showMarks === 'boolean' ? input.showMarks : base.showMarks,
     keepDiary: typeof input.keepDiary === 'boolean' ? input.keepDiary : base.keepDiary,
+    wardrobe: input.wardrobe && typeof input.wardrobe === 'object' && !Array.isArray(input.wardrobe)
+      ? normalizeWardrobe(input.wardrobe)
+      : input.wardrobe === null
+        ? { ...DEFAULT_WARDROBE }
+        : normalizeWardrobe(base.wardrobe),
     replyStyle: { enabled: replyEnabled, text: replyText },
   };
 }

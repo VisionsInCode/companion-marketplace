@@ -1029,6 +1029,7 @@ export function createLeagueProtocol({
       ...(typeof appearance.look === 'string' ? { look: appearance.look } : {}),
       ...(typeof appearance.view === 'string' ? { view: appearance.view } : {}),
       ...(typeof appearance.season === 'string' ? { season: appearance.season } : {}),
+      ...(appearance.wardrobe && typeof appearance.wardrobe === 'object' ? { wardrobe: appearance.wardrobe } : {}),
     };
     latestAppearanceSync = { portraitKey, appearancePack, animal: appearance.avatarId, ...prefs };
 
@@ -1068,6 +1069,7 @@ export function createLeagueProtocol({
           ...(target.look ? { look: target.look } : {}),
           ...(target.view ? { view: target.view } : {}),
           ...(target.season ? { season: target.season } : {}),
+          ...(target.wardrobe ? { wardrobe: target.wardrobe } : {}),
         };
         const synced = await client.updateCompanionSettings(link.companionId, settingsPatch, link.deviceToken, { signal: stop.signal })
           .catch(() => ({ status: 'offline', settings: null }));
@@ -1130,6 +1132,7 @@ export function createLeagueProtocol({
             ...(typeof appearance.look === 'string' ? { look: appearance.look } : {}),
             ...(typeof appearance.view === 'string' ? { view: appearance.view } : {}),
             ...(typeof appearance.season === 'string' ? { season: appearance.season } : {}),
+            ...(appearance.wardrobe && typeof appearance.wardrobe === 'object' ? { wardrobe: appearance.wardrobe } : {}),
           } : {}),
           ...(hasShowMarks ? { showMarks } : {}),
         };

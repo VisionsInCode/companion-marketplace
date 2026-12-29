@@ -31,7 +31,7 @@ export async function renderHandsfreePanel() {
     penguin: '5894afa06b5b1c34029cb7208b16dfa0facf9ad708d344ced22c248c42474641',
   };
   const [template, rawCartoon, rawAwards, rawAnimals, rawLips, rawGestures, rawPresentation, rawProps, rawIllustration, rawMotion,
-    rawMossArt, rawMossMotion, rawDogArt, rawTulaArt, rawBrambleArt, rawPipArt, rawEmberArt, rawPebbleArt, rawLionArt, rawPenguinArt, rawPandaArt, rawPlayModule, rawSparArena] = await Promise.all([
+    rawMossArt, rawMossMotion, rawDogArt, rawTulaArt, rawBrambleArt, rawPipArt, rawEmberArt, rawPebbleArt, rawLionArt, rawPenguinArt, rawPandaArt, rawWardrobeStyle, rawPlayModule, rawSparArena] = await Promise.all([
     readFile(new URL('./panel.html', import.meta.url), 'utf8'),
     trusted('cartoon/cartoon.mjs', '1fc5547bb4e1ba940b5519a2e8f49a1ef05198896b22941d1e486582ac5984af'),
     trusted('cartoon/awards.mjs', '16a7c7cefbc905297d4541b42af529dcaac6defe7adac3db0f82517026c19ae2'),
@@ -53,6 +53,7 @@ export async function renderHandsfreePanel() {
     trusted('illustrated/lion.mjs', 'c969192312cc0f84505305b9c393a4ec2d3869587f8f5e9c523bcc47f483ddb1', { normalizeLineEndings: true }),
     trusted('illustrated/penguin.mjs', '727ae5c23ce8b03b0e6539f91939315cb7c1109e6bb8b7b50d59b97c00403659', { normalizeLineEndings: true }),
     trusted('illustrated/panda.mjs', 'a6e5aef7fd1730539a46785624278b4bd6f8d7d5bebdeb3ea00a511224be0e98', { normalizeLineEndings: true }),
+    readFile(new URL('./wardrobe-style.mjs', import.meta.url), 'utf8'),
     readFile(new URL('./play-module.mjs', import.meta.url), 'utf8'),
     readFile(new URL('./spar-arena.mjs', import.meta.url), 'utf8'),
   ]);
@@ -120,7 +121,11 @@ export async function renderHandsfreePanel() {
   const pandaArt = replaceOnce(stripPropsImport(rawPandaArt), 'export class IllustratedPandaArt', 'class IllustratedPandaArt');
   if (/<\/script/i.test(pandaArt)) throw new Error('Unexpected illustration script terminator.');
   html = replaceOnce(html, '/* __ILLUSTRATED_PANDA__ */', `const IllustratedPandaArt = (() => { ${pandaArt}\nreturn IllustratedPandaArt; })();`);
-  const arena = rawSparArena.replace(/^export /gm, '');
+  const wardrobeExports = '{ WARDROBE_ACCENTS, WARDROBE_COATS, WARDROBE_AURAS, WARDROBE_ACCENT_IDS, WARDROBE_COAT_IDS, WARDROBE_AURA_IDS, DEFAULT_WARDROBE, COAT_FILTER_CSS, normalizeWardrobe, wardrobeEquals, hasActiveWardrobe, toCompactWardrobe, getAccentPalette, getCoatStyle, isWardrobeAuraUnlocked, describeWardrobeSummary, renderIllustratedAuraSvg, renderAuraPreviewSvg, syncSvgAura, applySvgWardrobe, drawCanvasAura }';
+  const wardrobeStyle = `const ${wardrobeExports} = (() => {\n${rawWardrobeStyle.replace(/^export /gm, '')}\nreturn ${wardrobeExports};\n})();`;
+  if (/<\/script/i.test(wardrobeStyle)) throw new Error('Unexpected wardrobe style script terminator.');
+  html = replaceOnce(html, '/* __WARDROBE_STYLE__ */', wardrobeStyle);
+  const arena = replaceOnce(rawSparArena, "import { drawCanvasAura, getAccentPalette, getCoatStyle, normalizeWardrobe } from './wardrobe-style.mjs';", '').replace(/^export /gm, '');
   const playSource = replaceOnce(rawPlayModule, "import { SPAR_ARENA_ANIMALS, drawSparArena, prepareSparArena } from './spar-arena.mjs';", '');
   const arenaBindings = '{ SPAR_ARENA_ANIMALS, drawSparArena, prepareSparArena }';
   const playMod = `const ${arenaBindings} = (() => { ${arena}\nreturn ${arenaBindings}; })();\n${playSource.replace(/^export /gm, '')}`;

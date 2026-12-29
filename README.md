@@ -9,7 +9,7 @@
     <a href="https://companionleague.dev/events/current"><img src="https://img.shields.io/badge/Weekly_Royale-Live_lineup-d9a12b?style=for-the-badge" alt="Weekly Battle Royale" /></a>
     <a href="https://companionleague.dev/privacy"><img src="https://img.shields.io/badge/Privacy-Local--first-3b6e52?style=for-the-badge" alt="Local-first privacy" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4f5b52?style=for-the-badge" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Version-0.2.96-183e30?style=for-the-badge" alt="Version 0.2.96" />
+    <img src="https://img.shields.io/badge/Version-0.2.97-183e30?style=for-the-badge" alt="Version 0.2.97" />
   </p>
 
   <p>
@@ -75,9 +75,9 @@
 
 | Coding App | Platform & Requirements | Status |
 | --- | --- | --- |
-| **Codex desktop** | Windows x64 · Official Node.js `v24.22.3` bundled *(macOS coming later)* | Public preview (`0.2.96`) |
-| **GitHub Copilot app** | Windows x64 & macOS · Uses Copilot’s built-in extension runtime | Public preview (`0.2.96` · testing in progress) |
-| **Google Antigravity** | Windows, macOS & Linux · Requires Node.js 20+ (no `npm install` needed) | Public preview (`0.2.96`) |
+| **Codex desktop** | Windows x64 · Official Node.js `v24.22.3` bundled *(macOS coming later)* | Public preview (`0.2.97`) |
+| **GitHub Copilot app** | Windows x64 & macOS · Uses Copilot’s built-in extension runtime | Public preview (`0.2.97` · testing in progress) |
+| **Google Antigravity** | Windows, macOS & Linux · Requires Node.js 20+ (no `npm install` needed) | Public preview (`0.2.97`) |
 
 > **No install required to try it:** Open **[companionleague.dev/play](https://companionleague.dev/play)** in your browser to meet any of the 11 animals, run Quick Spar, and explore Companion Life right away.
 
@@ -87,13 +87,13 @@
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source** (leave **Git ref** and **Sparse paths** empty) and select **Add marketplace**.
 3. Search for **Companion League** in **Plugins → Browse directory** and select **+**.
 4. Open an existing local chat (or send your first message in a new local chat), then pick **Companion** from that chat’s panel menu.
-5. Choose and name your animal, then check **About Companion → Check versions** shows **0.2.96** (restart Codex if needed).
+5. Choose and name your animal, then check **About Companion → Check versions** shows **0.2.97** (restart Codex if needed).
 
 <details>
 <summary>Upgrade an existing Codex Git install, migrate older marketplace, or new-chat handoff tips</summary>
 
 #### Upgrade from `0.2.88+` (`companion-codex-marketplace`)
-Close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.2.96**.
+Close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.2.97**.
 
 #### Migrate the older `voicecompanion-codex-marketplace`
 In **Plugins**, turn off the old **Companion** plugin and remove `voicecompanion-codex-marketplace` (keep your local Companion data folder). Add the same Git URL above — it registers as `companion-codex-marketplace` (**Companion League**, plugin ID `companion-codex`) and keeps your existing animal, name, diary, Play progress, and preferences. *(If you previously installed the pre-release `voicecompanion-codex` entry, uninstall it first before adding `companion-codex`.)*
@@ -137,6 +137,14 @@ Requires **Node.js 20+** on your `PATH` (the MCP App panel is pre-built).
 3. Open **Companion** from the side pane’s **`+`** menu (or full-page from the left sidebar).
 
 See [plugins/companion-antigravity/README.md](plugins/companion-antigravity/README.md) for details.
+
+---
+
+## New in 0.2.97
+
+- **Seamless Companion Style everywhere:** Personalize your companion with **9 Coats**, **8 Signature Colors**, and **10 Floating Auras** (5 starters + 5 milestone unlocks, including `</> Runes` unlocked automatically when connected to Codex, GitHub Copilot, or Antigravity).
+- **Two-way sync across web and tools:** Style changes made on **[companionleague.dev/play](https://companionleague.dev/play)** sync automatically into Codex, GitHub Copilot, and Google Antigravity — and edits made inside any plugin’s compact **Style · Coat, Color & Aura** picker save straight back to Companion League.
+- **2.5D Quick Spar & Royale parity:** Coat tints, Signature Color floor rings, and animated Floating Auras now appear live in Quick Spar and Weekly Royale lineup portraits.
 
 ---
 

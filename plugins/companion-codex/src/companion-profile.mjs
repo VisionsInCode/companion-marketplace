@@ -10,10 +10,17 @@ import { KITTEN_VOICES } from './kitten-catalog.mjs';
 import { verifyKokoroManifest } from './kokoro.mjs';
 import { verifyKittenManifest } from './kitten.mjs';
 import { hasEnrolledLoyalVoice } from './loyal-core.mjs';
+import { normalizeWardrobe, WARDROBE_ACCENT_IDS, WARDROBE_AURA_IDS, WARDROBE_COAT_IDS } from './handsfree/wardrobe-style.mjs';
 
 export const HANDSFREE_AVATARS = Object.freeze(['dog', 'cat', 'owl', 'rabbit', 'lion', 'bear', 'tiger', 'panda', 'octopus', 'mouse', 'penguin']);
 export const APPEARANCE_LOOKS = Object.freeze(['classic', 'illustrated']);
-export const APPEARANCE_FIELDS = Object.freeze(['avatarId', 'view', 'season', 'look']);
+export const APPEARANCE_FIELDS = Object.freeze(['avatarId', 'view', 'season', 'look', 'wardrobe']);
+const WARDROBE_KEYS = new Set(['accent', 'coat', 'aura']);
+export const validWardrobe = value => object(value)
+  && Object.keys(value).every(k => WARDROBE_KEYS.has(k))
+  && (value.accent === undefined || WARDROBE_ACCENT_IDS.includes(value.accent))
+  && (value.coat === undefined || WARDROBE_COAT_IDS.includes(value.coat))
+  && (value.aura === undefined || WARDROBE_AURA_IDS.includes(value.aura));
 const animalLookKeys = Object.freeze({ owl: 'owlLook', dog: 'dogLook', octopus: 'octopusLook', bear: 'bearLook', rabbit: 'rabbitLook', tiger: 'tigerLook', panda: 'pandaLook', mouse: 'mouseLook', lion: 'lionLook', penguin: 'penguinLook' });
 const animalLookFields = Object.values(animalLookKeys);
 export const APPEARANCE_PREFERENCE_FIELDS = Object.freeze([...APPEARANCE_FIELDS, ...animalLookFields]);
@@ -39,7 +46,8 @@ const blank = Object.freeze({ schemaVersion: 1, onboarded: false, avatarEnabled:
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const validAppearance = value => object(value) && HANDSFREE_AVATARS.includes(value.avatarId) && ['head', 'upper'].includes(value.view) &&
   (value.season === undefined || APPEARANCE_SEASONS.includes(value.season)) &&
-  (value.look === undefined || APPEARANCE_LOOKS.includes(value.look));
+  (value.look === undefined || APPEARANCE_LOOKS.includes(value.look)) &&
+  (value.wardrobe === undefined || validWardrobe(value.wardrobe));
 export const validAppearancePreference = value => validAppearance(value) &&
   animalLookFields.every(key => value[key] === undefined || APPEARANCE_LOOKS.includes(value[key]));
 const namesValid = value => object(value) && validCompanionName(value.userName) && validCompanionName(value.companionName) && value.companionName.trim() !== '';
@@ -54,17 +62,24 @@ const profileValid = value => object(value) && value.schemaVersion === 1 && valu
   typeof value.voiceEnabled === 'boolean' && Number.isSafeInteger(value.voiceRevision) && value.voiceRevision >= 0 && validAppearancePreference(value.appearance) && namesValid(value.names);
 const unavailable = () => new Error('The local companion profile could not be read or saved. Voice stays off.');
 
-export function updateAppearance(current, { avatarId, view, season, look }) {
+export function updateAppearance(current, { avatarId, view, season, look, wardrobe }) {
   // The original look field belongs to Cat even when a different animal was active.
   return { ...current, avatarId, view,
     ...(season === undefined ? {} : { season }),
-    ...(look === undefined ? {} : { [animalLookKeys[avatarId] ?? 'look']: look }) };
+    ...(look === undefined ? {} : { [animalLookKeys[avatarId] ?? 'look']: look }),
+    ...(wardrobe === undefined ? {} : { wardrobe: normalizeWardrobe(wardrobe) }) };
 }
 
 export function appearanceStatus(appearance) {
-  const { avatarId, view, season } = appearance;
+  const { avatarId, view, season, wardrobe } = appearance;
   const look = appearance[animalLookKeys[avatarId] ?? 'look'];
-  return { avatarId, view, ...(season === undefined ? {} : { season }), ...(look === undefined ? {} : { look }) };
+  return {
+    avatarId,
+    view,
+    ...(season === undefined ? {} : { season }),
+    ...(look === undefined ? {} : { look }),
+    ...(wardrobe === undefined ? {} : { wardrobe: normalizeWardrobe(wardrobe) }),
+  };
 }
 
 export function validProfileCommand(args) {

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createCanvas, joinSession } from "@github/copilot-sdk/extension";
 import { serveAvatar } from "./avatar-files.mjs";
 import { createVoiceId } from "./voice-id.mjs";
-import { AVATAR_LOOK_SETTING, createSettings, DIARY_SETTING, VOICE_SETTING, voicePreference } from "./settings-store.mjs";
+import { AVATAR_LOOK_SETTING, createSettings, DIARY_SETTING, VOICE_SETTING, voicePreference, WARDROBE_SETTING } from "./settings-store.mjs";
 import { cleanName, composePrompt } from "./prompt-note.mjs";
 import { createMeetings, meetingLanguage, MEETING_LANGUAGES, summaryPrompt } from "./meeting-notes.mjs";
 import { loadPrior } from "./speaker-cluster.mjs";
@@ -1576,6 +1576,17 @@ async function handle(req, res) {
             }
             if (r.status === 200 && body.values && (Object.hasOwn(body.values, "voice-spike-avatar-model") || Object.hasOwn(body.values, AVATAR_LOOK_SETTING) || Object.hasOwn(body.values, "voice-spike-name"))) {
                 void league.syncAppearance();
+            }
+            if (r.status === 200 && body.values && (
+                Object.hasOwn(body.values, WARDROBE_SETTING)
+                || Object.hasOwn(body.values, "voice-spike-avatar-model")
+                || Object.hasOwn(body.values, AVATAR_LOOK_SETTING)
+                || Object.hasOwn(body.values, "voice-spike-name")
+                || Object.hasOwn(body.values, "voice-spike-avatar-view")
+                || Object.hasOwn(body.values, "voice-spike-holiday")
+                || Object.hasOwn(body.values, MARKS_SETTING)
+            )) {
+                void league.syncSettings?.();
             }
             sendJson(res, r.status, r.body);
             return;

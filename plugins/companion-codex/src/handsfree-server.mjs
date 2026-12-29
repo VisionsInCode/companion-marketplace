@@ -19,6 +19,7 @@ import { createMeetingProtocol, meetingTools, meetingToolNames, validMeetingArgu
 import { companionDataRoot } from './companion-data.mjs';
 import { STORYBOOK_ARTWORK_IDS, STORYBOOK_SHEETS, storybookSheet, validStorybookSelection } from './handsfree/storybook-bundle.mjs';
 import { APPEARANCE_LOOKS, explicitProfileActions, MAX_REPLY_STYLE_LENGTH } from './companion-profile.mjs';
+import { WARDROBE_ACCENT_IDS, WARDROBE_AURA_IDS, WARDROBE_COAT_IDS } from './handsfree/wardrobe-style.mjs';
 
 import { COMPANION_VERSION, inspectCompanionVersion, inspectPreparedCompanionVersion } from './companion-version.mjs';
 
@@ -128,6 +129,15 @@ export const handsfreeTools = [
       chunkIndex: { type: 'integer', minimum: 0, maximum: 255 },
       avatarId: { type: 'string', enum: HANDSFREE_AVATARS }, view: { type: 'string', enum: ['head', 'upper'] },
       season: { type: 'string', enum: APPEARANCE_SEASONS }, look: { type: 'string', enum: APPEARANCE_LOOKS },
+      wardrobe: {
+        type: 'object',
+        properties: {
+          accent: { type: 'string', enum: WARDROBE_ACCENT_IDS },
+          coat: { type: 'string', enum: WARDROBE_COAT_IDS },
+          aura: { type: 'string', enum: WARDROBE_AURA_IDS },
+        },
+        additionalProperties: false,
+      },
       userName: { type: 'string', maxLength: 40 }, companionName: { type: 'string', maxLength: 40 },
       text: { type: 'string', maxLength: MAX_REPLY_STYLE_LENGTH, description: 'Local text preference for set-reply-style.' },
       wakeMode: { type: 'string', enum: WAKE_MODES }, language: { type: 'string', enum: INPUT_LANGUAGES },

@@ -359,6 +359,53 @@
   @keyframes touchRise { to { transform: translateY(-26px); opacity: 0; } }
   @media (prefers-reduced-motion:reduce) { .touchSpark { display: none; } }
   :root[data-experimental-features="off"] :is([data-experimental="true"], label:has(#pickLook), #head3dLookRow, .talkSectionWrap, details.section[data-section="talk"], details.section[data-section="voice"], details.section[data-section="loyal"], details.section[data-section="meeting"], details.section[data-section="camera"]) { display: none !important; }
+  [data-coat-tint="warm"] { filter: sepia(0.36) saturate(1.42) brightness(1.04); }
+  [data-coat-tint="ginger"] { filter: sepia(0.48) hue-rotate(-14deg) saturate(1.65) brightness(0.99); }
+  [data-coat-tint="cool"] { filter: sepia(0.34) hue-rotate(175deg) saturate(1.24) brightness(1.05); }
+  [data-coat-tint="midnight"] { filter: brightness(0.72) contrast(1.14) sepia(0.22) hue-rotate(192deg) saturate(1.18); }
+  [data-coat-tint="cream"] { filter: brightness(1.13) saturate(0.62) sepia(0.18); }
+  [data-coat-tint="rosy"] { filter: sepia(0.36) hue-rotate(-40deg) saturate(1.48) brightness(1.04); }
+  [data-coat-tint="lavender"] { filter: sepia(0.34) hue-rotate(232deg) saturate(1.28) brightness(1.03); }
+  [data-coat-tint="mint"] { filter: sepia(0.42) hue-rotate(102deg) saturate(0.88) brightness(1.04); }
+  #head3dView { border-radius: 16px; }
+  #head3dView[data-accent="berry"] { box-shadow: inset 0 0 0 2px rgba(239, 108, 138, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(239, 108, 138, 0.14), transparent 72%); }
+  #head3dView[data-accent="gold"] { box-shadow: inset 0 0 0 2px rgba(255, 210, 76, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 210, 76, 0.14), transparent 72%); }
+  #head3dView[data-accent="sky"] { box-shadow: inset 0 0 0 2px rgba(99, 184, 255, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(99, 184, 255, 0.14), transparent 72%); }
+  #head3dView[data-accent="plum"] { box-shadow: inset 0 0 0 2px rgba(185, 136, 224, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(185, 136, 224, 0.14), transparent 72%); }
+  #head3dView[data-accent="coral"] { box-shadow: inset 0 0 0 2px rgba(255, 143, 107, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 143, 107, 0.14), transparent 72%); }
+  #head3dView[data-accent="teal"] { box-shadow: inset 0 0 0 2px rgba(69, 199, 206, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(69, 199, 206, 0.14), transparent 72%); }
+  #head3dView[data-accent="charcoal"] { box-shadow: inset 0 0 0 2px rgba(138, 154, 168, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(138, 154, 168, 0.14), transparent 72%); }
+  .style-picker { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(128,128,128,0.28); border-radius: 10px; background: rgba(128,128,128,0.06); }
+  .style-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .style-picker-head strong { font-size: 12.5px; }
+  .style-sync-note { font-size: 11px; opacity: 0.72; }
+  .style-group { display: grid; gap: 4px; }
+  .style-group-label { font-size: 10.5px; font-weight: 600; opacity: 0.72; text-transform: uppercase; letter-spacing: 0.04em; }
+  .style-swatch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .style-swatch-btn { width: 26px; height: 26px; padding: 2px; border-radius: 999px; border: 2px solid transparent; background: transparent; display: grid; place-items: center; cursor: pointer; }
+  .style-swatch-btn[aria-pressed="true"] { border-color: currentColor; }
+  .style-swatch-dot { width: 100%; height: 100%; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.25); display: block; }
+  .style-coat-default { background: linear-gradient(135deg, #f3e8d2 0%, #c8b698 100%); }
+  .style-coat-warm { background: linear-gradient(135deg, #ffe3a6 0%, #dfa145 100%); }
+  .style-coat-ginger { background: linear-gradient(135deg, #ffd1a3 0%, #d46d34 100%); }
+  .style-coat-cool { background: linear-gradient(135deg, #e1f2fc 0%, #83b4d8 100%); }
+  .style-coat-midnight { background: linear-gradient(135deg, #525e7a 0%, #242b3d 100%); }
+  .style-coat-cream { background: linear-gradient(135deg, #fffdf6 0%, #e7decb 100%); }
+  .style-coat-rosy { background: linear-gradient(135deg, #fcd8e2 0%, #de8ba4 100%); }
+  .style-coat-lavender { background: linear-gradient(135deg, #e8dcf8 0%, #a586d6 100%); }
+  .style-coat-mint { background: linear-gradient(135deg, #daf4e8 0%, #6fc29f 100%); }
+  .style-accent-forest { background: #4fae78; }
+  .style-accent-berry { background: #ef6c8a; }
+  .style-accent-gold { background: #ffd24c; }
+  .style-accent-sky { background: #63b8ff; }
+  .style-accent-plum { background: #b988e0; }
+  .style-accent-coral { background: #ff8f6b; }
+  .style-accent-teal { background: #45c7ce; }
+  .style-accent-charcoal { background: #8a9aa8; }
+  .style-aura-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .style-aura-btn { padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(128,128,128,0.34); background: transparent; color: inherit; font-size: 11.5px; cursor: pointer; }
+  .style-aura-btn[aria-pressed="true"] { border-color: #4fae78; background: #d5e7b5; color: #1d291a; font-weight: 600; }
+  .style-aura-btn:disabled { opacity: 0.46; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -671,6 +718,24 @@
         </select>
       </label>
       <div id="holidayInfo" class="muted"></div>
+      <div id="style-picker" class="style-picker" role="group" aria-labelledby="style-picker-title">
+        <div class="style-picker-head">
+          <strong id="style-picker-title">Style · Coat, Color &amp; Aura</strong>
+          <span id="style-sync-note" class="style-sync-note" role="status"></span>
+        </div>
+        <div class="style-group">
+          <span class="style-group-label">Coat</span>
+          <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Coat color"></div>
+        </div>
+        <div class="style-group">
+          <span class="style-group-label">Signature color</span>
+          <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Signature color"></div>
+        </div>
+        <div class="style-group">
+          <span class="style-group-label">Aura</span>
+          <div id="style-aura-grid" class="style-aura-grid" role="group" aria-label="Floating aura"></div>
+        </div>
+      </div>
       <label class="row" style="gap:4px" title="Marks the companion earned in recorded matches: a plaster it wears for a while, and a shelf behind it with its best trophy. Select the trophy to see them all. They come from a file on this computer (user\league\marks.json in the data folder); nothing is sent anywhere."><input type="checkbox" id="marksOn"> Show battle marks</label>
       <div id="marksInfo" class="muted"></div>
        <label class="row" style="gap:4px" title="Counts work in Copilot chats on this computer where the plugin is enabled, including nested sessions. The panel does not need to be open. Switching off keeps existing entries."><input type="checkbox" id="diaryOn"> Keep a diary</label>
@@ -3272,9 +3337,13 @@
         head = await loadIllustratedAvatar(modelId, head3dView, {
           ...HEAD3D_FRAMES[head3dFrame()],
           holiday: currentHoliday(),
+          wardrobe: currentWardrobe(),
           reducedMotion: reducedMotion(),
           onPreviewChange: () => renderAvatarPreview(),
-          onSceneChange: () => publishAvatarActivity("sample"),
+          onSceneChange: () => {
+            if (head3d?.art && wardrobeMod?.syncSvgAura) wardrobeMod.syncSvgAura(head3d.art, currentWardrobe(), document);
+            publishAvatarActivity("sample");
+          },
         });
         await head.showAvatar({ url: `${HEAD3D_FILES}/illustrated/${modelId}`, lipsyncLang: "en" });
       } else {
@@ -3292,6 +3361,7 @@
       applyHoliday();
       applyMarks();
       renderAvatar();
+      applyWardrobe();
       renderAvatarPreview();
       playController?.onAvatarMounted();
       // The view may have been changed while the avatar was loading.
@@ -7192,6 +7262,9 @@
     } finally {
       if (seq === leagueFetchSeq) {
         leagueLoading = false;
+        if (leagueData?.remoteSettings?.wardrobe && typeof adoptRemoteWardrobe === "function") {
+          adoptRemoteWardrobe(leagueData.remoteSettings.wardrobe);
+        }
         renderLeagueDetails();
         if (typeof playController !== "undefined") playController?.onCoachingUpdated?.();
         if (leagueOpen && leagueData?.pendingPairing?.pairingId) scheduleLeaguePoll();
@@ -7977,6 +8050,126 @@
     renderAvatarPreview();
   });
   let playController = null;
+  const WARDROBE_KEY = "voice-spike-wardrobe";
+  let wardrobeMod = null;
+  let wardrobeSyncNote = "";
+  let lastAutoSyncedWardrobeKey = "";
+  function currentWardrobe() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(WARDROBE_KEY) || "null");
+      if (wardrobeMod?.normalizeWardrobe) return wardrobeMod.normalizeWardrobe(raw);
+      return {
+        accent: typeof raw?.accent === "string" ? raw.accent : "forest",
+        coat: typeof raw?.coat === "string" ? raw.coat : "default",
+        aura: typeof raw?.aura === "string" ? raw.aura : "none",
+      };
+    } catch {
+      return { accent: "forest", coat: "default", aura: "none" };
+    }
+  }
+  function applyWardrobe() {
+    const w = currentWardrobe();
+    if (head3dView?.dataset) head3dView.dataset.accent = w.accent;
+    if (head3d?.art && wardrobeMod?.applySvgWardrobe) {
+      wardrobeMod.applySvgWardrobe(head3d.art, w, document);
+      head3d.motion?.redraw?.();
+    }
+    renderStylePicker();
+  }
+  function setWardrobeChoice(next, fromRemote = false) {
+    const w = wardrobeMod?.normalizeWardrobe ? wardrobeMod.normalizeWardrobe(next) : next;
+    try { localStorage.setItem(WARDROBE_KEY, JSON.stringify(w)); } catch {}
+    if (!fromRemote) {
+      saveSetting(WARDROBE_KEY, JSON.stringify(w));
+      wardrobeSyncNote = leagueData?.link?.linked ? "Synced to Companion League" : "Saved locally";
+    } else {
+      wardrobeSyncNote = "Synced from Companion League";
+    }
+    applyWardrobe();
+  }
+  function adoptRemoteWardrobe(remoteWardrobe) {
+    if (!remoteWardrobe || typeof remoteWardrobe !== "object") return;
+    const rw = wardrobeMod?.normalizeWardrobe ? wardrobeMod.normalizeWardrobe(remoteWardrobe) : remoteWardrobe;
+    const key = `${rw.coat}|${rw.accent}|${rw.aura}`;
+    if (key === lastAutoSyncedWardrobeKey) return;
+    const cur = currentWardrobe();
+    if (cur.coat === rw.coat && cur.accent === rw.accent && cur.aura === rw.aura) {
+      lastAutoSyncedWardrobeKey = key;
+      return;
+    }
+    lastAutoSyncedWardrobeKey = key;
+    setWardrobeChoice(rw, true);
+  }
+  function renderStylePicker() {
+    const coatGrid = $("style-coat-grid");
+    const accentGrid = $("style-accent-grid");
+    const auraGrid = $("style-aura-grid");
+    const noteEl = $("style-sync-note");
+    if (!coatGrid || !accentGrid || !auraGrid || !wardrobeMod) return;
+    const cur = currentWardrobe();
+    const ctx = {
+      connectedTool: true,
+      enteredRoyale: Boolean(leagueData?.owner?.isEntered),
+      playedMatch: false,
+      podiumFinish: false,
+      wonMatch: false,
+    };
+    coatGrid.replaceChildren(...wardrobeMod.WARDROBE_COATS.map((coat) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "style-swatch-btn";
+      btn.title = coat.label;
+      btn.setAttribute("aria-label", `${coat.label} coat`);
+      btn.setAttribute("aria-pressed", String(cur.coat === coat.id));
+      const dot = document.createElement("span");
+      dot.className = `style-swatch-dot style-coat-${coat.id}`;
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
+      btn.addEventListener("click", () => setWardrobeChoice({ ...cur, coat: coat.id }));
+      return btn;
+    }));
+    accentGrid.replaceChildren(...wardrobeMod.WARDROBE_ACCENTS.map((accent) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "style-swatch-btn";
+      btn.title = accent.label;
+      btn.setAttribute("aria-label", `${accent.label} signature color`);
+      btn.setAttribute("aria-pressed", String(cur.accent === accent.id));
+      const dot = document.createElement("span");
+      dot.className = `style-swatch-dot style-accent-${accent.id}`;
+      dot.setAttribute("aria-hidden", "true");
+      btn.appendChild(dot);
+      btn.addEventListener("click", () => setWardrobeChoice({ ...cur, accent: accent.id }));
+      return btn;
+    }));
+    auraGrid.replaceChildren(...wardrobeMod.WARDROBE_AURAS.map((aura) => {
+      const unlocked = wardrobeMod.isWardrobeAuraUnlocked(aura, ctx) || cur.aura === aura.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "style-aura-btn";
+      btn.disabled = !unlocked;
+      btn.setAttribute("aria-pressed", String(cur.aura === aura.id));
+      btn.textContent = unlocked ? aura.label : `🔒 ${aura.label}`;
+      btn.title = unlocked ? aura.label : (aura.unlockHint || "Locked milestone aura");
+      btn.addEventListener("click", () => { if (unlocked) setWardrobeChoice({ ...cur, aura: aura.id }); });
+      return btn;
+    }));
+    if (noteEl) {
+      noteEl.textContent = wardrobeSyncNote || wardrobeMod.describeWardrobeSummary(cur) || "Natural look";
+    }
+  }
+  if (typeof HEAD3D_FILES === "string") {
+    import(`${HEAD3D_FILES}/wardrobe-style.mjs`).then((mod) => {
+      wardrobeMod = mod;
+      applyWardrobe();
+      fetch(`/league/settings?t=${TOKEN}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body) => {
+          if (body?.remoteSettings?.wardrobe) adoptRemoteWardrobe(body.remoteSettings.wardrobe);
+        })
+        .catch(() => {});
+    }).catch(() => {});
+  }
   if (typeof HEAD3D_FILES === "string") {
     import(`${HEAD3D_FILES}/play-ui.mjs`).then(({ initCompanionPlayUI }) => {
       playController = initCompanionPlayUI({

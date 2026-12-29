@@ -1,3 +1,5 @@
+import { drawCanvasAura, getAccentPalette, getCoatStyle, normalizeWardrobe } from './wardrobe-style.mjs';
+
 // Calibrated to the League stadium and the four 256px frames in each fighter strip.
 export const SPAR_ARENA_WIDTH = 960;
 export const SPAR_ARENA_HEIGHT = 540;
@@ -407,19 +409,34 @@ function drawToken(ctx, fighter) {
 }
 
 function drawFighter(ctx, fighter, image, { ghost = false } = {}) {
-  const { x, y, size, lift, frame, facing, sx, sy, rotation, out, defeated, signature } = fighter;
+  const { x, y, size, lift, frame, facing, sx, sy, rotation, out, defeated, signature, member } = fighter;
   const pivot = signature === 'rolling-thunder' && frame === 2 ? size * 0.46 : 0;
+  const w = normalizeWardrobe(member?.wardrobe);
+  const coat = getCoatStyle(w.coat);
   ctx.save();
   ctx.translate(x, y - lift - pivot);
   ctx.globalAlpha *= ghost ? 0.32 : out || defeated ? 0.82 : 1;
   ctx.rotate(rotation);
   if (image) {
     ctx.scale(facing * sx, sy);
+    if (!ghost && coat.cssFilter) ctx.filter = coat.cssFilter;
     ctx.drawImage(image, 256 * frame, 0, 256, 256, -size / 2, -size * 0.94 + pivot, size, size);
+    ctx.filter = 'none';
   } else {
     drawToken(ctx, fighter);
   }
   ctx.restore();
+
+  if (!ghost && !out && w.aura !== 'none') {
+    drawCanvasAura(ctx, w, {
+      cx: x,
+      cy: y - lift - size * 0.45,
+      rx: size * 0.46,
+      ry: size * 0.44,
+      t: typeof performance !== 'undefined' ? performance.now() / 1000 : 0,
+      scale: size / 195,
+    });
+  }
 }
 
 function drawShadow(ctx, fighter) {
@@ -427,7 +444,12 @@ function drawShadow(ctx, fighter) {
   const shrink = 1 - Math.min(0.32, lift / 200);
   ellipse(ctx, x, y + 4, size * 0.25 * shrink, size * 0.079 * shrink);
   ctx.fillStyle = 'rgba(57,30,18,.34)'; ctx.fill();
-  if (member.warmedUp === true && !out) {
+  const w = normalizeWardrobe(member?.wardrobe);
+  if (!out && w.accent !== 'forest') {
+    const palette = getAccentPalette(w.accent);
+    ellipse(ctx, x, y + 3, size * 0.30, size * 0.105);
+    ctx.lineWidth = 3.2; ctx.strokeStyle = palette.ring; ctx.stroke();
+  } else if (member.warmedUp === true && !out) {
     ellipse(ctx, x, y + 3, size * 0.29, size * 0.1);
     ctx.lineWidth = 3; ctx.strokeStyle = '#e6fa8a'; ctx.stroke();
   }
