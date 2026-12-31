@@ -368,13 +368,13 @@
   [data-coat-tint="lavender"] { filter: sepia(0.34) hue-rotate(232deg) saturate(1.28) brightness(1.03); }
   [data-coat-tint="mint"] { filter: sepia(0.42) hue-rotate(102deg) saturate(0.88) brightness(1.04); }
   #head3dView { border-radius: 16px; }
-  #head3dView[data-accent="berry"] { box-shadow: inset 0 0 0 2px rgba(239, 108, 138, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(239, 108, 138, 0.14), transparent 72%); }
-  #head3dView[data-accent="gold"] { box-shadow: inset 0 0 0 2px rgba(255, 210, 76, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 210, 76, 0.14), transparent 72%); }
-  #head3dView[data-accent="sky"] { box-shadow: inset 0 0 0 2px rgba(99, 184, 255, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(99, 184, 255, 0.14), transparent 72%); }
-  #head3dView[data-accent="plum"] { box-shadow: inset 0 0 0 2px rgba(185, 136, 224, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(185, 136, 224, 0.14), transparent 72%); }
-  #head3dView[data-accent="coral"] { box-shadow: inset 0 0 0 2px rgba(255, 143, 107, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 143, 107, 0.14), transparent 72%); }
-  #head3dView[data-accent="teal"] { box-shadow: inset 0 0 0 2px rgba(69, 199, 206, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(69, 199, 206, 0.14), transparent 72%); }
-  #head3dView[data-accent="charcoal"] { box-shadow: inset 0 0 0 2px rgba(138, 154, 168, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(138, 154, 168, 0.14), transparent 72%); }
+  #head3dView[data-accent="berry"] { background: radial-gradient(circle 126px at 50% 56%, rgba(239, 108, 138, 0.16) 0%, rgba(239, 108, 138, 0.06) 74%, rgba(239, 108, 138, 0.34) 79%, transparent 84%); }
+  #head3dView[data-accent="gold"] { background: radial-gradient(circle 126px at 50% 56%, rgba(255, 210, 76, 0.16) 0%, rgba(255, 210, 76, 0.06) 74%, rgba(255, 210, 76, 0.34) 79%, transparent 84%); }
+  #head3dView[data-accent="sky"] { background: radial-gradient(circle 126px at 50% 56%, rgba(99, 184, 255, 0.16) 0%, rgba(99, 184, 255, 0.06) 74%, rgba(99, 184, 255, 0.34) 79%, transparent 84%); }
+  #head3dView[data-accent="plum"] { background: radial-gradient(circle 126px at 50% 56%, rgba(185, 136, 224, 0.16) 0%, rgba(185, 136, 224, 0.06) 74%, rgba(185, 136, 224, 0.34) 79%, transparent 84%); }
+  #head3dView[data-accent="coral"] { background: radial-gradient(circle 126px at 50% 56%, rgba(255, 143, 107, 0.16) 0%, rgba(255, 143, 107, 0.06) 74%, rgba(255, 143, 107, 0.34) 79%, transparent 84%); }
+  #head3dView[data-accent="teal"] { background: radial-gradient(circle 126px at 50% 56%, rgba(69, 199, 206, 0.16) 0%, rgba(69, 199, 206, 0.06) 74%, rgba(69, 199, 206, 0.34) 79%, transparent 84%); }
+  #head3dView[data-accent="charcoal"] { background: radial-gradient(circle 126px at 50% 56%, rgba(138, 154, 168, 0.16) 0%, rgba(138, 154, 168, 0.06) 74%, rgba(138, 154, 168, 0.34) 79%, transparent 84%); }
   .style-picker { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(128,128,128,0.28); border-radius: 10px; background: rgba(128,128,128,0.06); }
   .style-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .style-picker-head strong { font-size: 12.5px; }
@@ -720,16 +720,16 @@
       <div id="holidayInfo" class="muted"></div>
       <div id="style-picker" class="style-picker" role="group" aria-labelledby="style-picker-title">
         <div class="style-picker-head">
-          <strong id="style-picker-title">Style · Coat, Color &amp; Aura</strong>
+          <strong id="style-picker-title">Style · Color, Ring &amp; Aura</strong>
           <span id="style-sync-note" class="style-sync-note" role="status"></span>
         </div>
         <div class="style-group">
-          <span class="style-group-label">Coat</span>
-          <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Coat color"></div>
+          <span class="style-group-label">Animal color</span>
+          <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Animal color"></div>
         </div>
         <div class="style-group">
-          <span class="style-group-label">Signature color</span>
-          <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Signature color"></div>
+          <span class="style-group-label">Ring &amp; glow</span>
+          <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Ring and glow color"></div>
         </div>
         <div class="style-group">
           <span class="style-group-label">Aura</span>
@@ -7262,8 +7262,8 @@
     } finally {
       if (seq === leagueFetchSeq) {
         leagueLoading = false;
-        if (leagueData?.remoteSettings?.wardrobe && typeof adoptRemoteWardrobe === "function") {
-          adoptRemoteWardrobe(leagueData.remoteSettings.wardrobe);
+        if (leagueData?.remoteSettings && typeof adoptRemoteSettings === "function") {
+          adoptRemoteSettings(leagueData.remoteSettings);
         }
         renderLeagueDetails();
         if (typeof playController !== "undefined") playController?.onCoachingUpdated?.();
@@ -8087,18 +8087,29 @@
     }
     applyWardrobe();
   }
-  function adoptRemoteWardrobe(remoteWardrobe) {
-    if (!remoteWardrobe || typeof remoteWardrobe !== "object") return;
-    const rw = wardrobeMod?.normalizeWardrobe ? wardrobeMod.normalizeWardrobe(remoteWardrobe) : remoteWardrobe;
-    const key = `${rw.coat}|${rw.accent}|${rw.aura}`;
+  function adoptRemoteSettings(remote) {
+    if (!remote || typeof remote !== "object") return;
+    const rw = remote.wardrobe ? (wardrobeMod?.normalizeWardrobe ? wardrobeMod.normalizeWardrobe(remote.wardrobe) : remote.wardrobe) : currentWardrobe();
+    const key = `${remote.name || ""}|${remote.animal || ""}|${rw.coat}|${rw.accent}|${rw.aura}`;
     if (key === lastAutoSyncedWardrobeKey) return;
-    const cur = currentWardrobe();
-    if (cur.coat === rw.coat && cur.accent === rw.accent && cur.aura === rw.aura) {
-      lastAutoSyncedWardrobeKey = key;
-      return;
-    }
     lastAutoSyncedWardrobeKey = key;
-    setWardrobeChoice(rw, true);
+    if (remote.name && typeof remote.name === "string" && remote.name.trim() && remote.name.trim() !== (nameInput?.value || "").trim()) {
+      const clean = remote.name.trim().slice(0, 40);
+      if (nameInput) nameInput.value = clean;
+      try { localStorage.setItem("voice-spike-name", clean); } catch {}
+      saveSetting("voice-spike-name", clean);
+      if (typeof renderAvatar === "function") renderAvatar();
+    }
+    if (remote.animal && typeof remote.animal === "string" && head3dModelSel && remote.animal !== head3dModelSel.value && Object.hasOwn(HEAD3D_MODELS, remote.animal)) {
+      head3dModelSel.value = remote.animal;
+      try { localStorage.setItem("voice-spike-avatar-model", remote.animal); } catch {}
+      saveSetting("voice-spike-avatar-model", remote.animal);
+      if (head3dOn?.checked && typeof startHead3d === "function") startHead3d();
+    }
+    const cur = currentWardrobe();
+    if (cur.coat !== rw.coat || cur.accent !== rw.accent || cur.aura !== rw.aura) {
+      setWardrobeChoice(rw, true);
+    }
   }
   function renderStylePicker() {
     const coatGrid = $("style-coat-grid");
@@ -8165,7 +8176,7 @@
       fetch(`/league/settings?t=${TOKEN}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((body) => {
-          if (body?.remoteSettings?.wardrobe) adoptRemoteWardrobe(body.remoteSettings.wardrobe);
+          if (body?.remoteSettings) adoptRemoteSettings(body.remoteSettings);
         })
         .catch(() => {});
     }).catch(() => {});

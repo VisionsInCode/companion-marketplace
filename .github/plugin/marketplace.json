@@ -8,7 +8,7 @@
       "name": "companion-league",
       "displayName": "Companion League",
       "description": "Your coding pet beside Copilot chat. Train it with drills and 2.5D Quick Spar, track your local diary, and challenge rivals in Companion League.",
-      "version": "0.2.97",
+      "version": "0.2.98",
       "source": "./plugins/companion-copilot"
     }
   ]
