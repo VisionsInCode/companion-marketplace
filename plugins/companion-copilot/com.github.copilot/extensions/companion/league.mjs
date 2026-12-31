@@ -228,11 +228,16 @@ function sanitizeEntrant(raw) {
     const coachName = cleanText(raw.coachName ?? "", 80);
     const portraitKey = isPortraitKey(raw.portraitKey) ? raw.portraitKey : "";
     const appearancePack = sanitizeAppearancePack(raw.appearancePack);
+    const harnesses = Array.isArray(raw.harnesses)
+        ? raw.harnesses.filter((h) => typeof h === "string" && ["antigravity", "codex", "copilot"].includes(h))
+        : [];
     return {
         companionId: raw.companionId,
         name,
         coachName,
         portraitKey,
+        harnesses,
+        warmedUp: raw.warmedUp === true,
         ...(appearancePack ? { appearancePack } : {}),
     };
 }
@@ -554,6 +559,7 @@ export function createLeague({
             authRequired,
             pendingPairing: sanitizePending(pendingPairing),
             publicEventUrl: publicEventUrlFor(lineup.eventId, apiOrigin),
+            siteOrigin: apiOrigin,
             apiOrigin,
         };
     }
@@ -935,7 +941,15 @@ export function createLeague({
                 bearerToken: link.deviceToken,
             });
             if (res.status === 200 && isObject(res.data)) {
-                return sanitizeRemoteSettings(res.data, link.companionId);
+                const sanitized = sanitizeRemoteSettings(res.data, link.companionId);
+                if (sanitized && (sanitized.name !== link.name || sanitized.portraitKey !== link.portraitKey)) {
+                    try {
+                        await writeLinkFile({ ...link, name: sanitized.name, portraitKey: sanitized.portraitKey });
+                    } catch {
+                        // Best-effort refresh of cached display name.
+                    }
+                }
+                return sanitized;
             }
             return null;
         } catch {

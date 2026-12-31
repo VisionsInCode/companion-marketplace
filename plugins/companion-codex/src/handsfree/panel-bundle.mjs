@@ -38,7 +38,7 @@ export async function renderHandsfreePanel() {
     Promise.all(Object.entries(animalHashes).map(async ([name, digest]) => [name, await trusted(`cartoon/${name}.mjs`, digest)])),
     trusted('talkinghead/modules/lipsync-en.mjs', 'a616b77f45597a5aa79d67cad98d3b0ce7be927f460966411e9cc68261eeb1f6'),
     readFile(new URL('../speech-gestures.mjs', import.meta.url), 'utf8'),
-    Promise.all(['../helper-tree.mjs', '../seasonal-appearance.mjs', './characters.mjs', './comfort.mjs'].map(path => readFile(new URL(path, import.meta.url), 'utf8'))),
+    Promise.all(['../helper-tree.mjs', '../seasonal-appearance.mjs', './characters.mjs', './diary-storybook.mjs', './comfort.mjs'].map(path => readFile(new URL(path, import.meta.url), 'utf8'))),
     trusted('illustrated/props.mjs', '936794173f2fcce441d905b003c1b9223be2eff0321bbfb14193d6752e57b8ea', { normalizeLineEndings: true }),
     trusted('illustrated/kiki.mjs', '57a82e71c8208fad9887017ba19cfaab5f2fe914435c72847f7c964419d56de2', { normalizeLineEndings: true }),
     readFile(new URL('./illustrated-motion.mjs', import.meta.url), 'utf8'),

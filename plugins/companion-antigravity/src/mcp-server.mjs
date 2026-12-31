@@ -11,7 +11,7 @@ import { wardrobeEquals } from './wardrobe-style.mjs';
 
 export const PANEL_URI = 'ui://companion/panel.html';
 export const PANEL_MIME = 'text/html;profile=mcp-app';
-export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.98' };
+export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.99' };
 const SUPPORTED_PROTOCOL_VERSION = '2025-11-25';
 
 const APP_ONLY = { ui: { visibility: ['app'] } };

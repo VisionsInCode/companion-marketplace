@@ -211,6 +211,29 @@
     .league-portrait .cartoon-svg, .league-owned-portrait .cartoon-svg { width: 100%; height: 100%; }
     .league-portrait-initial { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #6b7a66; border-radius: 50%; background: #262f26; color: #d5e7b5; font-size: 17px; font-weight: 700; }
     .league-tile-name { display: block; width: 100%; font-size: 12px; font-weight: 650; line-height: 1.2; color: #f3f4ed; overflow-wrap: anywhere; }
+    .league-tile-coach { display: block; width: 100%; font-size: 10px; color: #aeb7a8; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+    .league-harnesses { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 3px; }
+    .league-harness { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: #aeb7a8; line-height: 1.25; }
+    .league-harness-antigravity { background: rgba(139, 110, 243, 0.18); border-color: rgba(167, 145, 248, 0.4); color: #dcd2ff; }
+    .league-harness-codex { background: rgba(126, 179, 116, 0.16); border-color: rgba(145, 198, 134, 0.36); color: #d5e7b5; }
+    .league-harness-copilot { background: rgba(88, 166, 255, 0.16); border-color: rgba(110, 180, 255, 0.36); color: #cce3ff; }
+    .league-harness-warm { background: rgba(217, 59, 46, 0.22); border-color: rgba(242, 118, 106, 0.48); color: #ffd3ce; }
+    .league-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 3px; border-radius: 10px; background: #141914; border: 1px solid #3c473b; }
+    .league-tab { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 4px 6px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #aeb7a8; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .league-tab[aria-selected="true"] { background: #232b23; border-color: #d5e7b5; color: #f3f4ed; }
+    .league-tab:hover:not([aria-selected="true"]) { color: #f3f4ed; }
+    .league-tab-badge { display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: #d5e7b5; color: #1d291a; font-size: 9.5px; font-weight: 700; line-height: 1; }
+    .league-myleague-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid #3c473b; }
+    .league-myleague-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .league-myleague-group h3 { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: #f3f4ed; }
+    .league-pane-challenges-embed #play-challenges-card { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .league-pane-challenges-embed .play-card-head { display: none; }
+    .league-pane-challenges-embed h3 { margin: 8px 0 4px; font-size: 12px; font-weight: 700; color: #f3f4ed; }
+    .league-pane-challenges-embed .field-help, #league-pane-myleague .field-help { color: #c5ccc0; }
+    .league-pane-challenges-embed .league-subtle-action, #league-pane-myleague .league-subtle-action { background: transparent; border: 1px solid transparent; color: #d5e7b5; }
+    .league-pane-challenges-embed .league-subtle-action:hover:enabled, #league-pane-myleague .league-subtle-action:hover:enabled { background: #1e251e; border-color: #495647; color: #f3f4ed; }
+    .league-pane-challenges-embed .challenge-open-row { background: #202820; border-color: #495647; color: #f3f4ed; }
+    .league-pane-challenges-embed .challenge-open-btn { background: #262f26; border-color: #5c6c57; color: #f3f4ed; }
     .league-owned-card { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 12px; border: 1px solid #8ea382; border-radius: 10px; background: #202820; }
     .league-owned-portrait { flex: none; width: 48px; height: 42px; display: grid; place-items: center; overflow: hidden; }
     .league-owned-portrait .league-portrait-initial { width: 36px; height: 36px; font-size: 15px; }
@@ -503,6 +526,13 @@
     .diary-story-list p { font: 15px/1.45 Georgia, serif; }
     .diary-story-list:empty { display: none; }
     .diary-celebration { margin-top: 10px; padding: 6px 8px; border-radius: 6px; background: var(--accent); color: var(--on); font-size: 12px; font-weight: 650; animation: companion-arrival .45s ease-out both; }
+    .diary-journal { margin-top: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+    .diary-journal h3 { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--ink); }
+    .diary-journal-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.4; }
+    .diary-journal-list li { display: flex; align-items: flex-start; gap: 7px; color: var(--ink); }
+    .diary-journal-icon { flex: none; line-height: 1.3; }
+    .diary-totals { margin-top: 10px; }
+    .diary-totals > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
     .diary-group { padding: 8px 0; }
     .diary-group + .diary-group { border-top: 1px solid var(--line); }
     .diary-group h3 { margin: 0 0 4px; font-size: 13px; }
@@ -736,6 +766,10 @@
             <ol id="diary-stories" class="diary-story-list"></ol>
             <p id="diary-next-story" class="field-help"></p>
           </section>
+          <section class="diary-journal" id="diary-journal-section" aria-labelledby="diary-journal-title">
+            <h3 id="diary-journal-title">What we did · Local only</h3>
+            <ul id="diary-journal" class="diary-journal-list"></ul>
+          </section>
           <details class="diary-totals">
             <summary>Local activity totals</summary>
           <div class="diary-group">
@@ -764,12 +798,18 @@
         <div id="league-details" class="league-drawer" role="region" aria-labelledby="league-title" hidden>
           <div class="league-card-shell">
             <div class="league-card-head">
-              <h2 id="league-title" tabindex="-1">This week’s Royale</h2>
+              <h2 id="league-title" tabindex="-1">Companion League</h2>
               <div class="league-head-actions">
                 <button id="league-refresh" class="league-head-button" type="button">Refresh lineup</button>
-                <button id="league-close" class="league-head-button league-close-button" type="button" aria-label="Close This week’s Royale" title="Close This week’s Royale"><span aria-hidden="true">⌄</span></button>
+                <button id="league-close" class="league-head-button league-close-button" type="button" aria-label="Close Companion League" title="Close Companion League"><span aria-hidden="true">⌄</span></button>
               </div>
             </div>
+            <div class="league-tabs" role="tablist" aria-label="League sections">
+              <button id="league-tab-royale" class="league-tab" type="button" role="tab" aria-selected="true">👑 Weekly Royale</button>
+              <button id="league-tab-challenges" class="league-tab" type="button" role="tab" aria-selected="false"><span>⚔️ Challenges</span><span id="league-tab-ch-badge" class="league-tab-badge" hidden></span></button>
+              <button id="league-tab-myleague" class="league-tab" type="button" role="tab" aria-selected="false">🏆 My League</button>
+            </div>
+            <div id="league-pane-royale" role="tabpanel">
             <p id="league-status" class="league-status" role="status"></p>
             <div id="league-event-body" hidden>
               <div id="league-result-card" class="league-result-card" hidden>
@@ -811,7 +851,6 @@
                 <button id="league-pairing-cancel" class="league-subtle-action" type="button">Cancel</button>
               </div>
             </div>
-          </div>
           <div id="league-owner-section" class="league-owner-section" hidden>
             <p id="league-owner-heading" class="league-owner-heading" hidden></p>
             <p id="league-owner-copy" class="league-owner-copy" hidden></p>
@@ -830,6 +869,79 @@
               <button id="league-share-secondary" class="league-subtle-action" type="button" hidden>Share lineup</button>
               <button id="league-open-public" class="league-subtle-action" type="button" hidden>View public lineup</button>
               <button id="league-unlink" class="league-subtle-action" type="button" hidden>Unlink</button>
+            </div>
+          </div>
+            </div>
+            <div id="league-pane-challenges" class="league-pane-challenges-embed" role="tabpanel" hidden>
+              <div id="play-challenges-card" class="play-card" role="region" aria-labelledby="play-challenges-title" hidden>
+                <div class="play-card-head">
+                  <h2 id="play-challenges-title" tabindex="-1">Friendly Challenges</h2>
+                  <div class="league-head-actions">
+                    <button id="play-challenges-refresh" class="league-head-button" type="button">Refresh</button>
+                    <button id="play-challenges-close" class="league-head-button" type="button">Close</button>
+                  </div>
+                </div>
+                <p id="play-challenges-status" class="league-action-status" role="status"></p>
+                <p id="play-challenges-unlinked-note" class="field-help" hidden>Register your companion on the Weekly Royale tab to send &amp; receive challenges here, or browse Challenges on the League website.</p>
+                <p id="play-life-summary" class="field-help" hidden></p>
+                <div id="play-challenges-open-row" class="challenge-open-row" data-open="false" hidden>
+                  <input id="play-challenges-open-toggle" class="challenge-open-toggle-input" type="checkbox" aria-label="Open to challenges">
+                  <div class="challenge-open-info">
+                    <strong id="play-challenges-open-label">Open to challenges · OFF</strong>
+                    <span id="play-challenges-open-help" class="challenge-item-meta">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</span>
+                  </div>
+                  <button id="play-challenges-open-btn" class="challenge-open-btn" type="button">Turn ON</button>
+                </div>
+                <h3>Incoming</h3>
+                <ul id="play-challenges-in" class="challenge-list"></ul>
+                <p id="play-challenges-in-empty" class="field-help">No incoming challenges waiting.</p>
+                <div id="play-challenges-picker" hidden>
+                  <h3 id="play-challenges-opponents-head">Available opponents (0)</h3>
+                  <ul id="play-challenges-opponents" class="challenge-list"></ul>
+                  <p id="play-challenges-opponents-empty" class="field-help">No companions are open to challenges right now.</p>
+                  <div class="challenge-picker-row" hidden>
+                    <select id="play-challenges-rival" aria-label="Choose rival to challenge"></select>
+                    <button id="play-challenges-send" class="league-head-button" type="button">⚔️ Challenge</button>
+                  </div>
+                  <p id="play-challenges-nervous" class="challenge-nervous" role="status" hidden></p>
+                </div>
+                <h3 id="play-challenges-out-head">Outgoing (0/3)</h3>
+                <ul id="play-challenges-out" class="challenge-list"></ul>
+                <p id="play-challenges-out-empty" class="field-help">No pending outgoing challenges.</p>
+                <div id="play-challenges-rivalries-wrap" hidden>
+                  <h3>Rivalries &amp; results</h3>
+                  <ul id="play-challenges-rivalries" class="challenge-list"></ul>
+                </div>
+                <div id="play-challenges-recent-wrap" hidden>
+                  <h3>Recent results</h3>
+                  <ul id="play-challenges-recent" class="challenge-list"></ul>
+                </div>
+                <div class="league-secondary-actions">
+                  <button id="play-challenges-open-site" class="league-subtle-action" type="button">Open Challenges on League ↗</button>
+                </div>
+              </div>
+            </div>
+            <div id="league-pane-myleague" role="tabpanel" hidden>
+              <div id="myleague-life-group" class="league-myleague-group">
+                <h3>Companion Life</h3>
+                <p id="myleague-life-summary" class="field-help">Play mini-games, collect keepsakes, and unlock diary memories on Companion League.</p>
+                <button id="myleague-open-life" class="league-subtle-action" type="button">Open Companion Life ↗</button>
+              </div>
+              <div class="league-myleague-group">
+                <h3>Rivalries</h3>
+                <ul id="myleague-rivalries" class="challenge-list"></ul>
+                <p id="myleague-no-rivalries" class="field-help">No rival match history yet. Challenge an opponent to start a rivalry!</p>
+              </div>
+              <div class="league-myleague-group">
+                <h3>Trophies &amp; battle marks</h3>
+                <ul id="myleague-marks" class="battle-mark-list"></ul>
+                <p id="myleague-no-marks" class="field-help">No trophies or medals synced yet.</p>
+              </div>
+              <div class="league-secondary-actions">
+                <button id="myleague-sync-btn" class="league-subtle-action" type="button" hidden>Sync trophies</button>
+                <button id="myleague-open-profile" class="league-subtle-action" type="button" hidden>View league profile ↗</button>
+                <button id="myleague-open-site" class="league-subtle-action" type="button">Open Companion League ↗</button>
+              </div>
             </div>
           </div>
           <footer class="league-footer">
@@ -873,52 +985,6 @@
             <button id="play-spar-cue" class="league-secondary-button" type="button">Training choices</button>
           </div>
           <p id="play-spar-mode" class="field-help"></p>
-        </div>
-        <div id="play-challenges-card" class="play-card" role="region" aria-labelledby="play-challenges-title" hidden>
-          <div class="play-card-head">
-            <h2 id="play-challenges-title" tabindex="-1">Friendly Challenges</h2>
-            <div class="league-head-actions">
-              <button id="play-challenges-refresh" class="league-head-button" type="button">Refresh</button>
-              <button id="play-challenges-close" class="league-head-button" type="button">Close</button>
-            </div>
-          </div>
-          <p id="play-challenges-status" class="league-action-status" role="status"></p>
-          <p id="play-life-summary" class="field-help" hidden></p>
-          <div id="play-challenges-open-row" class="challenge-open-row" data-open="false" hidden>
-            <input id="play-challenges-open-toggle" class="challenge-open-toggle-input" type="checkbox" aria-label="Open to challenges">
-            <div class="challenge-open-info">
-              <strong id="play-challenges-open-label">Open to challenges · OFF</strong>
-              <span id="play-challenges-open-help" class="challenge-item-meta">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</span>
-            </div>
-            <button id="play-challenges-open-btn" class="challenge-open-btn" type="button">Turn ON</button>
-          </div>
-          <h3>Incoming</h3>
-          <ul id="play-challenges-in" class="challenge-list"></ul>
-          <p id="play-challenges-in-empty" class="field-help">No incoming challenges waiting.</p>
-          <div id="play-challenges-picker" hidden>
-            <h3 id="play-challenges-opponents-head">Available opponents (0)</h3>
-            <ul id="play-challenges-opponents" class="challenge-list"></ul>
-            <p id="play-challenges-opponents-empty" class="field-help">No companions are open to challenges right now.</p>
-            <div class="challenge-picker-row" hidden>
-              <select id="play-challenges-rival" aria-label="Choose rival to challenge"></select>
-              <button id="play-challenges-send" class="league-head-button" type="button">⚔️ Challenge</button>
-            </div>
-            <p id="play-challenges-nervous" class="challenge-nervous" role="status" hidden></p>
-          </div>
-          <h3 id="play-challenges-out-head">Outgoing (0/3)</h3>
-          <ul id="play-challenges-out" class="challenge-list"></ul>
-          <p id="play-challenges-out-empty" class="field-help">No pending outgoing challenges.</p>
-          <div id="play-challenges-rivalries-wrap" hidden>
-            <h3>Rivalries &amp; results</h3>
-            <ul id="play-challenges-rivalries" class="challenge-list"></ul>
-          </div>
-          <div id="play-challenges-recent-wrap" hidden>
-            <h3>Recent results</h3>
-            <ul id="play-challenges-recent" class="challenge-list"></ul>
-          </div>
-          <div class="league-secondary-actions">
-            <button id="play-challenges-open-site" class="league-subtle-action" type="button">Open Challenges on League</button>
-          </div>
         </div>
         <div id="play-train-card" class="play-card" role="region" aria-labelledby="play-train-title" hidden>
           <div class="play-card-head">
@@ -1193,8 +1259,8 @@
         'reply-style-status', 'copy-instruction', 'copy-instruction-status']) elements[id] = document.getElementById(id);
       const diaryPeriodFields = ['training', 'chats', 'requests', 'time'];
       const diarySections = { today: diaryPeriodFields, week: diaryPeriodFields, allTime: ['days', 'training', 'time'] };
-      const diaryMilestones = [[1, 'First day together'], [3, 'Finding a rhythm'], [7, 'A familiar face']];
-      for (const id of ['notebook', 'details', 'title', 'close', 'error', 'models', 'no-models', 'setting', 'setting-status', 'stories', 'celebration', 'next-story',
+      const diaryMilestones = DIARY_MILESTONES;
+      for (const id of ['notebook', 'details', 'title', 'close', 'error', 'models', 'no-models', 'setting', 'setting-status', 'stories', 'celebration', 'next-story', 'journal-section', 'journal',
         ...Object.entries(diarySections).flatMap(([section, fields]) => fields.map(field => `${section}-${field}`))]) {
         elements[`diary-${id}`] = document.getElementById(`diary-${id}`);
       }
@@ -1216,7 +1282,9 @@
         'play-drill-card', 'play-drill-title', 'play-drill-close', 'play-drill-ready', 'play-drill-pause-message', 'play-drill-resume', 'play-drill-progress', 'play-drill-cue', 'play-drill-meter', 'play-drill-fill', 'play-drill-tap', 'play-drill-feedback',
         'play-spar-card', 'play-spar-title', 'play-spar-again', 'play-spar-close', 'play-spar-ready', 'play-spar-pause-message', 'play-spar-resume', 'play-spar-canvas', 'play-spar-practice', 'play-spar-tip', 'play-spar-tip-headline', 'play-spar-tip-advice', 'play-spar-use-tip', 'play-spar-caption', 'play-spar-clock', 'play-spar-rival', 'play-spar-challenge', 'play-spar-cue', 'play-spar-mode',
         'play-train-card', 'play-train-title', 'play-train-close', 'play-bond-summary', 'play-train-variations', 'play-train-cues', 'play-train-notes', 'play-train-save', 'play-train-equip', 'play-train-status',
-        'league-sync-settings', 'challenge-envelope', 'play-challenges-card', 'play-challenges-title', 'play-challenges-refresh', 'play-challenges-close', 'play-challenges-status', 'play-challenges-open-row', 'play-challenges-open-toggle', 'play-challenges-open-label', 'play-challenges-open-btn', 'play-challenges-open-help', 'play-challenges-in', 'play-challenges-in-empty', 'play-challenges-out-head', 'play-challenges-out', 'play-challenges-out-empty', 'play-challenges-picker', 'play-challenges-opponents-head', 'play-challenges-opponents', 'play-challenges-opponents-empty', 'play-challenges-rival', 'play-challenges-send', 'play-challenges-nervous', 'play-challenges-rivalries-wrap', 'play-challenges-rivalries', 'play-challenges-recent-wrap', 'play-challenges-recent', 'play-challenges-open-site']) elements[id] = document.getElementById(id);
+        'league-sync-settings', 'challenge-envelope', 'play-challenges-card', 'play-challenges-title', 'play-challenges-refresh', 'play-challenges-close', 'play-challenges-status', 'play-challenges-unlinked-note', 'play-challenges-open-row', 'play-challenges-open-toggle', 'play-challenges-open-label', 'play-challenges-open-btn', 'play-challenges-open-help', 'play-challenges-in', 'play-challenges-in-empty', 'play-challenges-out-head', 'play-challenges-out', 'play-challenges-out-empty', 'play-challenges-picker', 'play-challenges-opponents-head', 'play-challenges-opponents', 'play-challenges-opponents-empty', 'play-challenges-rival', 'play-challenges-send', 'play-challenges-nervous', 'play-challenges-rivalries-wrap', 'play-challenges-rivalries', 'play-challenges-recent-wrap', 'play-challenges-recent', 'play-challenges-open-site',
+        'league-tab-royale', 'league-tab-challenges', 'league-tab-myleague', 'league-tab-ch-badge', 'league-pane-royale', 'league-pane-challenges', 'league-pane-myleague',
+        'myleague-life-group', 'myleague-life-summary', 'myleague-open-life', 'myleague-rivalries', 'myleague-no-rivalries', 'myleague-marks', 'myleague-no-marks', 'myleague-sync-btn', 'myleague-open-profile', 'myleague-open-site']) elements[id] = document.getElementById(id);
       const pending = new Map();
       const DRAFT_STATUS_TIMEOUT_MS = 5000, DRAFT_STATUS_RETRIES = 4;
       const desktopPendingDetails = Object.freeze({
@@ -3343,7 +3411,7 @@
         const count = diaryMilestoneCount(diary), key = `${appearance.avatarId}:${count}`;
         if (key !== diaryStoryKey) {
           diaryStoryKey = key;
-          const stories = companionCharacter(appearance.avatarId).stories;
+          const stories = storiesForAnimal(appearance.avatarId, companionCharacter(appearance.avatarId).stories);
           const rows = diaryMilestones.slice(0, count).map(([, title], index) => {
             const row = document.createElement('li'), heading = document.createElement('strong'), paragraph = document.createElement('p');
             heading.textContent = title;
@@ -3369,10 +3437,40 @@
         for (const [section, fields] of Object.entries(diarySections)) {
           for (const field of fields) put(`diary-${section}-${field}`, diary[section][field]);
         }
+        const journalEl = elements['diary-journal'];
+        if (journalEl) {
+          const notes = buildLocalJournalNotes({
+            todayTraining: diary.today?.training,
+            trainingCap: parseDiaryTrainingCap(diary.today?.training, 20),
+            todayChats: diary.today?.chats,
+            todayRequests: diary.today?.requests,
+            todayMinutes: diary.today?.time,
+            weekTraining: diary.week?.training,
+            weekMinutes: diary.week?.time,
+            allDays: diary.allTime?.days,
+            allTraining: diary.allTime?.training,
+            allMinutes: diary.allTime?.time,
+          });
+          journalEl.replaceChildren(...notes.map(note => {
+            const li = document.createElement('li');
+            const icon = document.createElement('span');
+            icon.className = 'diary-journal-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = note.icon;
+            const text = document.createElement('span');
+            text.textContent = note.text;
+            li.append(icon, text);
+            return li;
+          }));
+        }
         const rows = diary.models.map(model => {
           const row = document.createElement('li'), title = document.createElement('strong'), usage = document.createElement('div');
           title.textContent = model.id;
-          usage.textContent = `${model.requests} requests · ${model.inputTokens} in / ${model.outputTokens} out`;
+          const reqLabel = formatRequestCount(model.requests);
+          const inCompact = formatCompactTokenCount(model.inputTokens);
+          const outCompact = formatCompactTokenCount(model.outputTokens);
+          usage.textContent = `${reqLabel} requests · ${inCompact} in / ${outCompact} out`;
+          usage.title = `${formatExactTokenCount(model.inputTokens)} in / ${formatExactTokenCount(model.outputTokens)} out`;
           row.appendChild(title);
           row.appendChild(usage);
           return row;
@@ -3615,6 +3713,14 @@
           return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
         } catch { return null; }
       }
+      function leagueSiteOrigin() {
+        const direct = safeLeagueHttpUrl(leagueData?.siteOrigin);
+        if (direct) return new URL(direct).origin;
+        const pub = safeLeagueHttpUrl(leagueData?.publicEventUrl);
+        if (pub) return new URL(pub).origin;
+        return 'https://companionleague.dev';
+      }
+      let activeLeagueTab = 'royale';
       function parseLeagueLineupPayload(payload) {
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
         const status = ['available', 'not-found', 'unavailable'].includes(payload.status) ? payload.status : 'unavailable';
@@ -3625,7 +3731,10 @@
             const entrants = [];
             for (const item of raw.entrants) {
               if (item && typeof item.companionId === 'string' && typeof item.name === 'string' && typeof item.coachName === 'string' && typeof item.portraitKey === 'string') {
-                entrants.push({ companionId: item.companionId, name: item.name, coachName: item.coachName, portraitKey: item.portraitKey });
+                const harnesses = Array.isArray(item.harnesses)
+                  ? item.harnesses.filter(h => h === 'antigravity' || h === 'codex' || h === 'copilot')
+                  : [];
+                entrants.push({ companionId: item.companionId, name: item.name, coachName: item.coachName, portraitKey: item.portraitKey, harnesses, warmedUp: item.warmedUp === true });
               }
             }
             lineup = { eventId: raw.eventId, title: raw.title, startsAt: raw.startsAt, cutoffAt: raw.cutoffAt, entrants };
@@ -3633,6 +3742,7 @@
         }
         const rawLink = payload.link;
         const publicEventUrl = safeLeagueHttpUrl(payload.publicEventUrl) ?? safeLeagueHttpUrl(rawLink?.publicEventUrl);
+        const siteOrigin = safeLeagueHttpUrl(payload.siteOrigin);
         const profileUrl = safeLeagueHttpUrl(rawLink?.profileUrl);
         const link = rawLink && typeof rawLink === 'object' && rawLink.linked === true && typeof rawLink.companionId === 'string'
           ? {
@@ -3707,7 +3817,7 @@
             ownPlacement: Number.isFinite(rawSettled.ownPlacement) ? Number(rawSettled.ownPlacement) : null,
           }
           : null;
-        return { status: lineup ? 'available' : status === 'available' ? 'unavailable' : status, lineup, settledMatch, publicEventUrl, link, owner, ownerUnavailable: payload.ownerUnavailable === true, linkError: payload.linkError === true, pendingPairing, marksSync, remoteSettings, lifeSummary };
+        return { status: lineup ? 'available' : status === 'available' ? 'unavailable' : status, lineup, settledMatch, publicEventUrl, siteOrigin, link, owner, ownerUnavailable: payload.ownerUnavailable === true, linkError: payload.linkError === true, pendingPairing, marksSync, remoteSettings, lifeSummary };
       }
       function stopLeaguePolling() {
         clearTimeout(leaguePollTimer);
@@ -3724,6 +3834,9 @@
       function closeLeague(restoreFocus = true) {
         stopLeaguePolling();
         stopRoyaleTick();
+        activeLeagueTab = 'royale';
+        if (elements['play-challenges-card']) elements['play-challenges-card'].hidden = true;
+        if (elements['challenge-envelope']) elements['challenge-envelope'].setAttribute('aria-expanded', 'false');
         if (elements['league-details'].hidden) return;
         elements['league-details'].hidden = true;
         elements['league-royale'].setAttribute('aria-expanded', 'false');
@@ -3794,6 +3907,30 @@
           nameEl.textContent = entrant.name;
           item.appendChild(portrait);
           item.appendChild(nameEl);
+          if (coachCaption) {
+            const coachEl = document.createElement('span');
+            coachEl.className = 'league-tile-coach';
+            coachEl.textContent = coachCaption;
+            item.appendChild(coachEl);
+          }
+          if ((Array.isArray(entrant.harnesses) && entrant.harnesses.length > 0) || entrant.warmedUp) {
+            const wrap = document.createElement('div');
+            wrap.className = 'league-harnesses';
+            for (const h of entrant.harnesses ?? []) {
+              if (!Object.hasOwn(harnessDisplayLabels, h)) continue;
+              const pill = document.createElement('span');
+              pill.className = `league-harness league-harness-${h}`;
+              pill.textContent = harnessDisplayLabels[h];
+              wrap.appendChild(pill);
+            }
+            if (entrant.warmedUp) {
+              const pill = document.createElement('span');
+              pill.className = 'league-harness league-harness-warm';
+              pill.textContent = 'Warmed up';
+              wrap.appendChild(pill);
+            }
+            if (wrap.childElementCount > 0) item.appendChild(wrap);
+          }
           if (linkedCompanionId) {
             const existing = findPendingChallengeFor(entrant.companionId);
             const capped = (challengesData?.activePendingOutgoing ?? 0) >= (challengesData?.maxPendingOutgoing ?? 3);
@@ -3868,7 +4005,7 @@
         const owner = data.owner;
         const linked = link.linked === true;
         const authExpired = linked && link.authExpired === true;
-        const displayName = (linked && link.name) || localName;
+        const displayName = (linked && (data.remoteSettings?.name || localName || link.name)) || localName;
         const isEntered = linked && !authExpired && (owner?.isEntered === true || Boolean(data.lineup?.entrants.some(e => e.companionId === link.companionId)));
         const cutoffPassed = owner?.cutoffPassed === true;
         const pairingActive = Boolean(leaguePairing && ['pending', 'unavailable'].includes(leaguePairing.status));
@@ -3909,6 +4046,7 @@
           if (publicUrl) {
             elements['league-share-secondary'].hidden = false;
             elements['league-share-secondary'].disabled = busy;
+            put('league-open-public', 'View public lineup ↗');
             elements['league-open-public'].hidden = false;
             elements['league-open-public'].disabled = busy;
           }
@@ -3918,6 +4056,13 @@
           put('league-register', `Register ${localName}`);
           elements['league-register'].hidden = false;
           elements['league-register'].disabled = busy || data.status === 'unavailable';
+          elements['league-secondary-actions'].hidden = false;
+          put('league-open-public', publicUrl ? 'View public lineup ↗' : 'Open Companion League ↗');
+          elements['league-open-public'].hidden = false;
+          elements['league-open-public'].disabled = busy;
+          put('league-open-challenges', 'Challenges');
+          elements['league-open-challenges'].hidden = false;
+          elements['league-open-challenges'].disabled = busy;
         } else if (!isEntered) {
           put('league-owner-heading', `${displayName} is sitting out this week.`);
           elements['league-owner-heading'].hidden = false;
@@ -3947,6 +4092,7 @@
           if (publicUrl) {
             elements['league-share-secondary'].hidden = false;
             elements['league-share-secondary'].disabled = busy;
+            put('league-open-public', 'View public lineup ↗');
             elements['league-open-public'].hidden = false;
             elements['league-open-public'].disabled = busy;
           }
@@ -3970,6 +4116,7 @@
           elements['league-sync-marks'].hidden = false;
           elements['league-sync-marks'].disabled = busy;
           if (publicUrl) {
+            put('league-open-public', 'View public lineup ↗');
             elements['league-open-public'].hidden = false;
             elements['league-open-public'].disabled = busy;
           }
@@ -4065,6 +4212,112 @@
           }
         }
       }
+      function setLeagueTab(tab, { refresh = true } = {}) {
+        activeLeagueTab = ['royale', 'challenges', 'myleague'].includes(tab) ? tab : 'royale';
+        elements['league-tab-royale']?.setAttribute('aria-selected', String(activeLeagueTab === 'royale'));
+        elements['league-tab-challenges']?.setAttribute('aria-selected', String(activeLeagueTab === 'challenges'));
+        elements['league-tab-myleague']?.setAttribute('aria-selected', String(activeLeagueTab === 'myleague'));
+        if (elements['league-pane-royale']) elements['league-pane-royale'].hidden = activeLeagueTab !== 'royale';
+        if (elements['league-pane-challenges']) elements['league-pane-challenges'].hidden = activeLeagueTab !== 'challenges';
+        if (elements['league-pane-myleague']) elements['league-pane-myleague'].hidden = activeLeagueTab !== 'myleague';
+        elements['play-challenges-card'].hidden = activeLeagueTab !== 'challenges';
+        elements['challenge-envelope'].setAttribute('aria-expanded', String(!elements['league-details'].hidden && activeLeagueTab === 'challenges'));
+        if (activeLeagueTab === 'royale') {
+          renderLeagueDetails();
+          if (refresh && !leagueData) void refreshLeagueLineup();
+        } else if (activeLeagueTab === 'challenges') {
+          const unseen = unseenChallengeResults();
+          if (unseen.length > 0) {
+            const newest = unseen[0];
+            for (const ch of unseen) seenChallengeResults.add(ch.challengeId);
+            const won = Boolean(newest.winnerCompanionId && newest.winnerCompanionId === challengesData?.companionId);
+            const msg = newest.winnerName
+              ? (won ? `🏆 ${leagueCompanionLabel()} won!` : `${newest.winnerName} won the friendly match.`)
+              : 'Match result ready.';
+            playOutcomeReaction(won, msg);
+          }
+          renderChallengeEnvelope();
+          renderChallengesCard();
+          if (refresh) void refreshChallenges({ includeRivals: true });
+        } else {
+          renderMyLeagueTab();
+          const linked = Boolean((leagueData?.link?.linked && !leagueData?.link?.authExpired) || (challengesData?.linked && !challengesData?.authExpired));
+          if (refresh && linked && !challengesData) void refreshChallenges({ includeRivals: false, silent: true });
+        }
+      }
+      function renderMyLeagueTab() {
+        if (elements['league-details'].hidden || activeLeagueTab !== 'myleague') return;
+        const life = leagueData?.lifeSummary;
+        if (elements['myleague-life-summary']) {
+          if (life) {
+            const bits = [];
+            if (life.trickLearned) bits.push('Trick learned ✓');
+            if (life.equippedKeepsake) bits.push(`Keepsake: ${life.equippedKeepsake}`);
+            if (life.sharedDaysCount > 0) bits.push(`${life.sharedDaysCount} shared ${life.sharedDaysCount === 1 ? 'day' : 'days'}`);
+            put('myleague-life-summary', bits.length > 0 ? bits.join(' · ') : 'Ready to play in the storybook den.');
+          } else {
+            put('myleague-life-summary', 'Play mini-games, collect keepsakes, and unlock diary memories on Companion League.');
+          }
+        }
+        const linked = Boolean((leagueData?.link?.linked && !leagueData?.link?.authExpired) || (challengesData?.linked && !challengesData?.authExpired));
+        const rivalries = Array.isArray(challengesData?.rivalries) ? challengesData.rivalries : [];
+        if (elements['myleague-no-rivalries']) elements['myleague-no-rivalries'].hidden = rivalries.length > 0;
+        if (elements['myleague-rivalries']) {
+          elements['myleague-rivalries'].replaceChildren(...rivalries.map(r => {
+            const li = document.createElement('li');
+            li.className = 'challenge-item';
+            const title = document.createElement('strong');
+            title.textContent = `${r.rivalName} · ${r.wins}W – ${r.losses}L`;
+            const metaRow = document.createElement('div');
+            metaRow.className = 'challenge-meta-row';
+            for (const badge of buildHarnessBadges(r.rivalHarnesses)) metaRow.appendChild(badge);
+            const row = document.createElement('div');
+            row.className = 'challenge-item-actions';
+            if (r.lastMatchUrl) {
+              const watchBtn = document.createElement('button');
+              watchBtn.type = 'button';
+              watchBtn.className = 'league-subtle-action';
+              watchBtn.textContent = 'Watch replay';
+              watchBtn.addEventListener('click', () => { void openLeagueExternalUrl(r.lastMatchUrl, 'replay'); });
+              row.appendChild(watchBtn);
+            }
+            const existing = r.pendingChallenge ?? findPendingChallengeFor(r.rivalCompanionId);
+            const capped = (challengesData?.activePendingOutgoing ?? 0) >= (challengesData?.maxPendingOutgoing ?? 3);
+            const rematchBtn = document.createElement('button');
+            rematchBtn.type = 'button';
+            rematchBtn.className = 'league-head-button';
+            if (existing) {
+              rematchBtn.textContent = existing.direction === 'incoming' ? 'Accept' : 'Pending';
+              rematchBtn.addEventListener('click', () => { void openLeagueExternalUrl(existing.challengeUrl, 'challenge'); });
+            } else if (!linked || capped) {
+              rematchBtn.disabled = true;
+              rematchBtn.textContent = capped ? '3/3 pending' : 'Link';
+            } else {
+              rematchBtn.disabled = challengesBusy;
+              rematchBtn.textContent = 'Rematch';
+              rematchBtn.addEventListener('click', () => { void sendFriendlyChallenge(r.rivalCompanionId, r.rivalName, 'challenges'); });
+            }
+            row.appendChild(rematchBtn);
+            li.appendChild(title);
+            li.appendChild(metaRow);
+            li.appendChild(row);
+            return li;
+          }));
+        }
+        const marks = Array.isArray(battleMarks?.marks) ? battleMarks.marks : [];
+        if (elements['myleague-no-marks']) elements['myleague-no-marks'].hidden = marks.length > 0;
+        if (elements['myleague-marks']) {
+          elements['myleague-marks'].replaceChildren(...marks.slice(0, 8).map(markItem));
+        }
+        if (elements['myleague-sync-btn']) {
+          elements['myleague-sync-btn'].hidden = !linked;
+          elements['myleague-sync-btn'].disabled = leagueLoading || leagueActionPending;
+        }
+        if (elements['myleague-open-profile']) {
+          const profileUrl = safeLeagueHttpUrl(leagueData?.link?.profileUrl);
+          elements['myleague-open-profile'].hidden = !profileUrl;
+        }
+      }
       function openLeague() {
         if (elements['league-royale'].hidden) return;
         if (!elements['league-details'].hidden) { closeLeague(); return; }
@@ -4077,7 +4330,7 @@
         leagueActionStatus = '';
         leagueActionCopied = false;
         leagueShowShareUrl = false;
-        renderLeagueDetails();
+        setLeagueTab('royale', { refresh: false });
         elements['league-title'].focus({ preventScroll: true });
         void refreshLeagueLineup();
       }
@@ -5994,7 +6247,25 @@
         if (url && !elements['league-countdown-open'].disabled) void openLeagueExternalUrl(url, 'public');
       });
       elements['league-close'].addEventListener('click', () => closeLeague());
-      elements['league-refresh'].addEventListener('click', () => { if (!elements['league-refresh'].disabled) void refreshLeagueLineup(); });
+      elements['league-refresh'].addEventListener('click', () => {
+        if (elements['league-refresh'].disabled) return;
+        if (activeLeagueTab === 'challenges') void refreshChallenges({ includeRivals: true });
+        else if (activeLeagueTab === 'myleague') {
+          void refreshLeagueLineup();
+          const linked = Boolean((leagueData?.link?.linked && !leagueData?.link?.authExpired) || (challengesData?.linked && !challengesData?.authExpired));
+          if (linked) void refreshChallenges({ includeRivals: false, silent: true });
+        } else void refreshLeagueLineup();
+      });
+      elements['league-tab-royale']?.addEventListener('click', () => setLeagueTab('royale'));
+      elements['league-tab-challenges']?.addEventListener('click', () => setLeagueTab('challenges'));
+      elements['league-tab-myleague']?.addEventListener('click', () => setLeagueTab('myleague'));
+      elements['myleague-open-life']?.addEventListener('click', () => {
+        const url = safeLeagueHttpUrl(leagueData?.lifeSummary?.lifeUrl) || `${leagueSiteOrigin()}/play?life=1`;
+        void openLeagueExternalUrl(url, 'public');
+      });
+      elements['myleague-sync-btn']?.addEventListener('click', () => { if (!elements['myleague-sync-btn'].disabled) void syncLeagueMarks(); });
+      elements['myleague-open-profile']?.addEventListener('click', () => { if (leagueData?.link?.profileUrl) void openLeagueExternalUrl(leagueData.link.profileUrl, 'profile'); });
+      elements['myleague-open-site']?.addEventListener('click', () => { void openLeagueExternalUrl(leagueSiteOrigin(), 'public'); });
       elements['league-register'].addEventListener('click', () => { if (!elements['league-register'].disabled) void startLeaguePairing(); });
       elements['league-pairing-open'].addEventListener('click', () => { if (!elements['league-pairing-open'].disabled && leaguePairing) void openLeagueExternalUrl(leaguePairing.confirmUrl, 'pairing'); });
       elements['league-pairing-copy'].addEventListener('click', () => { if (!elements['league-pairing-copy'].disabled && leaguePairing) void copyLeagueUrl(leaguePairing.confirmUrl, 'Registration link copied.', 'league-pairing-url'); });
@@ -6005,7 +6276,7 @@
       elements['league-share-secondary'].addEventListener('click', () => { if (!elements['league-share-secondary'].disabled && leagueData?.publicEventUrl) void copyLeagueUrl(leagueData.publicEventUrl, '✓ Public link copied', 'league-share-url', true); });
       elements['league-open-profile'].addEventListener('click', () => { if (!elements['league-open-profile'].disabled && leagueData?.link?.profileUrl) void openLeagueExternalUrl(leagueData.link.profileUrl, 'profile'); });
       elements['league-sync-marks'].addEventListener('click', () => { if (!elements['league-sync-marks'].disabled) void syncLeagueMarks(); });
-      elements['league-open-public'].addEventListener('click', () => { if (!elements['league-open-public'].disabled && leagueData?.publicEventUrl) void openLeagueExternalUrl(leagueData.publicEventUrl, 'public'); });
+      elements['league-open-public'].addEventListener('click', () => { if (!elements['league-open-public'].disabled) void openLeagueExternalUrl(leagueData?.publicEventUrl || leagueSiteOrigin(), 'public'); });
       elements['league-unlink'].addEventListener('click', () => { if (!elements['league-unlink'].disabled) void unlinkLeagueCompanion(); });
       elements['keep-diary'].addEventListener('change', event => {
         const toggle = event.target;
@@ -6411,6 +6682,12 @@
         const isBusy = busy || mode || current?.phase === 'listening' || current?.phase === 'speaking' || current?.meeting?.phase === 'recording';
         const incoming = (challengesData?.incoming || []).filter(c => c.status === 'pending' && !snoozedChallenges.has(c.challengeId));
         const unseen = unseenChallengeResults();
+        const badgeCount = incoming.length + unseen.length;
+        const tabBadge = elements['league-tab-ch-badge'];
+        if (tabBadge) {
+          tabBadge.hidden = badgeCount === 0;
+          tabBadge.textContent = String(badgeCount);
+        }
         const show = alive && connected && !document.hidden && current?.leagueAvailable === true && avatarEnabled() && !isBusy && (incoming.length > 0 || unseen.length > 0);
         btn.hidden = !show;
         if (show) {
@@ -6538,6 +6815,8 @@
         }));
 
         const linked = Boolean(data?.linked && !data?.authExpired);
+        if (elements['play-challenges-unlinked-note']) elements['play-challenges-unlinked-note'].hidden = linked;
+        if (elements['play-challenges-open-site']) elements['play-challenges-open-site'].disabled = !alive || !connected;
         const openRow = elements['play-challenges-open-row'];
         if (openRow) {
           openRow.hidden = !linked;
@@ -6898,31 +7177,18 @@
 
       function toggleChallengesCard() {
         if (!alive || !connected || document.hidden || current?.leagueAvailable !== true) return;
-        const opening = elements['play-challenges-card'].hidden;
+        const opening = elements['league-details'].hidden || activeLeagueTab !== 'challenges';
         if (!opening) {
-          elements['play-challenges-card'].hidden = true;
-          elements['challenge-envelope'].setAttribute('aria-expanded', 'false');
+          closeLeague();
           return;
         }
-        closeBattleMarks(false); closeDiary(false); closeLeague(false); clearHelperDetails();
+        closeBattleMarks(false); closeDiary(false); clearHelperDetails();
         stopPlayDrill(true); closePlaySpar(); elements['play-train-card'].hidden = true;
-        const unseen = unseenChallengeResults();
-        if (unseen.length > 0) {
-          const newest = unseen[0];
-          for (const ch of unseen) seenChallengeResults.add(ch.challengeId);
-          const won = Boolean(newest.winnerCompanionId && newest.winnerCompanionId === challengesData?.companionId);
-          const msg = newest.winnerName
-            ? (won ? `🏆 ${leagueCompanionLabel()} won!` : `${newest.winnerName} won the friendly match.`)
-            : 'Match result ready.';
-          playOutcomeReaction(won, msg);
-        }
+        elements['league-details'].hidden = false;
+        elements['league-royale'].setAttribute('aria-expanded', 'true');
         put('play-challenges-status', '');
-        elements['play-challenges-card'].hidden = false;
-        elements['challenge-envelope'].setAttribute('aria-expanded', 'true');
-        renderChallengeEnvelope();
-        renderChallengesCard();
+        setLeagueTab('challenges', { refresh: true });
         elements['play-challenges-title'].focus({ preventScroll: true });
-        void refreshChallenges({ includeRivals: true });
       }
 
       function pausePlayForAgentReady(message) {
@@ -7446,6 +7712,7 @@
       elements['play-challenges-close'].addEventListener('click', () => {
         elements['play-challenges-card'].hidden = true;
         elements['challenge-envelope'].setAttribute('aria-expanded', 'false');
+        if (!elements['league-details'].hidden && activeLeagueTab === 'challenges') closeLeague(true);
       });
       elements['league-sync-settings'].addEventListener('click', () => { void syncSettingsFromLeague(); });
       elements['play-challenges-open-toggle'].addEventListener('change', event => {
@@ -7462,8 +7729,8 @@
         if (id) void sendFriendlyChallenge(id, name, 'challenges');
       });
       elements['play-challenges-open-site'].addEventListener('click', () => {
-        const url = challengesData?.challengesUrl;
-        if (url) void openLeagueExternalUrl(url, 'challenge');
+        const url = challengesData?.challengesUrl || `${leagueSiteOrigin()}/challenges`;
+        void openLeagueExternalUrl(url, 'challenge');
       });
 
       function avatarTouchPoint(event) {

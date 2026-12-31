@@ -165,7 +165,14 @@ function validateLineup(raw, requestedEventId) {
     const coachName = cleanPublicString(item.coachName, 80, { allowEmpty: true });
     if (!name || coachName === null || !isPortraitKey(item.portraitKey)) return null;
     seen.add(item.companionId);
-    entrants.push({ companionId: item.companionId, name, coachName, portraitKey: item.portraitKey });
+    entrants.push({
+      companionId: item.companionId,
+      name,
+      coachName,
+      portraitKey: item.portraitKey,
+      harnesses: sanitizeHarnesses(item.harnesses),
+      warmedUp: item.warmedUp === true,
+    });
   }
   return { eventId: raw.eventId, title, startsAt: raw.startsAt, cutoffAt: raw.cutoffAt, entrants };
 }

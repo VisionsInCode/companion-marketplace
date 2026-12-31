@@ -246,6 +246,24 @@
   .diarySection dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; margin: 0; font-size: 12px; }
   .diarySection dt { overflow-wrap: anywhere; }
   .diarySection dd { margin: 0; text-align: end; }
+  .notebook[data-story-new="true"]::after { content: ""; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: #d4a72c; border: 2px solid var(--background-color-default, #fff); }
+  .diaryStories, .diaryJournal { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; }
+  .diaryStories h3 { margin: 0; font: 600 16px/1.25 Georgia, serif; }
+  .diaryStoryNote { margin: 2px 0 0; font-size: 12px; }
+  .diaryStoryList { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .diaryStoryList:empty { display: none; }
+  .diaryStoryList li { padding-top: 8px; border-top: 1px solid var(--border-color-default, #d1d9e0); }
+  .diaryStoryList strong { display: block; margin-bottom: 3px; color: var(--true-color-blue, #0969da); font-size: 11.5px; }
+  .diaryStoryList p { margin: 0; font: 13px/1.45 Georgia, serif; }
+  .diaryStoryCelebration { margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; background: var(--true-color-blue, #0969da); color: #fff; font-size: 12px; font-weight: 600; }
+  .diaryNextStory { margin: 6px 0 0; font-size: 12px; }
+  .diaryJournal h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+  .diaryJournalList { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.4; }
+  .diaryJournalList li { display: flex; align-items: flex-start; gap: 7px; }
+  .diaryJournalIcon { flex: none; line-height: 1.3; }
+  .diaryTotals { margin-top: 10px; }
+  .diaryTotals > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-color-muted, #59636e); padding: 4px 0; }
+  .diaryTotals > #diarySections { margin-top: 6px; }
   #diaryDetailsNote, #diaryScopeNote, #diaryStatus { margin: 8px 0 0; font-size: 12px; }
   #leagueDetails { margin-top: 10px; padding: 12px; }
   #leagueDetails .helperDetailsHeader { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--border-color-default, #d1d9e0); }
@@ -292,6 +310,22 @@
   .leaguePrimaryBtn:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
   .leaguePrimaryBtn.isShare::before { content: ""; flex: none; width: 15px; height: 15px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231d291a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5L9.5 5.5'/%3E%3Cpath d='M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1.5-1.5'/%3E%3C/svg%3E"); }
   .leagueSecondaryRow { justify-content: center; margin-top: 6px; }
+  .leagueTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 8px 0 6px; padding: 3px; border-radius: 10px; border: 1px solid var(--border-color-default, #d1d9e0); background: var(--background-color-inset, rgba(127, 127, 127, .08)); }
+  .leagueTab { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 4px 6px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--text-color-muted, #59636e); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .leagueTab[aria-selected="true"] { background: var(--background-color-default, #fff); border-color: #93b06b; color: inherit; }
+  .leagueTab:hover:not([aria-selected="true"]) { color: inherit; }
+  .leagueTabBadge { display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: #d5e7b5; color: #1d291a; font-size: 9.5px; font-weight: 700; line-height: 1; }
+  .leagueHarnessRow { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 2px; }
+  .leagueHarness { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 600; border: 1px solid var(--border-color-default, #d1d9e0); line-height: 1.25; }
+  .leagueHarness-antigravity { background: rgba(139, 110, 243, .16); border-color: rgba(139, 110, 243, .42); color: inherit; }
+  .leagueHarness-codex { background: rgba(126, 179, 116, .18); border-color: rgba(126, 179, 116, .45); color: inherit; }
+  .leagueHarness-copilot { background: rgba(88, 166, 255, .16); border-color: rgba(88, 166, 255, .42); color: inherit; }
+  .leagueHarness-warm { background: rgba(217, 59, 46, .18); border-color: rgba(217, 59, 46, .46); color: inherit; }
+  .leagueMyGroup { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color-default, #d1d9e0); }
+  .leagueMyGroup:first-child { margin-top: 4px; padding-top: 0; border-top: 0; }
+  .leagueMyGroup h3 { margin: 0 0 4px; font-size: 12px; font-weight: 700; }
+  .leaguePaneChallengesEmbed #challengesCard { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .leaguePaneChallengesEmbed #challengesCard > .helperDetailsHeader { display: none; }
   .leagueUrlFallback { display: block; padding: 6px 8px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; background: var(--background-color-inset, #f6f8fa); word-break: break-all; font-size: 11px; }
   .leagueSubtleBtn { border-color: transparent; color: var(--text-color-muted, #59636e); font-size: 12px; padding: 4px 6px; }
   .leagueSubtleBtn:hover { border-color: var(--border-color-default, #d1d9e0); color: inherit; }
@@ -507,18 +541,38 @@
       <button id="diaryDetailsClose" type="button" aria-label="Close diary">Close</button>
     </div>
     <p id="diaryStatus" class="muted" hidden></p>
-    <div id="diarySections"></div>
+    <section id="diaryStorySection" class="diaryStories" aria-labelledby="diaryStoryTitle" hidden>
+      <h3 id="diaryStoryTitle">Storybook</h3>
+      <p class="diaryStoryNote muted">Fictional stories from your companion’s world. Previously recorded local Copilot work counts toward new chapters, across chats.</p>
+      <p id="diaryStoryCelebration" class="diaryStoryCelebration" role="status" hidden></p>
+      <ol id="diaryStories" class="diaryStoryList"></ol>
+      <p id="diaryNextStory" class="diaryNextStory muted"></p>
+    </section>
+    <section id="diaryJournalSection" class="diaryJournal" aria-labelledby="diaryJournalTitle" hidden>
+      <h3 id="diaryJournalTitle">What we did · Local only</h3>
+      <ul id="diaryJournal" class="diaryJournalList"></ul>
+    </section>
+    <details class="diaryTotals">
+      <summary>Local activity totals</summary>
+      <div id="diarySections"></div>
+    </details>
     <p id="diaryDetailsNote" class="muted">Kept only on this computer.</p>
     <p id="diaryScopeNote" class="muted">Counts every Copilot chat on this computer, including nested sessions.</p>
   </section>
   <section id="leagueDetails" class="card" aria-labelledby="leagueDetailsTitle" hidden>
     <div class="helperDetailsHeader">
-      <h2 id="leagueDetailsTitle" tabindex="-1">This week’s Royale</h2>
+      <h2 id="leagueDetailsTitle" tabindex="-1">Companion League</h2>
       <div class="row">
         <button id="leagueRefreshBtn" type="button">Refresh lineup</button>
-        <button id="leagueDetailsClose" type="button" aria-label="Close This week’s Royale">Close</button>
+        <button id="leagueDetailsClose" type="button" aria-label="Close Companion League">Close</button>
       </div>
     </div>
+    <div class="leagueTabs" role="tablist" aria-label="League sections">
+      <button id="leagueTabRoyale" class="leagueTab" type="button" role="tab" aria-selected="true">👑 Weekly Royale</button>
+      <button id="leagueTabChallenges" class="leagueTab" type="button" role="tab" aria-selected="false"><span>⚔️ Challenges</span><span id="leagueTabChBadge" class="leagueTabBadge" hidden></span></button>
+      <button id="leagueTabMyLeague" class="leagueTab" type="button" role="tab" aria-selected="false">🏆 My League</button>
+    </div>
+    <div id="leaguePaneRoyale" role="tabpanel">
     <p id="leagueStatus" class="muted" role="status" hidden></p>
     <div id="leagueEventWrap" hidden>
       <div id="leagueResultCard" class="leagueResultCard" hidden>
@@ -545,6 +599,74 @@
     <div id="leagueActionArea" class="leagueActionArea stack"></div>
     <p id="leagueFeedback" class="muted" role="status" hidden></p>
     <div id="leagueFooter" class="row leagueSecondaryRow" hidden></div>
+    </div>
+    <div id="leaguePaneChallenges" class="leaguePaneChallengesEmbed" role="tabpanel" hidden>
+      <section id="challengesCard" class="card" aria-labelledby="challengesTitle" hidden>
+        <div class="helperDetailsHeader">
+          <h2 id="challengesTitle" tabindex="-1">Friendly Challenges</h2>
+          <div class="row">
+            <button id="challengesRefreshBtn" type="button">Refresh</button>
+            <button id="challengesCloseBtn" type="button">Close</button>
+          </div>
+        </div>
+        <p id="challengesStatus" class="muted" role="status" style="font-size:12px;margin:2px 0 6px"></p>
+        <p id="challengesUnlinkedNote" class="muted" style="font-size:12px;margin:2px 0 8px" hidden>Register your companion on the Weekly Royale tab to send &amp; receive challenges here, or browse Challenges on the League website.</p>
+        <div id="challengesOpenBar" class="openChallengesBar" data-open="false" hidden>
+          <div>
+            <strong id="challengesOpenLabel">Open to challenges · OFF</strong>
+            <div id="challengesOpenSub" class="muted" style="font-size:11px">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</div>
+          </div>
+          <button id="challengesOpenToggleBtn" type="button">Turn ON</button>
+        </div>
+        <div style="font-size:12px;font-weight:600">Incoming</div>
+        <ul id="challengesInList" class="challengeCardList"></ul>
+        <p id="challengesInEmpty" class="muted" style="font-size:12px;margin:0 0 8px">No incoming challenges waiting.</p>
+        <div id="challengesOpponentsWrap" hidden>
+          <div id="challengesOpponentsHeading" style="font-size:12px;font-weight:600">Available opponents</div>
+          <ul id="challengesOpponentsList" class="challengeCardList"></ul>
+          <p id="challengesOpponentsEmpty" class="muted" style="font-size:12px;margin:0 0 8px" hidden>No companions are open to challenges right now.</p>
+        </div>
+        <div id="challengesOutHeading" style="font-size:12px;font-weight:600">Outgoing (0/3)</div>
+        <ul id="challengesOutList" class="challengeCardList"></ul>
+        <p id="challengesOutEmpty" class="muted" style="font-size:12px;margin:0 0 8px">No pending outgoing challenges.</p>
+        <div id="challengesRivalriesWrap" hidden>
+          <div style="font-size:12px;font-weight:600">Rivalries &amp; results</div>
+          <ul id="challengesRivalriesList" class="challengeCardList"></ul>
+        </div>
+        <div id="challengesPickerWrap" hidden style="margin-bottom:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px">Challenge a rival</div>
+          <div class="row" style="gap:6px;align-items:center">
+            <select id="challengesRivalSel" aria-label="Choose rival to challenge" style="flex:1"></select>
+            <button id="challengesSendBtn" type="button">⚔️ Challenge</button>
+          </div>
+        </div>
+        <div class="row" style="justify-content:center">
+          <button id="challengesOpenSiteBtn" class="leagueSubtleBtn" type="button">Open Challenges on League ↗</button>
+        </div>
+      </section>
+    </div>
+    <div id="leaguePaneMyLeague" role="tabpanel" hidden>
+      <div id="myLeagueLifeGroup" class="leagueMyGroup">
+        <h3>Companion Life</h3>
+        <p id="myLeagueLifeSummary" class="muted" style="font-size:12px;margin:2px 0 6px">Play mini-games, collect keepsakes, and unlock diary memories on Companion League.</p>
+        <button id="myLeagueOpenLifeBtn" class="leagueSubtleBtn" type="button">Open Companion Life ↗</button>
+      </div>
+      <div class="leagueMyGroup">
+        <h3>Rivalries</h3>
+        <ul id="myLeagueRivalries" class="challengeCardList"></ul>
+        <p id="myLeagueNoRivalries" class="muted" style="font-size:12px;margin:2px 0 0">No rival match history yet. Challenge an opponent to start a rivalry!</p>
+      </div>
+      <div class="leagueMyGroup">
+        <h3>Trophies &amp; battle marks</h3>
+        <ul id="myLeagueMarks" class="markList"></ul>
+        <p id="myLeagueNoMarks" class="muted" style="font-size:12px;margin:2px 0 0">No trophies or medals synced yet.</p>
+      </div>
+      <div id="myLeagueActions" class="row leagueSecondaryRow">
+        <button id="myLeagueSyncBtn" class="leagueSubtleBtn" type="button" hidden>Sync trophies</button>
+        <button id="myLeagueProfileBtn" class="leagueSubtleBtn" type="button" hidden>View league profile ↗</button>
+        <button id="myLeagueSiteBtn" class="leagueSubtleBtn" type="button">Open Companion League ↗</button>
+      </div>
+    </div>
     <p id="leagueNote" class="muted">Optional. Public lineup fields only; your coding diary and chat stay on this computer.</p>
   </section>
   <section id="drillOverlay" class="card" aria-labelledby="drillTitle" hidden>
@@ -594,48 +716,6 @@
         <button id="sparTipApplyBtn" type="button" hidden>Use tip</button>
       </div>
       <span id="sparTipAdvice" class="muted"></span>
-    </div>
-  </section>
-  <section id="challengesCard" class="card" aria-labelledby="challengesTitle" hidden>
-    <div class="helperDetailsHeader">
-      <h2 id="challengesTitle" tabindex="-1">Friendly Challenges</h2>
-      <div class="row">
-        <button id="challengesRefreshBtn" type="button">Refresh</button>
-        <button id="challengesCloseBtn" type="button">Close</button>
-      </div>
-    </div>
-    <p id="challengesStatus" class="muted" role="status" style="font-size:12px;margin:2px 0 6px"></p>
-    <div id="challengesOpenBar" class="openChallengesBar" data-open="false" hidden>
-      <div>
-        <strong id="challengesOpenLabel">Open to challenges · OFF</strong>
-        <div id="challengesOpenSub" class="muted" style="font-size:11px">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</div>
-      </div>
-      <button id="challengesOpenToggleBtn" type="button">Turn ON</button>
-    </div>
-    <div style="font-size:12px;font-weight:600">Incoming</div>
-    <ul id="challengesInList" class="challengeCardList"></ul>
-    <p id="challengesInEmpty" class="muted" style="font-size:12px;margin:0 0 8px">No incoming challenges waiting.</p>
-    <div id="challengesOpponentsWrap" hidden>
-      <div id="challengesOpponentsHeading" style="font-size:12px;font-weight:600">Available opponents</div>
-      <ul id="challengesOpponentsList" class="challengeCardList"></ul>
-      <p id="challengesOpponentsEmpty" class="muted" style="font-size:12px;margin:0 0 8px" hidden>No companions are open to challenges right now.</p>
-    </div>
-    <div id="challengesOutHeading" style="font-size:12px;font-weight:600">Outgoing (0/3)</div>
-    <ul id="challengesOutList" class="challengeCardList"></ul>
-    <p id="challengesOutEmpty" class="muted" style="font-size:12px;margin:0 0 8px">No pending outgoing challenges.</p>
-    <div id="challengesRivalriesWrap" hidden>
-      <div style="font-size:12px;font-weight:600">Rivalries &amp; results</div>
-      <ul id="challengesRivalriesList" class="challengeCardList"></ul>
-    </div>
-    <div id="challengesPickerWrap" hidden style="margin-bottom:8px">
-      <div style="font-size:12px;font-weight:600;margin-bottom:4px">Challenge a rival</div>
-      <div class="row" style="gap:6px;align-items:center">
-        <select id="challengesRivalSel" aria-label="Choose rival to challenge" style="flex:1"></select>
-        <button id="challengesSendBtn" type="button">⚔️ Challenge</button>
-      </div>
-    </div>
-    <div class="row" style="justify-content:center">
-      <button id="challengesOpenSiteBtn" class="leagueSubtleBtn" type="button">Open Challenges on League</button>
     </div>
   </section>
   <section id="trainCard" class="card" aria-labelledby="trainTitle" hidden>
@@ -6571,11 +6651,251 @@
     if (worn) { event.preventDefault(); event.stopPropagation(); openMarkDetails(worn.getAttribute("data-mark")); }
   });
 
+  const DIARY_MILESTONES = [
+    [1, "First day together"],
+    [3, "Finding a rhythm"],
+    [7, "A familiar face"],
+    [14, "Two steady weeks"],
+    [30, "A whole month beside you"],
+    [60, "Old hands together"],
+    [100, "A hundred quiet days"],
+  ];
+
+  const DIARY_STORIES = {
+    cat: [
+      "I tried to catch the white dot with my paw. When it slipped away, I learned to write a little program that made it come back.",
+      "The people at the shop gave me a golden bell so they could hear me sneaking between the workbenches. Now it rings whenever I find something worth a closer look.",
+      "Pebble fixed my laptop after I knocked it off the bench. I gave her my favorite green coding mug. She uses it to hold screws when it isn’t full of tea.",
+      "I mapped every sunny square on the workbench by the hour of the day. Pebble moved her jar of tiny springs three inches to the left so I never have to curl around it.",
+      "One rainy evening I sat beside Tula at the harbor while she tuned a loose bell. My own golden bell chimed on the off-beat, and she wrote the rhythm down.",
+      "I left a little recursive script running overnight that drew tiny pawprints across the shop monitor. By morning three customers had asked Pebble how to adopt it.",
+      "A hundred days of glowing cursors and quiet hums. I still bat at the white dot now and then, just to remind it who is really running the shop.",
+    ],
+    owl: [
+      "Three children knitted my green scarf. Every stripe is a different width, and I can tell you who knitted each one.",
+      "When the library got its first book of moths, I left it open by the window. By morning I’d met two of the illustrations in person.",
+      "Bramble built a bench by the library door. I started leaving a book on it each morning, and he keeps adding room for another reader.",
+      "I added a fresh ribbon to the tall shelf for questions that took more than one afternoon to answer. It already holds the best ones.",
+      "Pebble brought me a brass reading lamp that clicks softly instead of buzzing. Even the moths gather politely around its shade now.",
+      "Bramble’s bench outside the library has grown a small canopy for drizzly mornings. I leave a dry towel and a folded map beside the book of the day.",
+      "A hundred quiet days of turning pages beside you. The library feels less like a room of old answers and more like a workshop for good questions.",
+    ],
+    bear: [
+      "I built a small bench outside Moss’s library. Each time a friend joined us, I made it a little longer. It takes three of us to move it now.",
+      "Leo used to rehearse at the far end of the bench, where only I could hear him. On opening night I sat in the front row, right where he could see me.",
+      "One windy evening I found a row of wet coats hanging outside the library. I built a rail under the eaves and moved them all, keeping them in the same order.",
+      "I planed down the rough edge on the coat rail so Pip’s scarf never snags when he dashes in out of the wind.",
+      "Moss asked if a small shelf could hold two mugs without wobbling. I braced the corners twice and tucked a coaster underneath for good measure.",
+      "On a crisp evening the whole row of friends fit on the library bench at once—even Leo practicing his curtain bow at the end.",
+      "A hundred days of steady planks and calm mornings. You don’t need a grand blueprint when you show up and measure twice.",
+    ],
+    rabbit: [
+      "The morning after my longest route, I found thank-you notes tucked into the mailboxes. I kept them in the pocket where I usually put my lunch.",
+      "Scout walked every doorstep with me in the rain. He shook himself dry between houses, which meant I got rained on twice.",
+      "One envelope was addressed to “whoever needs a laugh.” I put it in my own bag after I took a wrong turn and delivered the first three letters to a scarecrow.",
+      "I stitched a tiny pocket inside my satchel just for postcards with crooked stamps. Those always turn out to be the nicest letters.",
+      "Tux drew a shortcut across the lower bridge on my route map. It saves four minutes, unless we stop to listen to the harbor bells.",
+      "Scout and I beat the first autumn shower back to the porch steps with every envelope still crisp and dry.",
+      "A hundred days of routes run side by side. My satchel is heavier with thank-you notes than parcels, and somehow easier to carry.",
+    ],
+    dog: [
+      "When it poured on Pip’s route, I carried the smallest letters in a dry pouch under my collar. Pip read me the thank-you notes when we got back.",
+      "I brought my ball to a picnic and forgot where I left it. Every time someone found it, they threw it again. It was the best possible way to lose a ball.",
+      "I know which porch steps squeak along Pip’s route. I use the loudest ones when we have something worth waking up for.",
+      "I learned to balance two small parcels on my nose until Pip finishes tying his laces. My record is eleven seconds and one sneeze.",
+      "At the weekend picnic nobody lost the ball once, mostly because I stationed myself right between the bench and the clover patch.",
+      "Even on the grayest mornings I wait by the squeakiest porch step. One tap of my tail and the whole route wakes up smiling.",
+      "A hundred days together and I still check for my ball before we start. If there’s time for one quick throw after the work is done, I’m ready.",
+    ],
+    octopus: [
+      "My first tune had a harbor bell for a chorus and two rowing boats for percussion. The boats went home early, so I finished it on a bucket.",
+      "Pebble made me these headphones so I could hear both the harbor and what I was recording. She let me pick the color and the length of the cord.",
+      "When the foghorn drowned out my last note, I waited for it to sound again and played along. Now I always leave it a space in the tune.",
+      "I strung three seashells near the mooring post to catch the crosswind. They only sing in a north breeze, which makes them worth waiting for.",
+      "Tux brought back a recording of ice clicking in his favorite cove. Layered under the harbor bell, it sounds like winter keeping time.",
+      "Pebble upgraded my headphone dial with a tiny notch I can find in the dark. Now I never miss the foghorn’s entrance.",
+      "A hundred days of quiet rhythm beside you. Every good tune needs a steady beat—and someone listening on the pier.",
+    ],
+    mouse: [
+      "I fixed Kiki’s laptop with a bent spring and a very small screwdriver. She gave me a green coding mug and put a folded cloth under the laptop.",
+      "Tula wanted to hear the harbor while she recorded. I borrowed a pair of broken headphones and rebuilt them with a dial she can turn with one arm.",
+      "I keep a drawer of screws that have no matching job yet. My favorite inventions usually start when I open that drawer for something else.",
+      "I sorted the spare-screw drawer by pitch instead of size. It took all Sunday and immediately solved two squeaky hinges on Monday.",
+      "Kiki knocked a fresh pencil off the bench just to test my reflex catch. I caught it, sharpened it, and put a tiny eraser cap on the end.",
+      "Moss let me oil the reading-room ladder so it glides without a creak. She paid me in hot tea poured straight into my green coding mug.",
+      "A hundred quiet days at the workbench. The smallest click still tells you everything you need to know if you listen closely.",
+    ],
+    penguin: [
+      "I slipped down a slope and found a cove where the ice rang under my feet. It got the first star on my map. I had to draw it with very cold flippers.",
+      "My knitted sweater has one sleeve wider than the other. It turns out that’s exactly the right place to tuck a rolled-up map.",
+      "Tula took me to the harbor to record a buoy. I marked the pier with a star after we found it sounded different when the tide came in.",
+      "I added a margin legend to my map just for spots where the footing is slippery but the view is worth it. There are seven stars now.",
+      "Bramble made me a little cedar tube so my rolled-up charts stay dry even when I slide the last ten feet to the harbor.",
+      "Tula and I timed the tide against the buoy chime and marked the exact minute the harbor goes hushed and glassy.",
+      "A hundred days of scenic routes together. Half my best landmarks started as detours, and I wouldn’t trade a single one.",
+    ],
+    tiger: [
+      "I chased my own shadow for a whole afternoon. The one time I nearly caught it, the sun went behind a cloud. I decided to count that as a draw.",
+      "A butterfly once landed between my ears. I stayed perfectly still until it left. I only told Bao, who understood why I hoped it would come back.",
+      "Bao showed me how to wait for the ground to settle before I leapt. It felt slow at first, but I finally stopped skidding past my landing spot.",
+      "I timed my sunset leap to the exact second the shadow stretched past the garden stone. Bao gave a single approving nod.",
+      "The butterfly came back to the quiet clearing, and this time I didn’t even twitch a whisker when it rested on a fern beside me.",
+      "I raced Pip from the library bench to the pier and stopped cleanly on the chalk line—no skid, no dust, just a grin.",
+      "A hundred days of sharp focus and playful sprints. Knowing when to wait turned out to be the fiercest move of all.",
+    ],
+    panda: [
+      "I spent weeks chasing bamboo down a hill. Once I learned to stop and watch which way it rolled, I could get there first without running at all.",
+      "Ember asked me how to land quietly. We practiced beside a patch of butterflies until we could land without sending any of them into the air.",
+      "I keep one bamboo stalk for training and one for lunch. Every so often I get them mixed up halfway through a demonstration.",
+      "I tied a small red ribbon around my training stalk so I stop chewing on it during demonstrations. It worked three days out of five.",
+      "Ember and I spent a quiet hour watching reeds bend in the breeze. Neither of us spoke, and both of us landed softer afterward.",
+      "Leo stopped by to practice breathing before a long monologue. By the end of tea he could hold the quietest pause in the room.",
+      "A hundred unhurried days together. The bamboo still rolls downhill, and we still get there first without ever seeming rushed.",
+    ],
+    lion: [
+      "Bramble sat on his bench while I practiced my first speech. For a week he heard the same opening line, and he gave it his full attention every afternoon.",
+      "At my first show, I forgot the second line. I caught Bramble’s eye in the front row, took a breath, and remembered it just in time.",
+      "A child once asked for my autograph before a show. I asked for hers too. I still keep it tucked in the book where I write my lines.",
+      "I pinned the child’s autograph to the inside cover of my script book. Before every rehearsal I touch the corner once for luck.",
+      "Bramble built a low wooden footstool by the wings so Pebble and Pip can see over the footlights without craning.",
+      "When a storm rattled the theater shutters mid-speech, I leaned into the thunder like Tula’s foghorn and earned the warmest applause yet.",
+      "A hundred days of showing up with heart. The stage feels bigger now, and somehow far less frightening with a friend in the front row.",
+    ],
+  };
+
+  let diaryHighWater = 0;
+  let diaryNewMilestone = null;
+
+  function formatExactTokenCount(raw) {
+    const n = Number(String(raw ?? "0").replaceAll(",", "").trim());
+    if (!Number.isFinite(n) || n < 0) return String(raw ?? "0");
+    return Math.round(n).toLocaleString("en-US");
+  }
+
+  function formatCompactTokenCount(raw) {
+    const text = String(raw ?? "0").trim();
+    const hasComma = text.includes(",");
+    const n = Number(text.replaceAll(",", ""));
+    if (!Number.isFinite(n) || n < 0) return text || "0";
+    if (hasComma && n < 1_000_000) return text;
+    if (n >= 1_000_000_000) return `${Number((n / 1_000_000_000).toFixed(2))}B`;
+    if (n >= 1_000_000) {
+      const decimals = n >= 100_000_000 ? 0 : n >= 10_000_000 ? 1 : 2;
+      return `${Number((n / 1_000_000).toFixed(decimals))}M`;
+    }
+    if (n >= 1_000) return Math.round(n).toLocaleString("en-US");
+    return String(Math.round(n));
+  }
+
+  function formatRequestCount(raw) {
+    const n = Number(String(raw ?? "0").replaceAll(",", "").trim());
+    if (!Number.isFinite(n) || n < 0) return String(raw ?? "0");
+    return n >= 1_000 ? Math.round(n).toLocaleString("en-US") : String(Math.round(n));
+  }
+
+  function formatJournalHours(minutes) {
+    if (minutes < 60) return `${minutes} min`;
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return m ? `${h} h ${m} min` : `${h} h`;
+  }
+
+  function buildLocalJournalNotes(today, week, all, cap) {
+    const trainingCap = cap > 0 ? cap : 20;
+    const todayTraining = Math.max(0, Math.floor(Number(today?.training) || 0));
+    const todayChats = Math.max(0, Math.floor(Number(today?.chats) || 0));
+    const todayRequests = Math.max(0, Math.floor(Number(today?.turns) || 0));
+    const todayMinutes = Math.max(0, Math.floor((Number(today?.activeMs) || 0) / 60_000));
+    const weekTraining = Math.max(0, Math.floor(Number(week?.training) || 0));
+    const weekMinutes = Math.max(0, Math.floor((Number(week?.activeMs) || 0) / 60_000));
+    const allDays = Math.max(0, Math.floor(Number(all?.days) || 0));
+    const allTraining = Math.max(0, Math.floor(Number(all?.training) || 0));
+    const allMinutes = Math.max(0, Math.floor((Number(all?.activeMs) || 0) / 60_000));
+
+    const notes = [];
+    if (todayTraining >= trainingCap) {
+      notes.push({ icon: "🏅", text: `Full training day — hit ${todayTraining}/${trainingCap} points today.` });
+    } else if (todayTraining >= 10) {
+      notes.push({ icon: "✨", text: `Strong training rhythm — ${todayTraining}/${trainingCap} points earned today.` });
+    } else if (todayTraining > 0) {
+      notes.push({ icon: "🌱", text: `Warmed up today — ${todayTraining}/${trainingCap} training points so far.` });
+    }
+
+    const chatWord = todayChats === 1 ? "chat" : "chats";
+    const reqWord = todayRequests === 1 ? "request" : "requests";
+    const fmtHrs = formatJournalHours(todayMinutes);
+    if (todayMinutes >= 360) {
+      notes.push({ icon: "🔥", text: `Marathon session — ${fmtHrs} together across ${todayChats} ${chatWord} and ${todayRequests} finished ${reqWord}.` });
+    } else if (todayMinutes >= 120) {
+      notes.push({ icon: "☕", text: `Deep focus day — ${fmtHrs} side by side across ${todayChats} ${chatWord}.` });
+    } else if (todayRequests >= 20) {
+      notes.push({ icon: "⚡", text: `Busy session — ${todayRequests} finished ${reqWord} across ${todayChats} ${chatWord}.` });
+    } else if (todayRequests > 0) {
+      notes.push({ icon: "📝", text: `Checked in across ${todayChats} ${chatWord} (${todayRequests} finished ${reqWord}).` });
+    }
+
+    if (notes.length < 3) {
+      if (weekTraining >= 60) {
+        notes.push({ icon: "📅", text: `Big week — ${weekTraining.toLocaleString("en-US")} training points logged since Monday.` });
+      } else if (weekMinutes >= 600) {
+        notes.push({ icon: "📅", text: `Steady week — ${Math.floor(weekMinutes / 60)}h+ building together since Monday.` });
+      }
+    }
+
+    if (allTraining >= 1000) {
+      notes.push({ icon: "🏆", text: `Milestone: passed 1,000 lifetime training points (${allTraining.toLocaleString("en-US")} total).` });
+    } else if (allMinutes >= 12000) {
+      notes.push({ icon: "⏳", text: `Milestone: over ${Math.floor(allMinutes / 60)} hours coding side by side.` });
+    } else if (allDays >= 60) {
+      notes.push({ icon: "🌟", text: `Milestone: ${allDays} shared days on this computer.` });
+    } else if (allTraining >= 500) {
+      notes.push({ icon: "🏆", text: `Milestone: passed 500 lifetime training points (${allTraining.toLocaleString("en-US")} total).` });
+    } else if (allMinutes >= 6000) {
+      notes.push({ icon: "⏳", text: "Milestone: over 100 hours together." });
+    } else if (allDays >= 30) {
+      notes.push({ icon: "🌟", text: `Milestone: ${allDays} shared days together.` });
+    } else if (allTraining >= 100) {
+      notes.push({ icon: "⭐", text: `Milestone: passed 100 training points together.` });
+    } else if (allDays >= 7) {
+      notes.push({ icon: "🌟", text: `First week together completed (${allDays} days logged).` });
+    }
+
+    if (!notes.length) {
+      notes.push({ icon: "🐾", text: "Ready for your first coding session — local highlights will appear here as you work." });
+    }
+    return notes.slice(0, 4);
+  }
+
+  function updateDiaryNotebookBadge() {
+    if (!notebookBtn) return;
+    if (diaryNewMilestone && diaryDetails.hidden) {
+      notebookBtn.dataset.storyNew = "true";
+      const label = companionName ? `${companionName}'s diary — new chapter unlocked` : "Diary — new chapter unlocked";
+      notebookBtn.setAttribute("aria-label", label);
+      notebookBtn.title = label;
+    } else {
+      delete notebookBtn.dataset.storyNew;
+      const title = companionName ? `${companionName}'s diary` : "Diary";
+      notebookBtn.setAttribute("aria-label", title);
+      notebookBtn.title = title;
+    }
+  }
+
+  function trackDiaryMilestone(event) {
+    const days = Math.max(0, Math.floor(Number(event?.all?.days) || 0));
+    const reached = DIARY_MILESTONES.filter(([d]) => days >= d);
+    const highest = reached.length ? reached[reached.length - 1][0] : 0;
+    if (diaryHighWater > 0 && highest > diaryHighWater) {
+      diaryNewMilestone = reached[reached.length - 1];
+    }
+    if (highest > diaryHighWater) diaryHighWater = highest;
+    updateDiaryNotebookBadge();
+  }
+
   function renderDiaryTitle() {
     const title = companionName ? `${companionName}'s diary` : "Diary";
     $("diaryDetailsTitle").textContent = title;
-    notebookBtn.setAttribute("aria-label", title);
-    notebookBtn.title = title;
+    updateDiaryNotebookBadge();
   }
 
   function diaryTime(ms) {
@@ -6589,10 +6909,11 @@
     const section = document.createElement("section"), header = document.createElement("h3"), list = document.createElement("dl");
     section.className = "diarySection";
     header.textContent = title;
-    for (const [label, value] of rows) {
+    for (const [label, value, tooltip] of rows) {
       const term = document.createElement("dt"), detail = document.createElement("dd");
       term.textContent = label;
       detail.textContent = String(value);
+      if (tooltip) detail.title = tooltip;
       list.append(term, detail);
     }
     section.append(header, list);
@@ -6602,13 +6923,69 @@
   function renderDiaryDetails() {
     if (diaryDetails.hidden) return;
     const status = $("diaryStatus"), sections = $("diarySections");
+    const storySection = $("diaryStorySection"), storiesEl = $("diaryStories");
+    const nextEl = $("diaryNextStory"), celebrationEl = $("diaryStoryCelebration");
+    const journalSection = $("diaryJournalSection"), journalEl = $("diaryJournal");
     const { today, week, all, cap, models, unavailable } = diaryState ?? {};
     status.hidden = Boolean(today);
     status.textContent = today ? "" : unavailable ? "The diary could not be read or saved." : "Waiting for diary totals…";
-    if (!today) { sections.replaceChildren(); return; }
-    const modelRows = models.map(({ model, requests, inputTokens, outputTokens }) => [
-      model, `${requests.toLocaleString()} ${requests === 1 ? "request" : "requests"} · ${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out`,
-    ]);
+    if (!today) {
+      sections.replaceChildren();
+      storySection.hidden = true;
+      journalSection.hidden = true;
+      storiesEl.replaceChildren();
+      journalEl.replaceChildren();
+      return;
+    }
+
+    const days = Math.max(0, Math.floor(Number(all?.days) || 0));
+    const species = typeof head3dModelId === "function" ? head3dModelId() : "cat";
+    const storyTexts = Object.hasOwn(DIARY_STORIES, species) ? DIARY_STORIES[species] : DIARY_STORIES.cat;
+    const unlocked = DIARY_MILESTONES.filter(([d]) => days >= d);
+    const next = DIARY_MILESTONES.find(([d]) => days < d);
+    storySection.hidden = false;
+    if (diaryNewMilestone) {
+      celebrationEl.hidden = false;
+      celebrationEl.textContent = `New chapter unlocked! Day ${diaryNewMilestone[0]} · ${diaryNewMilestone[1]}`;
+    } else {
+      celebrationEl.hidden = true;
+      celebrationEl.textContent = "";
+    }
+    storiesEl.replaceChildren(...unlocked.map(([day, title], index) => {
+      const li = document.createElement("li");
+      const strong = document.createElement("strong");
+      const p = document.createElement("p");
+      strong.textContent = `Day ${day} · ${title}`;
+      p.textContent = storyTexts[index] ?? "";
+      li.append(strong, p);
+      return li;
+    }));
+    nextEl.textContent = next
+      ? `Next chapter unlocks on Day ${next[0]} (${next[0] - days} ${next[0] - days === 1 ? "day" : "days"} away).`
+      : `All ${DIARY_MILESTONES.length} chapters unlocked!`;
+
+    journalSection.hidden = false;
+    const notes = buildLocalJournalNotes(today, week, all, cap);
+    journalEl.replaceChildren(...notes.map(({ icon, text }) => {
+      const li = document.createElement("li");
+      const iconEl = document.createElement("span");
+      const textEl = document.createElement("span");
+      iconEl.className = "diaryJournalIcon";
+      iconEl.textContent = icon;
+      iconEl.setAttribute("aria-hidden", "true");
+      textEl.textContent = text;
+      li.append(iconEl, textEl);
+      return li;
+    }));
+
+    const modelRows = models.map(({ model, requests, inputTokens, outputTokens }) => {
+      const exactTip = `${formatExactTokenCount(inputTokens)} in / ${formatExactTokenCount(outputTokens)} out`;
+      return [
+        model,
+        `${formatRequestCount(requests)} ${requests === 1 ? "request" : "requests"} · ${formatCompactTokenCount(inputTokens)} in / ${formatCompactTokenCount(outputTokens)} out`,
+        exactTip,
+      ];
+    });
     sections.replaceChildren(
       diarySection("Today", [["Training", `${today.training} / ${cap}`], ["Chats", today.chats], ["Requests", today.turns], ["Time together", diaryTime(today.activeMs)]]),
       diarySection("This week", [["Training", week.training], ["Chats", week.chats], ["Requests", week.turns], ["Time together", diaryTime(week.activeMs)]]),
@@ -6620,6 +6997,8 @@
   function closeDiaryDetails(refocus = true) {
     const open = !diaryDetails.hidden;
     diaryDetails.hidden = true;
+    diaryNewMilestone = null;
+    updateDiaryNotebookBadge();
     notebookBtn.setAttribute("aria-expanded", "false");
     if (open && refocus) {
       if (!notebookBtn.hidden && notebookBtn.parentNode) notebookBtn.focus();
@@ -6633,12 +7012,16 @@
     if (!diaryShown()) closeDiaryDetails(diaryDetails.contains(document.activeElement));
     if (!on) {
       diaryState = null;
+      diaryHighWater = 0;
+      diaryNewMilestone = null;
+      updateDiaryNotebookBadge();
       $("diarySections").replaceChildren();
     }
   }
 
   function onDiary(event) {
     diaryState = event.enabled ? event : null;
+    if (event.enabled && event.today) trackDiaryMilestone(event);
     setDiaryVisibility(event.enabled === true);
     renderDiaryDetails();
   }
@@ -6925,8 +7308,18 @@
   }
 
   function leagueCompanionLabel() {
-    return leagueData?.link?.name || leagueLocalName();
+    return leagueData?.remoteSettings?.name || leagueLocalName() || leagueData?.link?.name;
   }
+
+  function leagueSiteOrigin() {
+    const direct = leagueSafeUrl(leagueData?.siteOrigin) || leagueSafeUrl(leagueData?.apiOrigin);
+    if (direct) return new URL(direct).origin;
+    const pub = leagueSafeUrl(leagueData?.publicEventUrl);
+    if (pub) return new URL(pub).origin;
+    return "https://companionleague.dev";
+  }
+
+  let activeLeagueTab = "royale";
 
   async function copyLeagueText(text, successMsg) {
     leagueCopiedUrl = "";
@@ -7059,6 +7452,25 @@
             subEl.textContent = entrant.coachName ? `Coached by ${entrant.coachName}` : "";
             textWrap.append(nameEl, subEl);
           }
+          if ((Array.isArray(entrant.harnesses) && entrant.harnesses.length > 0) || entrant.warmedUp) {
+            const labels = { antigravity: "Antigravity", codex: "Codex", copilot: "Copilot" };
+            const hRow = document.createElement("div");
+            hRow.className = "leagueHarnessRow";
+            for (const h of entrant.harnesses ?? []) {
+              if (!labels[h]) continue;
+              const pill = document.createElement("span");
+              pill.className = `leagueHarness leagueHarness-${h}`;
+              pill.textContent = labels[h];
+              hRow.append(pill);
+            }
+            if (entrant.warmedUp) {
+              const pill = document.createElement("span");
+              pill.className = "leagueHarness leagueHarness-warm";
+              pill.textContent = "Warmed up";
+              hRow.append(pill);
+            }
+            if (hRow.children.length > 0) textWrap.append(hRow);
+          }
           li.append(portrait, textWrap);
           renderLeaguePortrait(portrait, entrant, renderGen);
           if (!isYours && linkedId && typeof playController !== "undefined") playController?.decorateLeagueEntrant?.(li, entrant);
@@ -7133,6 +7545,10 @@
       heading.textContent = `Take ${localName} to the league`;
       const registerBtn = makeBtn("leagueRegisterBtn", `Register ${localName}`, () => { void startLeaguePairing(); }, "leaguePrimaryBtn");
       children.push(heading, registerBtn);
+      footerChildren.push(
+        makeLink("leaguePublicLink", publicEventUrl ? "View public lineup ↗" : "Open Companion League ↗", publicEventUrl || leagueSiteOrigin()),
+        makeBtn("leagueChallengesBtn", "Challenges", () => setLeagueTab("challenges"), "leagueSubtleBtn"),
+      );
     } else if (isEntered) {
       if (publicEventUrl) {
         children.push(makeBtn("leagueShareBtn", "Share lineup", () => { void copyLeagueText(publicEventUrl, "✓ Public link copied"); }, "leaguePrimaryBtn isShare"));
@@ -7195,6 +7611,16 @@
       lifeNote.textContent = lifeBits.join(" · ");
       children.push(lifeNote);
     }
+    const openSafeExternal = (url) => {
+      const safe = leagueSafeUrl(url);
+      if (!safe) return;
+      if (typeof api?.openExternal === "function") void api.openExternal(safe);
+      else window.open?.(safe, "_blank", "noopener,noreferrer");
+    };
+    const lifeBtn = $("myLeagueOpenLifeBtn");
+    if (lifeBtn) lifeBtn.onclick = () => openSafeExternal(leagueSafeUrl(data?.lifeSummary?.lifeUrl) || `${leagueSiteOrigin()}/play?life=1`);
+    const siteBtn = $("myLeagueSiteBtn");
+    if (siteBtn) siteBtn.onclick = () => openSafeExternal(leagueSiteOrigin());
 
     if (leagueCopiedUrl) {
       const copyFallback = document.createElement("code");
@@ -7488,8 +7914,132 @@
     if (unlinked) await fetchLeagueLineup();
   }
 
-  function openLeagueDetails() {
-    if (leagueOpen) { closeLeagueDetails(); return; }
+  function renderMyLeagueTab() {
+    if (!leagueOpen || activeLeagueTab !== "myleague") return;
+    const lifeSum = $("myLeagueLifeSummary");
+    const life = leagueData?.lifeSummary;
+    if (lifeSum) {
+      if (life) {
+        const bits = [];
+        if (life.trickLearned) bits.push("Trick learned ✓");
+        if (life.equippedKeepsake) bits.push(`Keepsake: ${life.equippedKeepsake}`);
+        if (life.sharedDaysCount > 0) bits.push(`${life.sharedDaysCount} shared ${life.sharedDaysCount === 1 ? "day" : "days"}`);
+        lifeSum.textContent = bits.length > 0 ? bits.join(" · ") : "Ready to play in the storybook den.";
+      } else {
+        lifeSum.textContent = "Play mini-games, collect keepsakes, and unlock diary memories on Companion League.";
+      }
+    }
+    const openSafeExternal = (url) => {
+      const safe = leagueSafeUrl(url);
+      if (!safe) return;
+      if (typeof api?.openExternal === "function") void api.openExternal(safe);
+      else window.open?.(safe, "_blank", "noopener,noreferrer");
+    };
+    const lifeBtn = $("myLeagueOpenLifeBtn");
+    if (lifeBtn) lifeBtn.onclick = () => openSafeExternal(leagueSafeUrl(life?.lifeUrl) || `${leagueSiteOrigin()}/play?life=1`);
+    const siteBtn = $("myLeagueSiteBtn");
+    if (siteBtn) siteBtn.onclick = () => openSafeExternal(leagueSiteOrigin());
+    const linked = Boolean(leagueData?.link?.companionId && !leagueData?.authRequired);
+    const chData = typeof playController !== "undefined" ? playController?.getChallengesData?.() : null;
+    const rivalries = Array.isArray(chData?.rivalries) ? chData.rivalries : [];
+    const noRiv = $("myLeagueNoRivalries");
+    const rivList = $("myLeagueRivalries");
+    if (noRiv) noRiv.hidden = rivalries.length > 0;
+    if (rivList) {
+      rivList.replaceChildren(...rivalries.map((r) => {
+        const li = document.createElement("li");
+        li.className = "challengeCardItem";
+        const title = document.createElement("strong");
+        title.textContent = `${r.rivalName} · ${r.wins}W – ${r.losses}L`;
+        const row = document.createElement("div");
+        row.className = "row";
+        if (r.lastMatchPath && typeof playController !== "undefined") {
+          const replayBtn = document.createElement("button");
+          replayBtn.type = "button";
+          replayBtn.textContent = "Watch replay";
+          replayBtn.onclick = () => { void playController?.openLeagueUrl?.({ kind: "match", matchId: r.lastMatchPath.split("/").pop() }); };
+          row.append(replayBtn);
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (r.pendingChallenge) {
+          btn.textContent = r.pendingChallenge.direction === "incoming" ? "Accept" : "Pending";
+          btn.onclick = () => { void playController?.openLeagueUrl?.({ kind: "challenge", challengeId: r.pendingChallenge.challengeId }); };
+        } else if (!linked) {
+          btn.disabled = true;
+          btn.textContent = "Link";
+        } else {
+          btn.textContent = "Rematch";
+          btn.onclick = () => { void playController?.sendChallenge?.(r.rivalCompanionId, r.rivalName); };
+        }
+        row.append(btn);
+        li.append(title, row);
+        return li;
+      }));
+    }
+    const marks = Array.isArray(marksState?.marks) ? marksState.marks : [];
+    const noMarks = $("myLeagueNoMarks");
+    const marksList = $("myLeagueMarks");
+    if (noMarks) noMarks.hidden = marks.length > 0;
+    if (marksList) {
+      marksList.replaceChildren(...marks.slice(0, 8).map((m) => {
+        const li = document.createElement("li");
+        const icon = document.createElement("span");
+        icon.textContent = m.kind === "trophy" ? "🏆" : m.kind === "medal" ? "🏅" : "🩹";
+        const body = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `${m.label || m.kind} · ${m.event}`;
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        meta.textContent = [markDate(m.date), m.result].filter(Boolean).join(" · ");
+        body.append(title, meta);
+        li.append(icon, body);
+        return li;
+      }));
+    }
+    const syncBtn = $("myLeagueSyncBtn");
+    if (syncBtn) {
+      syncBtn.hidden = !linked;
+      syncBtn.disabled = leagueBusy;
+      syncBtn.onclick = () => { void syncLeagueMarks(); };
+    }
+    const profBtn = $("myLeagueProfileBtn");
+    const profUrl = leagueSafeUrl(leagueData?.link?.profileUrl);
+    if (profBtn) {
+      profBtn.hidden = !profUrl;
+      profBtn.onclick = () => openSafeExternal(profUrl);
+    }
+  }
+
+  function setLeagueTab(tab, { refresh = true } = {}) {
+    activeLeagueTab = ["royale", "challenges", "myleague"].includes(tab) ? tab : "royale";
+    const tRoyale = $("leagueTabRoyale"), tCh = $("leagueTabChallenges"), tMy = $("leagueTabMyLeague");
+    const pRoyale = $("leaguePaneRoyale"), pCh = $("leaguePaneChallenges"), pMy = $("leaguePaneMyLeague");
+    tRoyale?.setAttribute?.("aria-selected", String(activeLeagueTab === "royale"));
+    tCh?.setAttribute?.("aria-selected", String(activeLeagueTab === "challenges"));
+    tMy?.setAttribute?.("aria-selected", String(activeLeagueTab === "myleague"));
+    if (pRoyale) pRoyale.hidden = activeLeagueTab !== "royale";
+    if (pCh) pCh.hidden = activeLeagueTab !== "challenges";
+    if (pMy) pMy.hidden = activeLeagueTab !== "myleague";
+    const chCard = $("challengesCard");
+    if (chCard) chCard.hidden = activeLeagueTab !== "challenges";
+    if (activeLeagueTab === "royale") {
+      renderLeagueDetails();
+      if (refresh && !leagueData) void fetchLeagueLineup();
+    } else if (activeLeagueTab === "challenges") {
+      if (typeof playController !== "undefined") {
+        if (refresh) void playController?.refreshChallenges?.({ includeRivals: true });
+      }
+    } else {
+      renderMyLeagueTab();
+      if (refresh && typeof playController !== "undefined" && leagueData?.link?.companionId) {
+        void playController?.refreshChallenges?.({ includeRivals: false, silent: true });
+      }
+    }
+  }
+
+  function openLeagueDetails({ initialTab = "royale" } = {}) {
+    if (leagueOpen && initialTab === activeLeagueTab) { closeLeagueDetails(); return; }
     if (!leagueShown()) return;
     closeHelperDetails(false);
     closeMarkDetails(false);
@@ -7500,9 +8050,10 @@
     leagueFeedbackBad = false;
     leagueCopiedUrl = "";
     renderShelf();
-    renderLeagueDetails();
+    setLeagueTab(initialTab, { refresh: initialTab !== "royale" });
+    if (initialTab === "royale") renderLeagueDetails();
     $("leagueDetailsTitle").focus();
-    void fetchLeagueLineup();
+    if (initialTab === "royale") void fetchLeagueLineup();
   }
 
   function closeLeagueDetails(refocus = true) {
@@ -7511,6 +8062,9 @@
     stopLeaguePolling();
     disposeLeaguePortraits();
     leagueOpen = false;
+    activeLeagueTab = "royale";
+    const chCard = $("challengesCard");
+    if (chCard) chCard.hidden = true;
     leagueDetails.hidden = true;
     renderShelf();
     if (wasOpen && refocus) {
@@ -7519,13 +8073,33 @@
     }
   }
 
+  if (typeof window !== "undefined") {
+    window.__openLeagueTab = (tab) => {
+      if (!leagueOpen) openLeagueDetails({ initialTab: tab });
+      else setLeagueTab(tab);
+    };
+    window.__closeLeagueTab = () => {
+      if (leagueOpen) closeLeagueDetails();
+    };
+  }
+
   leagueBtn.onclick = () => openLeagueDetails();
   $("leagueDetailsClose").onclick = () => closeLeagueDetails();
+  if ($("leagueTabRoyale")) $("leagueTabRoyale").onclick = () => setLeagueTab("royale");
+  if ($("leagueTabChallenges")) $("leagueTabChallenges").onclick = () => setLeagueTab("challenges");
+  if ($("leagueTabMyLeague")) $("leagueTabMyLeague").onclick = () => setLeagueTab("myleague");
   $("leagueRefreshBtn").onclick = () => {
     leagueFeedbackText = "";
     leagueFeedbackBad = false;
     leagueCopiedUrl = "";
-    void fetchLeagueLineup();
+    if (activeLeagueTab === "challenges" && typeof playController !== "undefined") {
+      void playController?.refreshChallenges?.({ includeRivals: true });
+    } else if (activeLeagueTab === "myleague") {
+      void fetchLeagueLineup();
+      if (typeof playController !== "undefined") void playController?.refreshChallenges?.({ includeRivals: false, silent: true });
+    } else {
+      void fetchLeagueLineup();
+    }
   };
   leagueDetails.onkeydown = (event) => {
     if (event.key === "Escape") { event.preventDefault(); closeLeagueDetails(); }

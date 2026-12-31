@@ -151,6 +151,12 @@ export function initCompanionPlayUI({
     const busy = st === "thinking" || st === "working" || st === "writing" || st === "speaking" || Boolean(isQuietBlocked?.());
     const incoming = (challengesData?.incoming || []).filter((c) => c.status === "pending" && !snoozedChallenges.has(c.challengeId));
     const completed = (challengesData?.recent || []).filter((c) => c.status === "accepted" && c.matchPath && !seenCompletedChallenges.has(c.challengeId));
+    const tabBadge = $("leagueTabChBadge");
+    if (tabBadge) {
+      const count = incoming.length + completed.length;
+      tabBadge.hidden = count === 0;
+      tabBadge.textContent = String(count);
+    }
     const show = !busy && (incoming.length > 0 || completed.length > 0);
     envelopeEl.hidden = !show;
     if (show) {
@@ -195,6 +201,8 @@ export function initCompanionPlayUI({
     if (!challengesCard || challengesCard.hidden) return;
     const data = challengesData;
     const linked = Boolean(data?.linked && !data?.authExpired);
+    const unlinkedNote = $("challengesUnlinkedNote");
+    if (unlinkedNote) unlinkedNote.hidden = linked;
     const incoming = (data?.incoming || []).filter((c) => c.status === "pending");
     const outgoing = (data?.outgoing || []).filter((c) => c.status === "pending");
     const recent = (data?.recent || []).filter((c) => c.status === "accepted");
@@ -499,6 +507,14 @@ export function initCompanionPlayUI({
 
   function openChallengesCard() {
     if (!challengesCard) return;
+    if (typeof window !== "undefined" && typeof window.__openLeagueTab === "function") {
+      window.__openLeagueTab("challenges");
+      const statusEl = $("challengesStatus");
+      if (statusEl) statusEl.textContent = "";
+      renderChallengesCard();
+      void refreshChallenges({ includeRivals: true });
+      return;
+    }
     const opening = challengesCard.hidden;
     if (!opening) {
       challengesCard.hidden = true;
@@ -996,7 +1012,10 @@ export function initCompanionPlayUI({
   $("trainCloseBtn")?.addEventListener("click", () => { trainCard.hidden = true; });
   $("trainSaveBtn")?.addEventListener("click", () => { void saveTrainChoice(); });
   envelopeEl?.addEventListener("click", openChallengesCard);
-  $("challengesCloseBtn")?.addEventListener("click", () => { if (challengesCard) challengesCard.hidden = true; });
+  $("challengesCloseBtn")?.addEventListener("click", () => {
+    if (challengesCard) challengesCard.hidden = true;
+    if (typeof window !== "undefined" && typeof window.__closeLeagueTab === "function") window.__closeLeagueTab();
+  });
   $("challengesRefreshBtn")?.addEventListener("click", () => { void refreshChallenges({ includeRivals: true }); });
   $("challengesSendBtn")?.addEventListener("click", () => {
     const sel = $("challengesRivalSel");
@@ -1005,7 +1024,9 @@ export function initCompanionPlayUI({
     if (id) void sendChallenge(id, name);
   });
   $("challengesOpenToggleBtn")?.addEventListener("click", () => { void toggleOpenToChallenges(); });
-  $("challengesOpenSiteBtn")?.addEventListener("click", () => { void openLeagueTarget({ kind: "challenges" }); });
+  $("challengesOpenSiteBtn")?.addEventListener("click", () => {
+    void openLeagueTarget({ kind: "challenges" });
+  });
   $("sparTipApplyBtn")?.addEventListener("click", () => {
     if (!lastSparTip) return;
     if (lastSparTip.recommendedVariationId) selectedVariationId = lastSparTip.recommendedVariationId;
@@ -1102,6 +1123,10 @@ export function initCompanionPlayUI({
       if (challengesCard) challengesCard.hidden = true;
     },
     openChallengesCard,
+    getChallengesData: () => challengesData,
+    refreshChallenges,
+    sendChallenge,
+    openLeagueUrl: openLeagueTarget,
     getPendingChallengeCount() {
       return (challengesData?.incoming?.length || 0) + (challengesData?.outgoing?.length || 0);
     },
