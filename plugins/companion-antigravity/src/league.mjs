@@ -314,6 +314,8 @@ export function createLeagueService({
             ? e.harnesses.filter(h => typeof h === 'string' && ['antigravity', 'codex', 'copilot'].includes(h))
             : [],
           warmedUp: e.warmedUp === true,
+          matchForm: ['active', 'match-fit', 'peak-form'].includes(e.matchForm) ? e.matchForm : null,
+          crewFriends: Array.isArray(e.crewFriends) ? e.crewFriends.filter(x => KNOWN_ANIMALS.includes(x)).slice(0, 3) : [],
         }));
       return {
         status: 'available',
@@ -405,6 +407,8 @@ export function createLeagueService({
               ? ownerRes.json.variationId : null,
             cueId: typeof ownerRes.json.cueId === 'string' ? ownerRes.json.cueId : null,
             warmedUp: ownerRes.json.warmedUp === true,
+            matchForm: ['active', 'match-fit', 'peak-form'].includes(ownerRes.json.matchForm) ? ownerRes.json.matchForm : null,
+            crewFriends: Array.isArray(ownerRes.json.crewFriends) ? ownerRes.json.crewFriends.filter(x => KNOWN_ANIMALS.includes(x)).slice(0, 3) : [],
           };
         } else {
           ownerUnavailable = true;
@@ -669,12 +673,16 @@ export function createLeagueService({
     }
   }
 
-  async function syncSettings(profile) {
+  async function syncSettings(profile, { matchForm = null, crewFriends = null } = {}) {
     const link = await readLink();
     if (!link || authExpired) return { synced: false, reason: link ? 'unauthorized' : 'not-linked' };
     const animal = KNOWN_ANIMALS.includes(profile.avatarId) ? profile.avatarId : 'cat';
     const appearancePack = profile.look === 'illustrated' ? buildAppearancePack(animal) : null;
     const cleanName = cleanText(profile.companionName ?? '', 80);
+    const safeForm = ['none', 'active', 'match-fit', 'peak-form'].includes(matchForm) ? matchForm : null;
+    const safeCrew = Array.isArray(crewFriends)
+      ? [...new Set(crewFriends.filter(s => KNOWN_ANIMALS.includes(s) && s !== animal))].slice(0, 3)
+      : null;
     const body = {
       ...(cleanName ? { name: cleanName } : {}),
       animal,
@@ -685,6 +693,8 @@ export function createLeagueService({
       season: typeof profile.season === 'string' ? profile.season : 'auto',
       showMarks: profile.showMarks !== false,
       wardrobe: normalizeWardrobe(profile.wardrobe),
+      ...(safeForm ? { matchForm: safeForm } : {}),
+      ...(safeCrew && safeCrew.length > 0 ? { crewFriends: safeCrew } : {}),
     };
     try {
       const res = await requestJson('PATCH', `/api/v1/companions/${encodeURIComponent(link.companionId)}/settings`, {
@@ -732,7 +742,7 @@ export function createLeagueService({
     }
   }
 
-  async function equipCoaching(eventId = 'current', { variationId, cueId, warmedUp } = {}) {
+  async function equipCoaching(eventId = 'current', { variationId, cueId, warmedUp, matchForm, crewFriends } = {}) {
     const link = await readLink();
     if (!link) return { status: 'not-linked' };
     try {
@@ -740,6 +750,11 @@ export function createLeagueService({
       if (typeof variationId === 'string' && variationId.trim()) body.variationId = variationId.trim();
       if (typeof cueId === 'string' && cueId.trim()) body.cueId = cueId.trim();
       if (warmedUp === true) body.warmedUp = true;
+      if (['none', 'active', 'match-fit', 'peak-form'].includes(matchForm)) body.matchForm = matchForm;
+      if (Array.isArray(crewFriends)) {
+        const clean = [...new Set(crewFriends.filter(s => KNOWN_ANIMALS.includes(s)))].slice(0, 3);
+        if (clean.length > 0) body.crewFriends = clean;
+      }
       const res = await requestJson(
         'PUT',
         `/api/v1/events/${encodeURIComponent(eventId || 'current')}/entries/${encodeURIComponent(link.companionId)}/coaching`,
@@ -762,15 +777,21 @@ export function createLeagueService({
     }
   }
 
-  async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, rivalCompanionId = null, seed = null, wardrobe = null } = {}) {
+  async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, matchForm = null, crewFriends = null, rivalCompanionId = null, seed = null, wardrobe = null } = {}) {
     const link = await readLink();
     const safeAnimal = KNOWN_ANIMALS.includes(animal) ? animal : 'cat';
     const compactWardrobe = wardrobe ? toCompactWardrobe(wardrobe) : null;
+    const safeForm = ['active', 'match-fit', 'peak-form'].includes(matchForm) ? matchForm : null;
+    const safeCrew = Array.isArray(crewFriends)
+      ? [...new Set(crewFriends.filter(s => KNOWN_ANIMALS.includes(s) && s !== safeAnimal))].slice(0, 3)
+      : null;
     const body = {
       ...(link && !authExpired ? { companionId: link.companionId } : { animal: safeAnimal, name: cleanText(name || 'Companion', 80) || 'Companion' }),
       ...(typeof variationId === 'string' && variationId.trim() ? { variationId: variationId.trim() } : {}),
       ...(typeof cueId === 'string' && cueId.trim() ? { cueId: cueId.trim() } : {}),
       warmedUp: warmedUp === true,
+      ...(safeForm ? { matchForm: safeForm } : {}),
+      ...(safeCrew && safeCrew.length > 0 ? { crewFriends: safeCrew } : {}),
       ...(typeof rivalCompanionId === 'string' && LEAGUE_ID.test(rivalCompanionId) ? { rivalCompanionId } : {}),
       ...(typeof seed === 'string' && seed.trim() ? { seed: seed.trim().slice(0, 64) } : {}),
       ...(compactWardrobe ? { wardrobe: compactWardrobe } : {}),

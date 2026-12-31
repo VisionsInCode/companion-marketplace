@@ -9,13 +9,13 @@
     <a href="https://companionleague.dev/events/current"><img src="https://img.shields.io/badge/Weekly_Royale-Live_lineup-d9a12b?style=for-the-badge" alt="Weekly Battle Royale" /></a>
     <a href="https://companionleague.dev/privacy"><img src="https://img.shields.io/badge/Privacy-Local--first-3b6e52?style=for-the-badge" alt="Local-first privacy" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4f5b52?style=for-the-badge" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Version-0.2.99-183e30?style=for-the-badge" alt="Version 0.2.99" />
+    <img src="https://img.shields.io/badge/Version-0.3.0-183e30?style=for-the-badge" alt="Version 0.3.0" />
   </p>
 
   <p>
     <a href="#see-it-in-action">Screenshots</a> ·
     <a href="#install">Install</a> ·
-    <a href="#new-in-0299">What’s new</a> ·
+    <a href="#new-in-030">What’s new</a> ·
     <a href="#security-privacy--trust">Security &amp; Privacy</a>
   </p>
 </div>
@@ -75,9 +75,9 @@
 
 | Coding App | Platform & Requirements | Status |
 | --- | --- | --- |
-| **Codex desktop** | Windows x64 · Official Node.js `v24.22.3` bundled *(macOS coming later)* | Public preview (`0.2.99`) |
-| **GitHub Copilot app** | Windows x64 & macOS · Uses Copilot’s built-in extension runtime | Public preview (`0.2.99` · testing in progress) |
-| **Google Antigravity** | Windows, macOS & Linux · Requires Node.js 20+ (no `npm install` needed) | Public preview (`0.2.99`) |
+| **Codex desktop** | Windows x64 · Official Node.js `v24.22.3` bundled *(macOS coming later)* | Public preview (`0.3.0`) |
+| **GitHub Copilot app** | Windows x64 & macOS · Uses Copilot’s built-in extension runtime | Public preview (`0.3.0` · testing in progress) |
+| **Google Antigravity** | Windows, macOS & Linux · Requires Node.js 20+ (no `npm install` needed) | Public preview (`0.3.0`) |
 
 > **No install required to try it:** Open **[companionleague.dev/play](https://companionleague.dev/play)** in your browser to meet any of the 11 animals, run Quick Spar, and explore Companion Life right away.
 
@@ -87,13 +87,13 @@
 2. Paste `https://github.com/VisionsInCode/companion-marketplace.git` into **Source** (leave **Git ref** and **Sparse paths** empty) and select **Add marketplace**.
 3. Search for **Companion League** in **Plugins → Browse directory** and select **+**.
 4. Open an existing local chat (or send your first message in a new local chat), then pick **Companion** from that chat’s panel menu.
-5. Choose and name your animal, then check **About Companion → Check versions** shows **0.2.99** (restart Codex if needed).
+5. Choose and name your animal, then check **About Companion → Check versions** shows **0.3.0** (restart Codex if needed).
 
 <details>
 <summary>Upgrade an existing Codex Git install, migrate older marketplace, or new-chat handoff tips</summary>
 
 #### Upgrade from `0.2.88+` (`companion-codex-marketplace`)
-Close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.2.99**.
+Close the Companion panel. In **Plugins → Marketplace**, select **Upgrade** next to **Companion League** (or **Companion** on `0.2.88`). If missing from **Plugins**, re-add it from **Browse directory**. Return to an existing chat (or send your first message in a new chat) and confirm **About Companion → Check versions** shows **0.3.0**.
 
 #### Migrate the older `voicecompanion-codex-marketplace`
 In **Plugins**, turn off the old **Companion** plugin and remove `voicecompanion-codex-marketplace` (keep your local Companion data folder). Add the same Git URL above — it registers as `companion-codex-marketplace` (**Companion League**, plugin ID `companion-codex`) and keeps your existing animal, name, diary, Play progress, and preferences. *(If you previously installed the pre-release `voicecompanion-codex` entry, uninstall it first before adding `companion-codex`.)*
@@ -137,6 +137,14 @@ Requires **Node.js 20+** on your `PATH` (the MCP App panel is pre-built).
 3. Open **Companion** from the side pane’s **`+`** menu (or full-page from the left sidebar).
 
 See [plugins/companion-antigravity/README.md](plugins/companion-antigravity/README.md) for details.
+
+---
+
+## New in 0.3.0
+
+- **Capped Weekly Match Form:** Weekly coding activity now matters in competition fairly — through capped daily training points (`20/day`, never raw tokens, model names, or chat text). Reach **Active** (10 pts), **Match-fit** (35 pts), or **Peak Form** (70 pts) for a small capped poise & feint-read edge in Quick Spar and Battle Royale, surfaced as pills across lineup cards, profiles, replays, and all three plugins.
+- **Corner Crew / Friendship Credit:** Subagent helper animals earn capped local friendship credit (**5 pts/day**, max 100 per species), sync publicly as up to **3 top non-self species** (`crewFriends`), appear on companion profiles and `/diary` (**Crew bond · Subagent friends**), and **cheer from the stadium rail** during matches.
+- **Illustrated-only subagent helpers across all 3 tools:** Added the live `#helpers` tree in **Google Antigravity** and upgraded **Codex** and **GitHub Copilot** so subagent helpers **always** render in Illustrated art (**never Classic**), preferring each companion’s lore best friend first, with seasonal headwear and crisp circular framing.
 
 ---
 

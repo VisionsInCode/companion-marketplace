@@ -238,6 +238,8 @@ function sanitizeEntrant(raw) {
         portraitKey,
         harnesses,
         warmedUp: raw.warmedUp === true,
+        matchForm: ["active", "match-fit", "peak-form"].includes(raw.matchForm) ? raw.matchForm : null,
+        crewFriends: Array.isArray(raw.crewFriends) ? raw.crewFriends.filter((s) => KNOWN_ANIMALS.includes(s)).slice(0, 3) : [],
         ...(appearancePack ? { appearancePack } : {}),
     };
 }
@@ -1515,7 +1517,7 @@ export function createLeague({
         };
     }
 
-    async function equipCoaching({ eventId = "current", variationId, cueId, warmedUp } = {}) {
+    async function equipCoaching({ eventId = "current", variationId, cueId, warmedUp, matchForm, crewFriends } = {}) {
         if (configError || !apiOrigin) {
             return { status: 503, body: { status: "offline", error: configError ?? "League API origin unavailable." } };
         }
@@ -1526,6 +1528,11 @@ export function createLeague({
         if (typeof variationId === "string" && variationId.trim()) payload.variationId = variationId.trim().slice(0, 64);
         if (typeof cueId === "string" && cueId.trim()) payload.cueId = cueId.trim().slice(0, 64);
         if (warmedUp === true) payload.warmedUp = true;
+        if (["none", "active", "match-fit", "peak-form"].includes(matchForm)) payload.matchForm = matchForm;
+        if (Array.isArray(crewFriends)) {
+            const cleanCrew = [...new Set(crewFriends.filter((s) => KNOWN_ANIMALS.includes(s)))].slice(0, 3);
+            if (cleanCrew.length > 0) payload.crewFriends = cleanCrew;
+        }
         try {
             const res = await apiRequest(
                 `/api/v1/events/${encodeURIComponent(safeEventId)}/entries/${encodeURIComponent(link.companionId)}/coaching`,
@@ -1547,18 +1554,24 @@ export function createLeague({
         }
     }
 
-    async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, rivalCompanionId = null, seed = null, wardrobe = null } = {}) {
+    async function runQuickSpar({ animal, name, variationId, cueId, warmedUp = false, matchForm = null, crewFriends = null, rivalCompanionId = null, seed = null, wardrobe = null } = {}) {
         if (configError || !apiOrigin) {
             return { status: 200, body: { status: "offline" } };
         }
         const link = await readMatchingLink();
         const safeAnimal = KNOWN_ANIMALS.includes(animal) ? animal : DEFAULT_ANIMAL;
         const resolvedWardrobe = wardrobe ? toCompactWardrobe(wardrobe) : toCompactWardrobe(wardrobeFromSettings(await readSettings().catch(() => ({}))));
+        const safeForm = ["active", "match-fit", "peak-form"].includes(matchForm) ? matchForm : null;
+        const safeCrew = Array.isArray(crewFriends)
+            ? [...new Set(crewFriends.filter((s) => KNOWN_ANIMALS.includes(s) && s !== safeAnimal))].slice(0, 3)
+            : null;
         const payload = {
             ...(link ? { companionId: link.companionId } : { animal: safeAnimal, name: cleanText(name || "Companion", 80) || "Companion" }),
             ...(typeof variationId === "string" && variationId.trim() ? { variationId: variationId.trim().slice(0, 64) } : {}),
             ...(typeof cueId === "string" && cueId.trim() ? { cueId: cueId.trim().slice(0, 64) } : {}),
             warmedUp: warmedUp === true,
+            ...(safeForm ? { matchForm: safeForm } : {}),
+            ...(safeCrew && safeCrew.length > 0 ? { crewFriends: safeCrew } : {}),
             ...(typeof rivalCompanionId === "string" && isLeagueId(rivalCompanionId) ? { rivalCompanionId } : {}),
             ...(typeof seed === "string" && seed.trim() ? { seed: seed.trim().slice(0, 64) } : {}),
             ...(resolvedWardrobe ? { wardrobe: resolvedWardrobe } : {}),

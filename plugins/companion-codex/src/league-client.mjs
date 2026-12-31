@@ -172,6 +172,8 @@ function validateLineup(raw, requestedEventId) {
       portraitKey: item.portraitKey,
       harnesses: sanitizeHarnesses(item.harnesses),
       warmedUp: item.warmedUp === true,
+      matchForm: ['active', 'match-fit', 'peak-form'].includes(item.matchForm) ? item.matchForm : null,
+      crewFriends: Array.isArray(item.crewFriends) ? item.crewFriends.filter(x => KNOWN_ANIMAL_SET.has(x)).slice(0, 3) : [],
     });
   }
   return { eventId: raw.eventId, title, startsAt: raw.startsAt, cutoffAt: raw.cutoffAt, entrants };
@@ -904,7 +906,7 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     return syncLeagueMarks({ client: api, store, companionId, localCompanionId, signal });
   }
 
-  async function equipCoaching(eventId, companionId, { variationId, cueId, warmedUp } = {}, deviceToken, options = {}) {
+  async function equipCoaching(eventId, companionId, { variationId, cueId, warmedUp, matchForm, crewFriends } = {}, deviceToken, options = {}) {
     const safeEventId = eventId === 'current' || isLeagueEventId(eventId) ? eventId : 'current';
     if (!isLeagueId(companionId)) return { status: 'invalid' };
     if (!cleanSecretToken(deviceToken, 16, 1024)) return { status: 'unauthorized' };
@@ -914,6 +916,11 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     if (cleanVariation) payload.variationId = cleanVariation;
     if (cleanCue) payload.cueId = cleanCue;
     if (warmedUp === true) payload.warmedUp = true;
+    if (['none', 'active', 'match-fit', 'peak-form'].includes(matchForm)) payload.matchForm = matchForm;
+    if (Array.isArray(crewFriends)) {
+      const cleanCrew = [...new Set(crewFriends.filter(s => KNOWN_ANIMAL_SET.has(s)))].slice(0, 3);
+      if (cleanCrew.length > 0) payload.crewFriends = cleanCrew;
+    }
     try {
       const response = await send('PUT', `/api/v1/events/${encodeURIComponent(safeEventId)}/entries/${encodeURIComponent(companionId)}/coaching`, {
         ...options,
@@ -948,14 +955,20 @@ export function createLeagueClient({ apiOrigin = process.env.LEAGUE_API_ORIGIN, 
     }
   }
 
-  async function runQuickSpar({ companionId = null, animal = 'cat', name = 'Companion', variationId = null, cueId = null, warmedUp = false, rivalCompanionId = null, wardrobe = null } = {}, options = {}) {
+  async function runQuickSpar({ companionId = null, animal = 'cat', name = 'Companion', variationId = null, cueId = null, warmedUp = false, matchForm = null, crewFriends = null, rivalCompanionId = null, wardrobe = null } = {}, options = {}) {
     const safeAnimal = KNOWN_ANIMAL_SET.has(animal) ? animal : 'cat';
     const compactWardrobe = wardrobe ? toCompactWardrobe(wardrobe) : null;
+    const safeForm = ['active', 'match-fit', 'peak-form'].includes(matchForm) ? matchForm : null;
+    const safeCrew = Array.isArray(crewFriends)
+      ? [...new Set(crewFriends.filter(s => KNOWN_ANIMAL_SET.has(s) && s !== safeAnimal))].slice(0, 3)
+      : null;
     const payload = {
       ...(companionId && isLeagueId(companionId)
         ? { companionId }
         : { animal: safeAnimal, name: cleanPublicString(name, 80) ?? 'Companion' }),
       warmedUp: warmedUp === true,
+      ...(safeForm ? { matchForm: safeForm } : {}),
+      ...(safeCrew && safeCrew.length > 0 ? { crewFriends: safeCrew } : {}),
       ...(compactWardrobe ? { wardrobe: compactWardrobe } : {}),
     };
     const cleanVariation = cleanPublicString(variationId ?? '', 64, { allowEmpty: true });

@@ -128,7 +128,8 @@
   .helper:hover { border-color: var(--border-color-default, #d1d9e0); }
   .helper[aria-expanded=true] { border-color: var(--color-focus-outline, #0969da); box-shadow: inset 0 0 0 1px var(--color-focus-outline, #0969da); }
   .helper:focus-visible, #helperDetailsClose:focus-visible, #helperWorkBtn:focus-visible, #helperStopBtn:focus-visible, .helperTab:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
-  .helperPet { display: block; width: 72px; height: 72px; pointer-events: none; }
+  .helperPet { display: block; width: 72px; height: 72px; margin: 0 auto 4px; overflow: hidden; border-radius: 50%; background: rgba(255, 255, 255, .04); pointer-events: none; }
+  .helperPet svg { display: block; width: 100%; height: 100%; }
   .helperName { display: block; font-size: 11px; line-height: 14px; color: var(--text-color-muted, #59636e); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .helperState { display: block; font-size: 10px; line-height: 13px; color: var(--text-color-muted, #59636e); opacity: .85; }
   .helperState:empty { display: none; }
@@ -321,6 +322,9 @@
   .leagueHarness-codex { background: rgba(126, 179, 116, .18); border-color: rgba(126, 179, 116, .45); color: inherit; }
   .leagueHarness-copilot { background: rgba(88, 166, 255, .16); border-color: rgba(88, 166, 255, .42); color: inherit; }
   .leagueHarness-warm { background: rgba(217, 59, 46, .18); border-color: rgba(217, 59, 46, .46); color: inherit; }
+  .leagueFormPill { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; border: 1px solid rgba(214, 158, 46, .45); background: rgba(214, 158, 46, .16); color: inherit; line-height: 1.25; }
+  .leagueFormPill-peak-form { background: rgba(46, 160, 67, .2); border-color: rgba(46, 160, 67, .5); }
+  .leagueFormPill-match-fit { background: rgba(214, 158, 46, .2); border-color: rgba(214, 158, 46, .5); }
   .leagueMyGroup { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color-default, #d1d9e0); }
   .leagueMyGroup:first-child { margin-top: 4px; padding-top: 0; border-top: 0; }
   .leagueMyGroup h3 { margin: 0 0 4px; font-size: 12px; font-weight: 700; }
@@ -3476,6 +3480,56 @@
   // A background helper that finished but can take a follow-up request is idle: it shows a "z" and, like the
   // main pet, gets bored and dozes off, but it then naps and plays by turns until a new request wakes it.
   const HELPER_MAX = 4, HELPER_FADE_MS = 600, HELPER_NAP_MS = 180000, HELPER_PLAY_MS = 90000, HELPER_STOP_CONFIRM_MS = 5000;
+  const DAILY_CREW_CAP = 5, MAX_CREW_SPECIES_POINTS = 100;
+  const HELPER_BEST_FRIENDS = Object.freeze({
+    cat: "mouse", owl: "bear", bear: "lion", rabbit: "dog", dog: "rabbit",
+    octopus: "mouse", mouse: "cat", penguin: "octopus", tiger: "panda", panda: "tiger", lion: "bear",
+  });
+  const KNOWN_HELPER_SPECIES = new Set(Object.keys(HELPER_BEST_FRIENDS));
+  const CREW_STORAGE_KEY = "voice-spike-helper-crew";
+  const crewRecordedIds = new Set();
+
+  function crewTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function readHelperCrewLocal() {
+    try {
+      const raw = globalThis.localStorage?.getItem(CREW_STORAGE_KEY);
+      if (!raw) return { species: {}, day: crewTodayKey(), todayPoints: 0 };
+      const parsed = JSON.parse(raw);
+      const day = crewTodayKey();
+      const species = parsed?.species && typeof parsed.species === "object" ? { ...parsed.species } : {};
+      const todayPoints = parsed?.day === day ? Math.max(0, Math.min(DAILY_CREW_CAP, Number(parsed.todayPoints) || 0)) : 0;
+      return { species, day, todayPoints };
+    } catch {
+      return { species: {}, day: crewTodayKey(), todayPoints: 0 };
+    }
+  }
+
+  function recordHelperCrewLocal(id, startedAt, animal) {
+    if (!animal || !KNOWN_HELPER_SPECIES.has(animal)) return;
+    if (typeof head3dModelId === "function" && animal === head3dModelId()) return;
+    const dedupeKey = `${id}:${startedAt ?? ""}`;
+    if (crewRecordedIds.has(dedupeKey)) return;
+    const state = readHelperCrewLocal();
+    if (state.todayPoints >= DAILY_CREW_CAP) return;
+    crewRecordedIds.add(dedupeKey);
+    if (crewRecordedIds.size > 200) crewRecordedIds.delete(crewRecordedIds.values().next().value);
+    state.todayPoints = Math.min(DAILY_CREW_CAP, state.todayPoints + 1);
+    state.species[animal] = Math.min(MAX_CREW_SPECIES_POINTS, Math.max(0, Number(state.species[animal]) || 0) + 1);
+    try { globalThis.localStorage?.setItem(CREW_STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function getTopCrewFriends(excludeSpecies) {
+    const state = readHelperCrewLocal();
+    return Object.entries(state.species)
+      .filter(([sp, pts]) => KNOWN_HELPER_SPECIES.has(sp) && sp !== excludeSpecies && Number(pts) > 0)
+      .sort((a, b) => Number(b[1]) - Number(a[1]) || a[0].localeCompare(b[0]))
+      .slice(0, 3)
+      .map(([sp]) => sp);
+  }
   const HELPER_BADGES = Object.freeze({ done: "✓", failed: "✕", cancelled: "–", idle: "z" });
   const HELPER_STATE_WORDS = Object.freeze({ working: "Working", done: "Done", failed: "Failed", cancelled: "Cancelled", idle: "Idle" });
   const HELPER_GESTURES = Object.freeze({ done: "thumbup", failed: "thumbdown", cancelled: "shrug", idle: "thumbup" });
@@ -3959,11 +4013,16 @@
   setInterval(renderHelperDetails, 1000);
   window.addEventListener("pagehide", disconnectHelpers);
 
-  // The same name gets the same animal, never the main avatar's and, while there are enough, not one already shown.
+  // The same name gets the same animal, preferring the companion's lore best friend first, never the main avatar's.
+  // Helper animals always render Illustrated — never Classic.
   function helperAnimal(name, taken) {
-    const all = Object.keys(HEAD3D_MODELS).filter((a) => a !== head3dModelId());
-    const free = all.filter((a) => !taken.has(a));
-    const pool = free.length ? free : all;
+    const main = head3dModelId();
+    const all = Object.keys(HEAD3D_MODELS).filter((a) => a !== main && KNOWN_HELPER_SPECIES.has(a));
+    const fallbackAll = all.length ? all : Object.keys(HEAD3D_MODELS).filter((a) => a !== main);
+    const friend = HELPER_BEST_FRIENDS[main];
+    if (friend && fallbackAll.includes(friend) && !taken.has(friend)) return friend;
+    const free = fallbackAll.filter((a) => !taken.has(a));
+    const pool = free.length ? free : fallbackAll;
     let hash = 0;
     for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
     return pool[hash % pool.length];
@@ -3979,6 +4038,8 @@
     const label = document.createElement("span");
     slot.el.className = "helper";
     slot.el.type = "button";
+    slot.el.dataset.look = "illustrated";
+    slot.el.dataset.animal = slot.animal;
     slot.el.setAttribute("aria-controls", "helperDetails");
     slot.el.setAttribute("aria-expanded", String(selectedHelper?.id === h.id));
     slot.el.onclick = () => openHelperDetails(h.id);
@@ -4003,10 +4064,11 @@
 
   async function loadHelperPet(slot) {
     try {
-      const { CartoonAvatar } = await import(`${HEAD3D_FILES}/${HEAD3D_MODELS[slot.animal].module}`);
+      const { loadIllustratedAvatar } = await import(`${HEAD3D_FILES}/illustrated/adapter.mjs`);
       if (slot.gone) return;
-      // The upper body, so the paws, the laptop and the thumbs show. Helpers never talk, so they need no sound.
-      slot.pet = new CartoonAvatar(slot.petBox, { ...HEAD3D_FRAMES.upper, quiet: true, restNapMs: HELPER_NAP_MS, restPlayMs: HELPER_PLAY_MS, holiday: currentHoliday() });
+      // Helper animals ALWAYS use Illustrated art — never Classic. Helpers never talk, so they need no sound.
+      slot.pet = await loadIllustratedAvatar(slot.animal, slot.petBox, { ...HEAD3D_FRAMES.upper, quiet: true, restNapMs: HELPER_NAP_MS, restPlayMs: HELPER_PLAY_MS, holiday: currentHoliday() });
+      slot.el.dataset.look = "illustrated";
       applyHelper(slot, slot.last, helperWaits().get(slot.last.id) ?? 0);
     } catch (e) {
       note({ helperPetError: String(e?.message ?? e).slice(0, 300) });
@@ -4041,6 +4103,7 @@
       // A new outcome gets its gesture, even after resting while idle. A helper that finished and then went idle
       // has already had its thumbs-up, and a repeated report of the same outcome plays nothing more.
       const again = slot.outcome === "done" && h.status === "idle";
+      if (h.status === "done") recordHelperCrewLocal(h.id, h.startedAt, slot.animal);
       slot.ended = true;
       slot.outcome = h.status;
       pet.setBusy(null);
@@ -6800,6 +6863,21 @@
     return m ? `${h} h ${m} min` : `${h} h`;
   }
 
+  function computeWeeklyMatchForm(weekTraining) {
+    const pts = Math.max(0, Math.floor(Number(weekTraining) || 0));
+    if (pts >= 70) return "peak-form";
+    if (pts >= 35) return "match-fit";
+    if (pts >= 10) return "active";
+    return "none";
+  }
+
+  function matchFormLabel(form) {
+    if (form === "peak-form") return "Peak Form";
+    if (form === "match-fit") return "Match-fit";
+    if (form === "active") return "Active";
+    return "";
+  }
+
   function buildLocalJournalNotes(today, week, all, cap) {
     const trainingCap = cap > 0 ? cap : 20;
     const todayTraining = Math.max(0, Math.floor(Number(today?.training) || 0));
@@ -6835,10 +6913,20 @@
     }
 
     if (notes.length < 3) {
-      if (weekTraining >= 60) {
+      const form = typeof computeWeeklyMatchForm === "function" ? computeWeeklyMatchForm(weekTraining) : "none";
+      const formLabel = typeof matchFormLabel === "function" ? matchFormLabel(form) : "";
+      if (formLabel) {
+        notes.push({ icon: "💪", text: `Match Form: ${formLabel} (${weekTraining} capped training pts this week).` });
+      } else if (weekTraining >= 60) {
         notes.push({ icon: "📅", text: `Big week — ${weekTraining.toLocaleString("en-US")} training points logged since Monday.` });
       } else if (weekMinutes >= 600) {
         notes.push({ icon: "📅", text: `Steady week — ${Math.floor(weekMinutes / 60)}h+ building together since Monday.` });
+      }
+    }
+    if (notes.length < 4 && typeof readHelperCrewLocal === "function") {
+      const crew = readHelperCrewLocal();
+      if (crew.todayPoints > 0) {
+        notes.push({ icon: "🤝", text: `Corner crew earned ${crew.todayPoints}/${DAILY_CREW_CAP} friendship pts today.` });
       }
     }
 
@@ -7021,6 +7109,12 @@
 
   function onDiary(event) {
     diaryState = event.enabled ? event : null;
+    if (typeof window !== "undefined") {
+      window.__companionFormAndCrew = () => ({
+        matchForm: typeof computeWeeklyMatchForm === "function" ? computeWeeklyMatchForm(diaryState?.week?.training) : "none",
+        crewFriends: typeof getTopCrewFriends === "function" ? getTopCrewFriends(typeof head3dModelId === "function" ? head3dModelId() : "") : [],
+      });
+    }
     if (event.enabled && event.today) trackDiaryMilestone(event);
     setDiaryVisibility(event.enabled === true);
     renderDiaryDetails();
@@ -7452,7 +7546,7 @@
             subEl.textContent = entrant.coachName ? `Coached by ${entrant.coachName}` : "";
             textWrap.append(nameEl, subEl);
           }
-          if ((Array.isArray(entrant.harnesses) && entrant.harnesses.length > 0) || entrant.warmedUp) {
+          if ((Array.isArray(entrant.harnesses) && entrant.harnesses.length > 0) || entrant.warmedUp || (entrant.matchForm && entrant.matchForm !== "none")) {
             const labels = { antigravity: "Antigravity", codex: "Codex", copilot: "Copilot" };
             const hRow = document.createElement("div");
             hRow.className = "leagueHarnessRow";
@@ -7468,6 +7562,15 @@
               pill.className = "leagueHarness leagueHarness-warm";
               pill.textContent = "Warmed up";
               hRow.append(pill);
+            }
+            if (entrant.matchForm && entrant.matchForm !== "none") {
+              const fLabel = entrant.matchForm === "peak-form" ? "Peak Form" : entrant.matchForm === "match-fit" ? "Match-fit" : entrant.matchForm === "active" ? "Active" : "";
+              if (fLabel) {
+                const pill = document.createElement("span");
+                pill.className = `leagueFormPill leagueFormPill-${entrant.matchForm}`;
+                pill.textContent = fLabel;
+                hRow.append(pill);
+              }
             }
             if (hRow.children.length > 0) textWrap.append(hRow);
           }

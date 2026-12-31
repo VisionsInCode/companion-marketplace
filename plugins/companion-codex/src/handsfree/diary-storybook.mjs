@@ -121,14 +121,58 @@ function formatJournalHours(minutes) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
+export const DAILY_CREW_CAP = 5;
+export const MAX_CREW_SPECIES_POINTS = 100;
+export const KNOWN_HELPER_SPECIES = Object.freeze([
+  'cat', 'owl', 'bear', 'rabbit', 'dog', 'octopus', 'mouse', 'penguin', 'tiger', 'panda', 'lion',
+]);
+
+export function computeWeeklyMatchForm(weekTraining) {
+  const pts = parseDiaryCount(weekTraining);
+  if (pts >= 70) return 'peak-form';
+  if (pts >= 35) return 'match-fit';
+  if (pts >= 10) return 'active';
+  return 'none';
+}
+
+export function matchFormLabel(form) {
+  if (form === 'peak-form') return 'Peak form';
+  if (form === 'match-fit') return 'Match fit';
+  if (form === 'active') return 'In training';
+  return '';
+}
+
+export function pickHelperAnimal(name, mainAnimal = 'cat', takenAnimals = new Set(), friendAnimal = null) {
+  const taken = takenAnimals instanceof Set ? takenAnimals : new Set(takenAnimals);
+  const safeMain = KNOWN_HELPER_SPECIES.includes(mainAnimal) ? mainAnimal : 'cat';
+  if (
+    typeof friendAnimal === 'string'
+    && KNOWN_HELPER_SPECIES.includes(friendAnimal)
+    && friendAnimal !== safeMain
+    && !taken.has(friendAnimal)
+  ) {
+    return friendAnimal;
+  }
+  const all = KNOWN_HELPER_SPECIES.filter(a => a !== safeMain);
+  const free = all.filter(a => !taken.has(a));
+  const pool = free.length ? free : all;
+  let hash = 0;
+  const text = String(name ?? 'helper');
+  for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return pool[hash % pool.length];
+}
+
 export function buildLocalJournalNotes(metrics = {}) {
   const todayTraining = parseDiaryCount(metrics.todayTraining);
   const trainingCap = metrics.trainingCap > 0 ? metrics.trainingCap : 20;
   const todayChats = parseDiaryCount(metrics.todayChats);
   const todayRequests = parseDiaryCount(metrics.todayRequests);
   const todayMinutes = parseDiaryDurationMinutes(metrics.todayMinutes);
+  const todayCrew = parseDiaryCount(metrics.todayCrew);
+  const crewCap = metrics.crewCap > 0 ? metrics.crewCap : DAILY_CREW_CAP;
   const weekTraining = parseDiaryCount(metrics.weekTraining);
   const weekMinutes = parseDiaryDurationMinutes(metrics.weekMinutes);
+  const matchForm = typeof metrics.matchForm === 'string' ? metrics.matchForm : computeWeeklyMatchForm(weekTraining);
   const allDays = parseDiaryCount(metrics.allDays);
   const allTraining = parseDiaryCount(metrics.allTraining);
   const allMinutes = parseDiaryDurationMinutes(metrics.allMinutes);
@@ -140,6 +184,16 @@ export function buildLocalJournalNotes(metrics = {}) {
     notes.push({ icon: '✨', text: `Strong training rhythm — ${todayTraining}/${trainingCap} points earned today.` });
   } else if (todayTraining > 0) {
     notes.push({ icon: '🌱', text: `Warmed up today — ${todayTraining}/${trainingCap} training points so far.` });
+  }
+
+  if (todayCrew > 0) {
+    notes.push({ icon: '🤝', text: `Crew teamwork — ${todayCrew}/${crewCap} subagent friend points earned today.` });
+  }
+
+  if (matchForm === 'peak-form') {
+    notes.push({ icon: '🔥', text: 'Weekly Match Form: Peak form — capped ring composure active!' });
+  } else if (matchForm === 'match-fit') {
+    notes.push({ icon: '💪', text: 'Weekly Match Form: Match fit — steady poise edge earned this week.' });
   }
 
   const chatWord = todayChats === 1 ? 'chat' : 'chats';

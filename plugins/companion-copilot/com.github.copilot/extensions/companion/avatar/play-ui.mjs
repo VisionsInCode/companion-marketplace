@@ -821,9 +821,12 @@ export function initCompanionPlayUI({
       if (rawW) localWardrobe = JSON.parse(rawW);
     } catch {}
     try {
+      const formCrew = globalThis.window?.__companionFormAndCrew?.() || {};
       const res = await apiPost("/league/spar", {
         animal, name, variationId, cueId,
         warmedUp: playState.warmedUpThisWeek === true,
+        ...(formCrew.matchForm ? { matchForm: formCrew.matchForm } : {}),
+        ...(Array.isArray(formCrew.crewFriends) && formCrew.crewFriends.length ? { crewFriends: formCrew.crewFriends } : {}),
         rivalCompanionId: rivalId,
         scoutingNote: info.scoutingNote,
         ...(localWardrobe ? { wardrobe: localWardrobe } : {}),
@@ -943,8 +946,11 @@ export function initCompanionPlayUI({
     if (statusEl) statusEl.textContent = "Saving…";
     try {
       const eventId = getLeagueData?.()?.lineup?.eventId || "current";
+      const formCrew = globalThis.window?.__companionFormAndCrew?.() || {};
       const res = await apiPost("/league/coaching", {
         eventId, variationId, cueId, warmedUp: playState.warmedUpThisWeek === true,
+        ...(formCrew.matchForm ? { matchForm: formCrew.matchForm } : {}),
+        ...(Array.isArray(formCrew.crewFriends) && formCrew.crewFriends.length ? { crewFriends: formCrew.crewFriends } : {}),
       });
       if (res?.play) {
         playState = res.play;

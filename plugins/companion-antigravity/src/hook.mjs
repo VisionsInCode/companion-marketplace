@@ -27,7 +27,7 @@ async function main() {
       const effectivePayload = argEvent ? { ...payload, hookEventName: argEvent } : payload;
       const dataDir = resolveDataDir();
       const profile = await loadProfile(dataDir);
-      await recordHookEvent(dataDir, effectivePayload, { keepDiary: profile.keepDiary });
+      await recordHookEvent(dataDir, effectivePayload, { keepDiary: profile.keepDiary, mainAnimal: profile.avatarId });
     }
   } catch {
     // Hooks must fail open and never slow down or block the agent loop.

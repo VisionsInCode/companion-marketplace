@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { readActivity, recordPlaySession, saveDraftCoaching, summarizeDiary } from './activity.mjs';
+import { readActivity, readHelpers, recordPlaySession, saveDraftCoaching, summarizeDiary } from './activity.mjs';
 import { createLeagueService } from './league.mjs';
 import { loadBattleMarks, marksContext, recordMarkOpen } from './marks.mjs';
 import { loadProfile, updateProfile } from './profile.mjs';
@@ -11,7 +11,7 @@ import { wardrobeEquals } from './wardrobe-style.mjs';
 
 export const PANEL_URI = 'ui://companion/panel.html';
 export const PANEL_MIME = 'text/html;profile=mcp-app';
-export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.99' };
+export const SERVER_INFO = { name: 'companion-antigravity', version: '0.3.0' };
 const SUPPORTED_PROTOCOL_VERSION = '2025-11-25';
 
 const APP_ONLY = { ui: { visibility: ['app'] } };
@@ -432,8 +432,9 @@ export function createCompanionServer({
 
   async function buildState() {
     const profile = await loadProfile(dataDir);
-    const [activity, marks, diary, versions] = await Promise.all([
+    const [activity, helpers, marks, diary, versions] = await Promise.all([
       readActivity(dataDir, now()),
+      readHelpers(dataDir, now()),
       loadBattleMarks(dataDir, { shown: profile.showMarks, now: now(), leagueOrigin: league.apiOrigin }),
       summarizeDiary(dataDir, { enabled: profile.keepDiary, now: now() }),
       readVersionInfo(),
@@ -441,6 +442,7 @@ export function createCompanionServer({
     return {
       profile,
       activity,
+      helpers,
       marks,
       diary,
       versions,
@@ -557,7 +559,10 @@ export function createCompanionServer({
               || args.companionName !== undefined
               || args.wardrobe !== undefined
             ) {
-              styleSync = await league.syncSettings(next);
+              styleSync = await league.syncSettings(next, {
+                matchForm: (await summarizeDiary(dataDir, { enabled: next.keepDiary, now: now() })).matchForm,
+                crewFriends: (await summarizeDiary(dataDir, { enabled: next.keepDiary, now: now() })).crew?.topFriends,
+              });
             }
             const state = await buildState();
             return ok(toolOk('Companion profile updated.', { ...state, ...(styleSync ? { styleSync } : {}) }));
@@ -639,8 +644,13 @@ export function createCompanionServer({
               now: now(),
             });
             let leagueSync = null;
+            const diarySnap = await summarizeDiary(dataDir, { enabled: (await loadProfile(dataDir)).keepDiary, now: now() });
             if (playResult.warmedUpThisWeek && (args.kind === 'drill' || args.kind === 'spar' || args.warmedUp === true)) {
-              leagueSync = await league.equipCoaching('current', { warmedUp: true });
+              leagueSync = await league.equipCoaching('current', {
+                warmedUp: true,
+                matchForm: diarySnap.matchForm,
+                crewFriends: diarySnap.crew?.topFriends,
+              });
             }
             const state = await buildState();
             return ok(toolOk('Recorded play training.', { playResult, leagueSync, ...state }));
@@ -653,10 +663,13 @@ export function createCompanionServer({
             });
             let equipResult = null;
             if (args.equip !== false) {
+              const diarySnap = await summarizeDiary(dataDir, { enabled: (await loadProfile(dataDir)).keepDiary, now: now() });
               equipResult = await league.equipCoaching(args.eventId || 'current', {
                 variationId: draft.variationId,
                 cueId: draft.cueId,
                 warmedUp: args.warmedUp === true,
+                matchForm: diarySnap.matchForm,
+                crewFriends: diarySnap.crew?.topFriends,
               });
             }
             const state = await buildState();
@@ -671,6 +684,8 @@ export function createCompanionServer({
               variationId: args.variationId ?? diary.play?.draftCoaching?.variationId,
               cueId: args.cueId ?? diary.play?.draftCoaching?.cueId,
               warmedUp: args.warmedUp === true || diary.play?.warmedUpThisWeek === true,
+              matchForm: diary.matchForm,
+              crewFriends: diary.crew?.topFriends,
               rivalCompanionId: args.rivalCompanionId,
               seed: args.seed,
               wardrobe: profile.wardrobe,
