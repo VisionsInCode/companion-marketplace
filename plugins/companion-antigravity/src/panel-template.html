@@ -1266,6 +1266,24 @@
     .diary-journal-icon { flex: none; line-height: 1.3; }
     .diary-totals { margin-top: 4px; }
     .diary-totals > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+    .helpers { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 2px 0 4px; padding-top: 12px; position: relative; }
+    .helpers::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 12px; background: var(--line); }
+    .helper-row { display: flex; justify-content: center; gap: 10px; flex-wrap: nowrap; width: 100%; position: relative; padding-top: 10px; }
+    .helper-row::before { content: ""; position: absolute; top: 0; left: 16%; right: 16%; height: 1px; background: var(--line); }
+    .helper { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 68px; max-width: 84px; text-align: center; }
+    .helper::before { content: ""; position: absolute; top: -10px; left: 50%; width: 1px; height: 10px; background: var(--line); }
+    .helper-pet { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.04); border: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+    .helper-pet svg { width: 100%; height: 100%; display: block; }
+    .helper-badge { position: absolute; top: -2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 18px; color: #fff; background: #4b5563; }
+    .helper[data-status="working"] .helper-badge { background: #1f6feb; }
+    .helper[data-status="done"] .helper-badge { background: #2da44e; }
+    .helper[data-status="failed"] .helper-badge { background: #cf222e; }
+    .helper-name { margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--ink); max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .helper-role { font-size: 10px; color: var(--muted); max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .helper-status { font-size: 10px; color: var(--sage); }
+    .helper-more { font-size: 11px; font-weight: 700; color: var(--muted); padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+    .league-form-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; border: 1px solid rgba(130,208,162,.45); background: rgba(45,122,88,.22); color: #bff2d4; }
+    .league-form-pill[data-form="peak-form"] { border-color: rgba(235,193,92,.55); background: rgba(168,118,16,.28); color: #ffe7ad; }
 
     /* Settings accordion */
     details.settings-card {
@@ -1598,6 +1616,9 @@
       </div>
     </section>
 
+    <!-- Illustrated-only subagent & swarm helper tree -->
+    <div id="helpers" class="helpers" role="group" aria-label="Companion helpers" hidden></div>
+
     <!-- Wait-aware Play & Train strip -->
     <div id="play-strip-wrap" class="play-strip-wrap">
       <div id="wait-hint" class="wait-hint" hidden>
@@ -1856,6 +1877,7 @@
           <dl class="diary-grid">
             <dt>Coding training</dt><dd id="diary-today-training">0/20</dd>
             <dt>Play bonus</dt><dd id="diary-today-play">0/5</dd>
+            <dt>Crew credit</dt><dd id="diary-today-crew">0/5</dd>
             <dt>Bond</dt><dd id="diary-bond">Lv.1 · 0</dd>
             <dt>Chats</dt><dd id="diary-today-chats">0</dd>
             <dt>Requests</dt><dd id="diary-today-requests">0</dd>
@@ -1866,6 +1888,7 @@
           <h3>This week</h3>
           <dl class="diary-grid">
             <dt>Training</dt><dd id="diary-week-training">0</dd>
+            <dt>Match form</dt><dd id="diary-week-form">Warming up</dd>
             <dt>Chats</dt><dd id="diary-week-chats">0</dd>
             <dt>Requests</dt><dd id="diary-week-requests">0</dd>
             <dt>Time together</dt><dd id="diary-week-time">0m</dd>

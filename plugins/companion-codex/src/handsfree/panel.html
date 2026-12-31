@@ -218,6 +218,8 @@
     .league-harness-codex { background: rgba(126, 179, 116, 0.16); border-color: rgba(145, 198, 134, 0.36); color: #d5e7b5; }
     .league-harness-copilot { background: rgba(88, 166, 255, 0.16); border-color: rgba(110, 180, 255, 0.36); color: #cce3ff; }
     .league-harness-warm { background: rgba(217, 59, 46, 0.22); border-color: rgba(242, 118, 106, 0.48); color: #ffd3ce; }
+    .league-form-pill { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; border: 1px solid rgba(130, 208, 162, 0.45); background: rgba(45, 122, 88, 0.22); color: #bff2d4; line-height: 1.25; }
+    .league-form-pill[data-form="peak-form"] { border-color: rgba(235, 193, 92, 0.55); background: rgba(168, 118, 16, 0.28); color: #ffe7ad; }
     .league-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 3px; border-radius: 10px; background: #141914; border: 1px solid #3c473b; }
     .league-tab { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 4px 6px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #aeb7a8; font-size: 11px; font-weight: 600; white-space: nowrap; }
     .league-tab[aria-selected="true"] { background: #232b23; border-color: #d5e7b5; color: #f3f4ed; }
@@ -3445,8 +3447,11 @@
             todayChats: diary.today?.chats,
             todayRequests: diary.today?.requests,
             todayMinutes: diary.today?.time,
+            todayCrew: localCrewTodayCount(),
+            crewCap: DAILY_CREW_CAP,
             weekTraining: diary.week?.training,
             weekMinutes: diary.week?.time,
+            matchForm: computeWeeklyMatchForm(diary.week?.training),
             allDays: diary.allTime?.days,
             allTraining: diary.allTime?.training,
             allMinutes: diary.allTime?.time,
@@ -3734,7 +3739,16 @@
                 const harnesses = Array.isArray(item.harnesses)
                   ? item.harnesses.filter(h => h === 'antigravity' || h === 'codex' || h === 'copilot')
                   : [];
-                entrants.push({ companionId: item.companionId, name: item.name, coachName: item.coachName, portraitKey: item.portraitKey, harnesses, warmedUp: item.warmedUp === true });
+                entrants.push({
+                  companionId: item.companionId,
+                  name: item.name,
+                  coachName: item.coachName,
+                  portraitKey: item.portraitKey,
+                  harnesses,
+                  warmedUp: item.warmedUp === true,
+                  matchForm: ['active', 'match-fit', 'peak-form'].includes(item.matchForm) ? item.matchForm : null,
+                  crewFriends: Array.isArray(item.crewFriends) ? item.crewFriends.filter(s => typeof s === 'string').slice(0, 3) : [],
+                });
               }
             }
             lineup = { eventId: raw.eventId, title: raw.title, startsAt: raw.startsAt, cutoffAt: raw.cutoffAt, entrants };
@@ -3913,7 +3927,7 @@
             coachEl.textContent = coachCaption;
             item.appendChild(coachEl);
           }
-          if ((Array.isArray(entrant.harnesses) && entrant.harnesses.length > 0) || entrant.warmedUp) {
+          if ((Array.isArray(entrant.harnesses) && entrant.harnesses.length > 0) || entrant.warmedUp || entrant.matchForm === 'peak-form' || entrant.matchForm === 'match-fit') {
             const wrap = document.createElement('div');
             wrap.className = 'league-harnesses';
             for (const h of entrant.harnesses ?? []) {
@@ -3927,6 +3941,13 @@
               const pill = document.createElement('span');
               pill.className = 'league-harness league-harness-warm';
               pill.textContent = 'Warmed up';
+              wrap.appendChild(pill);
+            }
+            if (entrant.matchForm === 'peak-form' || entrant.matchForm === 'match-fit') {
+              const pill = document.createElement('span');
+              pill.className = 'league-form-pill';
+              pill.dataset.form = entrant.matchForm;
+              pill.textContent = matchFormLabel(entrant.matchForm);
               wrap.appendChild(pill);
             }
             if (wrap.childElementCount > 0) item.appendChild(wrap);
@@ -4581,13 +4602,103 @@
         elements.helpers.replaceChildren(); elements.helpers.hidden = true;
         helperForest = null; helperOrphans = null;
       }
+      const crewCreditedKeys = new Set();
+      const crewTotals = new Map();
+      let crewCreditDay = '';
+      let crewCreditToday = 0;
+      function localCrewTodayCount() {
+        const key = new Date().toISOString().slice(0, 10);
+        if (crewCreditDay !== key) { crewCreditDay = key; crewCreditToday = 0; }
+        return crewCreditToday;
+      }
+      function noteHelperCrewCompleted(helperId, startedAt, animal) {
+        if (!animal || animal === appearance.avatarId) return;
+        const creditKey = `${helperId}:${startedAt}`;
+        if (crewCreditedKeys.has(creditKey)) return;
+        crewCreditedKeys.add(creditKey);
+        if (localCrewTodayCount() >= DAILY_CREW_CAP) return;
+        crewCreditToday += 1;
+        crewTotals.set(animal, Math.min(MAX_CREW_SPECIES_POINTS, (crewTotals.get(animal) || 0) + 1));
+      }
+      function localTopCrewFriends() {
+        return [...crewTotals.entries()]
+          .filter(([sp]) => sp !== appearance.avatarId)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .slice(0, 3)
+          .map(([sp]) => sp);
+      }
+      function createIllustratedHelperPet(animal, petBox) {
+        const Art = animal === 'cat' ? IllustratedKikiArt : (illustratedSpecies[animal] || IllustratedBrambleArt);
+        const art = animal === 'rabbit' ? new Art(petBox, 'upper') : new Art(petBox);
+        if (art.svg) {
+          art.svg.setAttribute('class', 'cartoon-svg');
+          art.svg.setAttribute('aria-label', `Illustrated ${animalLabels[animal] || animal}`);
+        }
+        const motion = animal === 'cat'
+          ? createIllustratedMotion({
+              now: () => globalThis.performance?.now?.() ?? Date.now(),
+              requestFrame: requestAnimationFrame,
+              cancelFrame: cancelAnimationFrame,
+              samplePose: (clip, progress, options) => art.samplePose(clip, progress, options),
+              sampleSpeech: () => null,
+              draw(clip, progress, options) { art.draw(clip, progress, options); return art.svg?.dataset?.idleScene; },
+            })
+          : createMossMotion({
+              createMotion: createIllustratedMotion,
+              species: animal,
+              now: () => globalThis.performance?.now?.() ?? Date.now(),
+              requestFrame: requestAnimationFrame,
+              cancelFrame: cancelAnimationFrame,
+              sampleSpeech: () => null,
+              draw(pose, options) { return art.draw(pose, options); },
+            });
+        let busyMode = null;
+        let finishing = false;
+        const applyMotion = () => {
+          const isWorking = busyMode === 'working';
+          const opts = {
+            visible: !document.hidden,
+            intent: isWorking ? 'work' : 'idle',
+            activity: isWorking ? 'working' : undefined,
+            prop: '',
+            toolCount: isWorking ? 1 : 0,
+            view: 'upper',
+            reducedMotion: illustratedMotionPreference?.matches === true,
+            speaking: false,
+            waitingForUser: false,
+            waitingMoves: false,
+            attentionSeen: true,
+            finishing,
+            completedTurn: finishing,
+            awaitingStatus: false,
+          };
+          if (animal !== 'cat') motion?.set?.({ ...opts, activityIdle: !isWorking, previewBlocked: isWorking, reportsActivity: false });
+          else motion?.set?.(opts);
+        };
+        return {
+          svg: art.svg,
+          anchors: art.anchors,
+          parts: art.parts,
+          opt: {},
+          setBusy(mode) { busyMode = mode; finishing = false; applyMotion(); },
+          playGesture(gesture) {
+            if (illustratedMotionPreference?.matches === true) return;
+            finishing = gesture === 'thumbup' || gesture === 'handup';
+            applyMotion();
+            motion?.playReaction?.(gesture === 'thumbup' ? 'highfive' : 'pet');
+          },
+          stopGesture() { finishing = false; },
+          redraw() { motion?.redraw?.(); applyMotion(); },
+          dispose() {
+            try { motion?.destroy?.(); } catch {}
+            try { art?.destroy?.(); } catch {}
+          },
+        };
+      }
       function helperAnimal(name) {
         const taken = new Set([...helperPets.values()].map(slot => slot.animal));
-        const all = Object.keys(animalLabels).filter(animal => animal !== appearance.avatarId), free = all.filter(animal => !taken.has(animal));
-        const pool = free.length ? free : all;
-        let hash = 0;
-        for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-        return pool[hash % pool.length];
+        const friend = companionCharacter(appearance.avatarId)?.friend ?? null;
+        return pickHelperAnimal(name, appearance.avatarId, taken, friend);
       }
       function renderHelpers() {
         clearTimeout(helperTimer); helperTimer = null;
@@ -4619,9 +4730,8 @@
             const animal = helperAnimal(h.name);
             const branch = document.createElement('div'), children = document.createElement('div'), note = document.createElement('p');
             branch.className = 'helper-branch'; branch.setAttribute('role', 'listitem'); children.className = 'helper-children'; children.setAttribute('role', 'list'); note.className = 'helper-orphan-note'; note.textContent = 'Parent unavailable';
-            slot = { el, branch, children, note, badge, label, details, role, statusLabel: status, animal, status: null, season: null, seasonalHead: null, pet: new CartoonAvatars[animal](petBox, { cameraView: 'upper', quiet: true }) };
-            slot.pet.opt.afterDraw = pet => frameSeason(pet, !!slot.seasonalHead);
-            el.dataset.animal = animal; el.dataset.helperId = h.id; helperPets.set(h.id, slot);
+            slot = { el, branch, children, note, badge, label, details, role, statusLabel: status, animal, status: null, season: null, seasonalHead: null, pet: createIllustratedHelperPet(animal, petBox) };
+            el.dataset.animal = animal; el.dataset.look = 'illustrated'; el.dataset.helperId = h.id; helperPets.set(h.id, slot);
           }
           slot.label.textContent = h.name;
           slot.startedAt = h.startedAt;
@@ -4640,9 +4750,10 @@
           if (slot.season !== activeSeason) {
             slot.seasonalHead?.remove(); slot.season = activeSeason;
             slot.seasonalHead = createSeasonalHead(slot.pet, slot.animal, activeSeason);
-            frameSeason(slot.pet, !!slot.seasonalHead, true);
+            slot.pet.redraw?.();
           }
           if (slot.status !== h.status) {
+            if (h.status === 'done') noteHelperCrewCompleted(h.id, h.startedAt, slot.animal);
             slot.pet.stopGesture(0);
             if (slot.status === null && h.status === 'working' && slot.animal === familiar && helperGreetings.get(h.id) !== h.startedAt) {
               helperGreetings.delete(h.id);
@@ -7448,7 +7559,10 @@
             const res = await request('tools/call', {
               name: 'handsfree_league_spar',
               arguments: { frontendId, rendererGeneration: renderer, explicitUser: true, online: true,
-                variationId, cueId, warmedUp, ...(rivalId ? { rivalCompanionId: rivalId } : {}) },
+                variationId, cueId, warmedUp,
+                matchForm: computeWeeklyMatchForm(diary?.week?.training),
+                crewFriends: localTopCrewFriends(),
+                ...(rivalId ? { rivalCompanionId: rivalId } : {}) },
             });
             const payload = res?.isError ? null : res?._meta?.league;
             if (payload?.sparStatus === 'ok') sparData = payload.spar;

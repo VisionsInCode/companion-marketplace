@@ -1,11 +1,20 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { companionCharacter } from '../assets/art/characters.mjs';
+import { unlockDates, visibleDates } from '../assets/art/unlock-dates.mjs';
+import {
+  computeWeeklyMatchForm,
+  DAILY_CREW_CAP,
+  MAX_CREW_SPECIES_POINTS,
+  pickHelperAnimal,
+} from './diary-storybook.mjs';
 import { localDateKey, readJsonSafe, writeJsonAtomic } from './storage.mjs';
 
 const STALE_ACTIVITY_MS = 120_000;
+const STALE_HELPER_WORKING_MS = 5 * 60_000;
+const HELPER_RETENTION_MS = 15_000;
 const MAX_TURN_DURATION_MS = 30 * 60_000;
 const DAILY_TRAINING_CAP = 20;
-import { unlockDates, visibleDates } from '../assets/art/unlock-dates.mjs';
 const bondLevels = { mug: 3, dumbbell: 8, cone: 15 };
 const DAILY_PLAY_CAP = 5;
 const PLAY_KINDS = new Set(['pet', 'highfive', 'ball', 'bag', 'lift', 'jam', 'snack', 'drill', 'spar']);
@@ -15,8 +24,95 @@ export function activityFile(dataDir) {
   return join(dataDir, 'activity.json');
 }
 
+export function helpersFile(dataDir) {
+  return join(dataDir, 'helpers.json');
+}
+
 export function diaryFile(dataDir) {
   return join(dataDir, 'user', 'league', 'diary.json');
+}
+
+function cleanHelperText(value, fallback, maxLen = 32) {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim();
+  return cleaned ? cleaned.slice(0, maxLen) : fallback;
+}
+
+export async function readHelpers(dataDir, now = new Date()) {
+  const res = await readJsonSafe(helpersFile(dataDir), 64 * 1024);
+  const rawList = res.ok && Array.isArray(res.data?.helpers) ? res.data.helpers : [];
+  const nowMs = now.valueOf();
+  const kept = [];
+  for (const h of rawList) {
+    if (!h || typeof h !== 'object' || typeof h.id !== 'string' || !h.id) continue;
+    const status = h.status === 'working' || h.status === 'done' || h.status === 'failed' ? h.status : 'working';
+    const startedMs = Date.parse(h.startedAt ?? '');
+    const endedMs = h.endedAt ? Date.parse(h.endedAt) : NaN;
+    if (status === 'working') {
+      if (!Number.isFinite(startedMs) || nowMs - startedMs > STALE_HELPER_WORKING_MS) continue;
+    } else if (!Number.isFinite(endedMs) || nowMs - endedMs > HELPER_RETENTION_MS) {
+      continue;
+    }
+    kept.push({
+      id: h.id.slice(0, 80),
+      name: cleanHelperText(h.name, 'Helper', 32),
+      role: cleanHelperText(h.role, 'Subagent', 32),
+      animal: typeof h.animal === 'string' && h.animal ? h.animal : 'bear',
+      status,
+      startedAt: Number.isFinite(startedMs) ? h.startedAt : now.toISOString(),
+      endedAt: Number.isFinite(endedMs) ? h.endedAt : null,
+      look: 'illustrated',
+    });
+  }
+  return kept.slice(0, 12);
+}
+
+async function writeHelpers(dataDir, helpers) {
+  await writeJsonAtomic(helpersFile(dataDir), { version: 1, helpers: helpers.slice(0, 12) });
+}
+
+export async function recordCrewCredit(dataDir, animal, now = new Date()) {
+  if (typeof animal !== 'string' || !animal.trim()) return { earned: 0, todayCrew: 0, dailyCrewCap: DAILY_CREW_CAP };
+  const file = diaryFile(dataDir);
+  const existingRes = await readJsonSafe(file, 512 * 1024);
+  const existing = existingRes.ok && existingRes.data && typeof existingRes.data === 'object' && !Array.isArray(existingRes.data)
+    ? existingRes.data
+    : {};
+  const days = existing.days && typeof existing.days === 'object' && !Array.isArray(existing.days)
+    ? { ...existing.days }
+    : {};
+  const dateKey = localDateKey(now);
+  const rawDay = days[dateKey] && typeof days[dateKey] === 'object' && !Array.isArray(days[dateKey])
+    ? days[dateKey]
+    : {};
+  const prevCrewDay = Number.isSafeInteger(rawDay.crew) && rawDay.crew >= 0 ? rawDay.crew : 0;
+  if (prevCrewDay >= DAILY_CREW_CAP) {
+    return { earned: 0, todayCrew: prevCrewDay, dailyCrewCap: DAILY_CREW_CAP };
+  }
+  const prevCrewMeta = existing.crew && typeof existing.crew === 'object' && !Array.isArray(existing.crew)
+    ? existing.crew
+    : {};
+  const prevTotals = prevCrewMeta.totals && typeof prevCrewMeta.totals === 'object' && !Array.isArray(prevCrewMeta.totals)
+    ? { ...prevCrewMeta.totals }
+    : {};
+  const prevSpeciesPts = Number.isSafeInteger(prevTotals[animal]) && prevTotals[animal] >= 0 ? prevTotals[animal] : 0;
+  prevTotals[animal] = Math.min(MAX_CREW_SPECIES_POINTS, prevSpeciesPts + 1);
+  const nextCrewDay = Math.min(DAILY_CREW_CAP, prevCrewDay + 1);
+  days[dateKey] = {
+    ...rawDay,
+    crew: nextCrewDay,
+  };
+  await writeJsonAtomic(file, {
+    ...existing,
+    version: existing.version ?? 1,
+    days,
+    crew: {
+      ...prevCrewMeta,
+      totals: prevTotals,
+      updatedAt: now.toISOString(),
+    },
+  });
+  return { earned: 1, todayCrew: nextCrewDay, dailyCrewCap: DAILY_CREW_CAP, animal, points: prevTotals[animal] };
 }
 
 export function classifyTool(toolName) {
@@ -103,12 +199,96 @@ function cleanModelName(name) {
   return cleaned.slice(0, 64);
 }
 
-export async function recordHookEvent(dataDir, payload, { keepDiary = true, now = new Date() } = {}) {
+export async function recordHookEvent(dataDir, payload, { keepDiary = true, mainAnimal = 'cat', now = new Date() } = {}) {
   if (!payload || typeof payload !== 'object') return null;
   const event = String(payload.hookEventName ?? '');
   const current = await readActivity(dataDir, now);
   const nowIso = now.toISOString();
   const convHash = hashConversationId(payload.conversationId);
+  const rootConvId = process.env.ANTIGRAVITY_ROOT_CONVERSATION_ID || '';
+  const isChildConversation = Boolean(rootConvId && payload.conversationId && payload.conversationId !== rootConvId);
+  const toolName = String(payload.toolCall?.name ?? '').toLowerCase();
+  const toolId = typeof payload.toolCall?.id === 'string' && payload.toolCall.id.trim() ? payload.toolCall.id.trim().slice(0, 64) : null;
+  const toolArgs = payload.toolCall?.args && typeof payload.toolCall.args === 'object' ? payload.toolCall.args : {};
+  const friendAnimal = companionCharacter(mainAnimal)?.friend ?? null;
+
+  // Track Illustrated subagent/swarm helpers without storing any prompt or chat text.
+  if (
+    (event === 'PreToolUse' && (toolName === 'invoke_subagent' || (toolName === 'swarm' && toolArgs.action === 'add')))
+    || (event === 'PostToolUse' && (toolName === 'invoke_subagent' || toolName === 'swarm'))
+    || (isChildConversation && (event === 'PreToolUse' || event === 'Stop'))
+  ) {
+    const helpers = await readHelpers(dataDir, now);
+    const taken = new Set(helpers.filter(h => h.status === 'working').map(h => h.animal));
+    if (event === 'PreToolUse' && toolName === 'invoke_subagent') {
+      const id = toolId ? `sub-${toolId}` : `sub-${convHash || 'main'}-${helpers.length}`;
+      const name = cleanHelperText(toolArgs.Role || toolArgs.TypeName || 'Helper', 'Helper', 32);
+      const role = cleanHelperText(toolArgs.TypeName || 'Subagent', 'Subagent', 32);
+      const existingIdx = helpers.findIndex(h => h.id === id);
+      const animal = existingIdx >= 0 ? helpers[existingIdx].animal : pickHelperAnimal(name, mainAnimal, taken, friendAnimal);
+      const entry = { id, name, role, animal, status: 'working', startedAt: nowIso, endedAt: null, look: 'illustrated' };
+      if (existingIdx >= 0) helpers[existingIdx] = entry;
+      else helpers.push(entry);
+      await writeHelpers(dataDir, helpers);
+    } else if (event === 'PreToolUse' && toolName === 'swarm' && toolArgs.action === 'add') {
+      const base = cleanHelperText(toolArgs.name || 'worker', 'worker', 24);
+      const count = Array.isArray(toolArgs.tasks) && toolArgs.tasks.length > 0
+        ? Math.min(4, toolArgs.tasks.length)
+        : (Number.isInteger(toolArgs.n) && toolArgs.n > 1 ? Math.min(4, toolArgs.n) : 1);
+      for (let i = 0; i < count; i++) {
+        const wName = count > 1 ? `${base}-${i + 1}` : base;
+        const id = toolId ? `swarm-${toolId}-${i}` : `swarm-${wName}`;
+        const existingIdx = helpers.findIndex(h => h.id === id);
+        const animal = existingIdx >= 0 ? helpers[existingIdx].animal : pickHelperAnimal(wName, mainAnimal, taken, friendAnimal);
+        taken.add(animal);
+        const entry = { id, name: wName, role: 'Swarm worker', animal, status: 'working', startedAt: nowIso, endedAt: null, look: 'illustrated' };
+        if (existingIdx >= 0) helpers[existingIdx] = entry;
+        else helpers.push(entry);
+      }
+      await writeHelpers(dataDir, helpers);
+    } else if (event === 'PostToolUse' && (toolName === 'invoke_subagent' || toolName === 'swarm')) {
+      const failed = Boolean(payload.error);
+      let changed = false;
+      for (let i = 0; i < helpers.length; i++) {
+        if ((toolId && (helpers[i].id === `sub-${toolId}` || helpers[i].id.startsWith(`swarm-${toolId}-`)))
+          && helpers[i].status === 'working') {
+          helpers[i] = { ...helpers[i], status: failed ? 'failed' : 'done', endedAt: nowIso };
+          changed = true;
+          if (!failed && keepDiary) {
+            await recordCrewCredit(dataDir, helpers[i].animal, now);
+          }
+        }
+      }
+      if (changed) await writeHelpers(dataDir, helpers);
+    } else if (isChildConversation && convHash) {
+      const id = `child-${convHash}`;
+      const existingIdx = helpers.findIndex(h => h.id === id);
+      if (event === 'PreToolUse') {
+        const { toolLabel } = classifyTool(toolName);
+        const animal = existingIdx >= 0 ? helpers[existingIdx].animal : pickHelperAnimal(id, mainAnimal, taken, friendAnimal);
+        const entry = {
+          id,
+          name: existingIdx >= 0 ? helpers[existingIdx].name : 'Helper',
+          role: cleanHelperText(toolLabel, 'Working', 32),
+          animal,
+          status: 'working',
+          startedAt: existingIdx >= 0 ? helpers[existingIdx].startedAt : nowIso,
+          endedAt: null,
+          look: 'illustrated',
+        };
+        if (existingIdx >= 0) helpers[existingIdx] = entry;
+        else helpers.push(entry);
+        await writeHelpers(dataDir, helpers);
+      } else if (event === 'Stop' && existingIdx >= 0 && helpers[existingIdx].status === 'working') {
+        const failed = Boolean(payload.error);
+        helpers[existingIdx] = { ...helpers[existingIdx], status: failed ? 'failed' : 'done', endedAt: nowIso };
+        await writeHelpers(dataDir, helpers);
+        if (!failed && keepDiary) {
+          await recordCrewCredit(dataDir, helpers[existingIdx].animal, now);
+        }
+      }
+    }
+  }
 
   let next = { ...current, updatedAt: nowIso };
   let finishedToolTurn = false;
@@ -393,6 +573,7 @@ export async function summarizeDiary(dataDir, { enabled = true, now = new Date()
   const res = await readJsonSafe(diaryFile(dataDir), 512 * 1024);
   const days = res.ok && res.data?.days && typeof res.data.days === 'object' ? res.data.days : {};
   const playMeta = res.ok && res.data?.play && typeof res.data.play === 'object' ? res.data.play : {};
+  const crewMeta = res.ok && res.data?.crew && typeof res.data.crew === 'object' ? res.data.crew : {};
   const todayKey = localDateKey(now);
   const weekKey = localWeekKey(now);
 
@@ -404,7 +585,7 @@ export async function summarizeDiary(dataDir, { enabled = true, now = new Date()
     weekKeys.add(localDateKey(d));
   }
 
-  let todayTraining = 0, todayPlay = 0, todayChats = 0, todayRequests = 0, todayMs = 0;
+  let todayTraining = 0, todayPlay = 0, todayCrew = 0, todayChats = 0, todayRequests = 0, todayMs = 0;
   let weekTraining = 0, weekPlay = 0, weekRequests = 0, weekMs = 0;
   const weekChatSet = new Set();
   let allDays = 0, allTraining = 0, allPlay = 0, allMs = 0;
@@ -415,6 +596,7 @@ export async function summarizeDiary(dataDir, { enabled = true, now = new Date()
     const req = Number.isSafeInteger(day.requests) && day.requests >= 0 ? day.requests : 0;
     const tr = Number.isSafeInteger(day.training) && day.training >= 0 ? Math.min(DAILY_TRAINING_CAP, day.training) : 0;
     const pl = Number.isSafeInteger(day.playTraining) && day.playTraining >= 0 ? Math.min(DAILY_PLAY_CAP, day.playTraining) : 0;
+    const cr = Number.isSafeInteger(day.crew) && day.crew >= 0 ? Math.min(DAILY_CREW_CAP, day.crew) : 0;
     const ms = Number.isSafeInteger(day.activeMs) && day.activeMs >= 0 ? day.activeMs : 0;
     const chatIds = Array.isArray(day.chatIds) ? day.chatIds.filter(x => typeof x === 'string') : [];
     if (req > 0 || tr > 0 || pl > 0) allDays++;
@@ -425,6 +607,7 @@ export async function summarizeDiary(dataDir, { enabled = true, now = new Date()
     if (dayKey === todayKey) {
       todayTraining = tr;
       todayPlay = pl;
+      todayCrew = cr;
       todayRequests = req;
       todayChats = chatIds.length;
       todayMs = ms;
@@ -459,8 +642,28 @@ export async function summarizeDiary(dataDir, { enabled = true, now = new Date()
     .slice(0, 10)
     .map(([name, requests]) => ({ name, requests }));
 
+  const rawCrewTotals = crewMeta.totals && typeof crewMeta.totals === 'object' ? crewMeta.totals : {};
+  const crewTotals = {};
+  for (const [sp, pts] of Object.entries(rawCrewTotals)) {
+    if (Number.isSafeInteger(pts) && pts > 0) {
+      crewTotals[sp] = Math.min(MAX_CREW_SPECIES_POINTS, pts);
+    }
+  }
+  const topFriends = Object.entries(crewTotals)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([sp]) => sp);
+  const matchForm = computeWeeklyMatchForm(weekTraining);
+
   return {
     enabled,
+    matchForm,
+    crew: {
+      todayCrew,
+      dailyCrewCap: DAILY_CREW_CAP,
+      topFriends,
+      totals: crewTotals,
+    },
     today: {
       training: `${todayTraining}/${DAILY_TRAINING_CAP}`,
       play: `${todayPlay}/${DAILY_PLAY_CAP}`,

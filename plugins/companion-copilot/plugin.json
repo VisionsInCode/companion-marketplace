@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "companion-league",
   "displayName": "Companion League",
-  "version": "0.2.99",
+  "version": "0.3.0",
   "description": "Your coding pet beside Copilot chat. Train it with drills and 2.5D Quick Spar, track your local diary, and challenge rivals in Companion League.",
   "license": "MIT",
   "keywords": [
