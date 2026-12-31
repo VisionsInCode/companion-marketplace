@@ -653,7 +653,15 @@ export function createLeagueService({
       }
       if (res.ok && isObject(res.json)) {
         authExpired = false;
-        return sanitizeRemoteSettings(res.json, link.companionId);
+        const sanitized = sanitizeRemoteSettings(res.json, link.companionId);
+        if (sanitized && (sanitized.name !== link.name || sanitized.portraitKey !== link.portraitKey)) {
+          try {
+            await saveLink({ ...link, name: sanitized.name, portraitKey: sanitized.portraitKey });
+          } catch {
+            // Best-effort refresh of cached link display name.
+          }
+        }
+        return sanitized;
       }
       return null;
     } catch {

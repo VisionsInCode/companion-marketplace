@@ -1,6 +1,6 @@
 {
   "name": "companion-antigravity",
-  "version": "0.2.98",
+  "version": "0.2.99",
   "private": true,
   "type": "module",
   "description": "Companion side-pane MCP App plugin for Google Antigravity.",

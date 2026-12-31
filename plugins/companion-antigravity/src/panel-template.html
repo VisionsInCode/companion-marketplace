@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en" data-experimental-features="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Companion</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: var(--color-background-primary, #13161b);
+      --surface: var(--color-background-secondary, #1a1f26);
+      --field: var(--color-background-tertiary, #101419);
+      --ink: var(--color-text-primary, #f1f4f8);
+      --muted: var(--color-text-secondary, #9aa4b2);
+      --line: var(--color-border-primary, #2c333f);
+      --accent: #7c67e8;
+      --sage: #d5e7b5;
+      --sage-ink: #1a2617;
+      --font: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: var(--color-background-primary, #f7f8fa);
+      --surface: var(--color-background-secondary, #ffffff);
+      --field: var(--color-background-tertiary, #f0f2f5);
+      --ink: var(--color-text-primary, #171a1f);
+      --muted: var(--color-text-secondary, #5c6674);
+      --line: var(--color-border-primary, #d5dce4);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    select { background-color: var(--field); color: var(--ink); }
+    select option, select optgroup { background-color: var(--surface); color: var(--ink); }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    [hidden] { display: none !important; }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 12px 24px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand-badge {
+      position: relative;
+      flex: none;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+    }
+    .brand-badge svg { width: 100%; height: 100%; display: block; }
+    .brand-badge[data-busy="true"]::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: #79a7ff;
+      border-right-color: rgba(121, 167, 255, .45);
+      animation: badgeSpin 1.1s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes badgeSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .status-wrap {
+      min-width: 0;
+      display: grid;
+      gap: 1px;
+    }
+    .status-heading {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.015em;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+      line-height: 1.2;
+    }
+    .status-sub {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+    .status-sub:empty { display: none; }
+
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      background: radial-gradient(ellipse at 50% 62%, rgba(124, 103, 232, 0.08), transparent 72%);
+      margin-bottom: 12px;
+    }
+    .avatar-scene {
+      position: relative;
+      isolation: isolate;
+      padding-top: 52px;
+      min-height: 320px;
+    }
+    .avatar-scene[data-view="upper"] .avatar { height: 300px; }
+    .avatar-scene[data-view="head"] .avatar { height: 245px; }
+    .avatar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 300px;
+      margin: 0 auto;
+    }
+    .cartoon-svg { display: block; width: 100%; height: 100%; }
+
+    /* Shelf + items cleanly above avatar headwear */
+    .shelf-wrap {
+      position: absolute;
+      left: 10px;
+      top: 6px;
+      z-index: 3;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: calc(100% - 20px);
+    }
+    .shelf-row {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 0 8px;
+      position: relative;
+      z-index: 2;
+    }
+    .battle-shelf {
+      position: relative;
+      width: 100%;
+      min-width: 72px;
+      height: 9px;
+      margin-top: -2px;
+      z-index: 1;
+      border-radius: 2px;
+      background: linear-gradient(#c08a5b, #8d5d38);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, .35);
+      pointer-events: none;
+    }
+    .battle-shelf::before, .battle-shelf::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      width: 7px;
+      height: 11px;
+      border-radius: 0 0 3px 3px;
+      background: #7a4f2e;
+    }
+    .battle-shelf::before { left: 8px; }
+    .battle-shelf::after { right: 8px; }
+    .diary-notebook {
+      display: grid;
+      place-items: end center;
+      width: 40px;
+      height: 52px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+    }
+    .diary-notebook:hover, .diary-notebook[aria-expanded="true"] { border-color: var(--line); }
+    .diary-notebook { position: relative; }
+    .diary-notebook[data-story-new="true"]::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px var(--bg);
+    }
+    .notebook-cover {
+      position: relative;
+      display: grid;
+      place-items: start center;
+      width: 28px;
+      height: 38px;
+      padding: 8px 0 0 4px;
+      border: 1px solid #3c4b39;
+      border-bottom: 4px solid #e7ece0;
+      border-radius: 3px 5px 5px 3px;
+      background: #9bb88e;
+      box-shadow: inset 3px 0 #5b7254;
+      pointer-events: none;
+    }
+    .notebook-cover::before {
+      content: "";
+      width: 10px;
+      height: 6px;
+      border-radius: 1px;
+      background: #2f3b2c;
+    }
+    .battle-trophy {
+      position: relative;
+      width: 44px;
+      height: 52px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+    }
+    .battle-trophy:hover, .battle-trophy[aria-expanded="true"] { border-color: var(--line); }
+    #battle-trophy-icon { display: block; width: 100%; height: 100%; }
+    .battle-trophy svg, .battle-mark-icon svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .battle-trophy-count {
+      position: absolute;
+      top: -4px;
+      right: -5px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 9px;
+      background: #9c6c0c;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+    }
+    .battle-trophy-count:empty { display: none; }
+    .league-royale {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      margin-bottom: 4px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .league-royale:hover, .league-royale[aria-expanded="true"] {
+      border-color: var(--accent);
+    }
+    .league-royale-icon {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      color: var(--sage);
+    }
+    .league-royale-icon svg { width: 100%; height: 100%; display: block; }
+    .battle-plaster { cursor: pointer; }
+    .shelf-wrap[data-rattle="true"] { animation: shelfRattle 0.36s ease-in-out; }
+    @keyframes shelfRattle {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-3px, -2px) rotate(-1.5deg); }
+      45% { transform: translate(3px, 1px) rotate(1.3deg); }
+      70% { transform: translate(-2px, 1px) rotate(-0.8deg); }
+    }
+    .shelf-keepsakes {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      margin-bottom: 1px;
+    }
+    .shelf-keepsake {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35));
+    }
+    .shelf-keepsake svg { width: 100%; height: 100%; display: block; }
+    .warmed-badge {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 118, 106, 0.55);
+      background: rgba(168, 36, 26, 0.28);
+      color: #ffd7d2;
+      font-size: 10.5px;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+    .warmed-dot {
+      width: 9px;
+      height: 4px;
+      border-radius: 999px;
+      background: #eb4a3c;
+    }
+    .challenge-envelope {
+      position: absolute;
+      right: 10px;
+      top: 40px;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(213, 231, 181, 0.55);
+      background: rgba(24, 32, 24, 0.88);
+      color: var(--sage);
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+      backdrop-filter: blur(4px);
+    }
+    .challenge-envelope:hover, .challenge-envelope[aria-expanded="true"] {
+      border-color: var(--sage);
+      background: rgba(34, 48, 34, 0.96);
+    }
+    .challenge-envelope svg { width: 15px; height: 15px; flex: none; display: block; }
+    .challenge-envelope-count {
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--sage);
+      color: var(--sage-ink);
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 16px;
+      text-align: center;
+    }
+    .tile-challenge-btn {
+      margin-top: 3px;
+      min-height: 22px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(213, 231, 181, 0.45);
+      background: rgba(213, 231, 181, 0.1);
+      color: var(--sage);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .tile-challenge-btn:hover:enabled {
+      border-color: var(--sage);
+      background: rgba(213, 231, 181, 0.2);
+    }
+    .tile-challenge-btn[data-pending="true"] {
+      border-color: rgba(230, 184, 76, 0.55);
+      background: rgba(230, 184, 76, 0.14);
+      color: #ffe39b;
+    }
+    .challenge-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .challenge-item {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--field);
+      display: grid;
+      gap: 6px;
+    }
+    .challenge-item-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .challenge-item-title { font-size: 12.5px; font-weight: 700; }
+    .challenge-item-meta { font-size: 11px; color: var(--muted); }
+    .challenge-item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .challenge-picker-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .challenge-picker-row select {
+      flex: 1 1 auto;
+      min-height: 30px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--field);
+    }
+
+    /* 3-tab League bar, Open to challenges card, Opponents & Coaching tip */
+    .league-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      margin: 2px 0 10px;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--field);
+    }
+    .league-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 30px;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .league-tab[aria-selected="true"] {
+      background: var(--surface);
+      border-color: var(--sage);
+      color: var(--ink);
+    }
+    .league-tab:hover:not([aria-selected="true"]) { color: var(--ink); }
+    .league-tab-badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #e6b84c;
+      color: #1f1706;
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+    .open-toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--field);
+    }
+    .open-toggle-card[data-open="true"] {
+      border-color: rgba(126, 198, 128, 0.5);
+      background: rgba(88, 176, 98, 0.12);
+    }
+    .open-toggle-info { min-width: 0; }
+    .open-toggle-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .open-toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #778079;
+      flex: none;
+    }
+    .open-toggle-dot[data-open="true"] {
+      background: #4cd964;
+      box-shadow: 0 0 6px rgba(76, 217, 100, 0.65);
+    }
+    .open-toggle-sub {
+      margin: 2px 0 0;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .opponent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--field);
+    }
+    .opponent-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .opponent-thumb {
+      width: 34px;
+      height: 32px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .opponent-meta {
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+    .opponent-name-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .opponent-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .record-chip {
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .record-chip-trailing {
+      border-color: rgba(239, 102, 88, 0.5);
+      background: rgba(217, 59, 46, 0.16);
+      color: #ffd3ce;
+    }
+    .record-chip-leading {
+      border-color: rgba(139, 198, 128, 0.48);
+      background: rgba(126, 179, 116, 0.16);
+      color: #d5e7b5;
+    }
+    .spar-tip-card {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(213, 231, 181, 0.42);
+      border-left: 3px solid var(--sage);
+      background: rgba(213, 231, 181, 0.08);
+      display: grid;
+      gap: 4px;
+    }
+    .spar-tip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--sage);
+    }
+    .spar-tip-advice {
+      margin: 0;
+      font-size: 11px;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+    .challenge-envelope[data-kind="result"] {
+      border-color: rgba(145, 198, 134, 0.72);
+      background: rgba(34, 54, 34, 0.92);
+      color: #e4f7cf;
+    }
+    .avatar[data-mood="victory"] { animation: avatarVictory 0.85s ease-out; }
+    .avatar[data-mood="defeat"] { animation: avatarDefeat 0.9s ease-in-out; }
+    .avatar[data-mood="nervous"] { animation: avatarNervous 0.55s ease-in-out; }
+    @keyframes avatarVictory {
+      0%, 100% { transform: translateY(0) scale(1); }
+      22% { transform: translateY(-12px) scale(1.05, 0.96); }
+      45% { transform: translateY(0) scale(0.98, 1.03); }
+      68% { transform: translateY(-8px) scale(1.03, 0.98); }
+    }
+    @keyframes avatarDefeat {
+      0%, 100% { transform: translateY(0) rotate(0deg); filter: none; }
+      30%, 65% { transform: translateY(5px) rotate(-2.5deg) scale(0.98); filter: saturate(0.82); }
+    }
+    @keyframes avatarNervous {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-3px); }
+      40% { transform: translateX(3px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .avatar[data-mood] { animation: none !important; }
+    }
+
+    /* Stage interactive FX, Toybox, & Drill overlay */
+    .avatar { cursor: pointer; user-select: none; }
+    .avatar[data-bounce="true"] { animation: avatarBounce 0.34s cubic-bezier(.22, 1.3, .36, 1); }
+    @keyframes avatarBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-7px) scale(1.03, 0.97); }
+      70% { transform: translateY(2px) scale(0.98, 1.02); }
+    }
+    .stage-fx {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .fx-pop {
+      position: absolute;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffe28a;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+      animation: fxFloat 0.95s ease-out forwards;
+      transform: translate(-50%, -50%);
+    }
+    @keyframes fxFloat {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -135%) scale(0.95); }
+    }
+    .fx-ball {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e4f58f, #9cb842 70%, #637924);
+      border: 2px solid #242b12;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, .45);
+      animation: ballBounce 1.25s cubic-bezier(.3, .7, .4, 1) forwards;
+    }
+    @keyframes ballBounce {
+      0% { left: 10%; top: 24%; transform: scale(0.7) rotate(0deg); opacity: 0; }
+      12% { opacity: 1; }
+      35% { left: 48%; top: 76%; transform: scale(1.05, 0.88) rotate(140deg); }
+      58% { left: 68%; top: 44%; transform: scale(0.96, 1.04) rotate(260deg); }
+      80% { left: 82%; top: 76%; transform: scale(1.02, 0.92) rotate(360deg); opacity: 1; }
+      100% { left: 94%; top: 60%; transform: scale(0.8) rotate(450deg); opacity: 0; }
+    }
+    .fx-snack {
+      position: absolute;
+      left: 50%;
+      top: 66%;
+      transform: translate(-50%, -50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 28, 22, 0.85);
+      border: 1px solid #d4a36a;
+      color: #ffe7c2;
+      font-size: 13px;
+      font-weight: 700;
+      animation: fxFloat 1.35s ease-out forwards;
+    }
+    .play-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      z-index: 6;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(20, 26, 22, 0.92);
+      border: 1px solid var(--sage);
+      color: var(--sage);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Wait-aware Play Strip */
+    .play-strip-wrap {
+      margin: -4px 0 12px;
+      display: grid;
+      gap: 6px;
+    }
+    .wait-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(124, 103, 232, 0.45);
+      background: rgba(124, 103, 232, 0.12);
+      font-size: 11.5px;
+      color: #ded6ff;
+    }
+    .play-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .play-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 28px;
+      padding: 3px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .play-pill:hover:enabled { border-color: var(--accent); }
+    .play-pill-accent {
+      border-color: rgba(213, 231, 181, 0.55);
+      background: rgba(213, 231, 181, 0.12);
+      color: var(--sage);
+    }
+
+    /* Timing Drill Overlay */
+    .drill-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px 12px;
+      background: rgba(13, 16, 21, 0.78);
+      backdrop-filter: blur(2px);
+    }
+    .drill-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .drill-title { font-size: 13px; font-weight: 700; margin: 0; }
+    .drill-meta { font-size: 11.5px; color: var(--sage); font-variant-numeric: tabular-nums; font-weight: 600; }
+    .drill-arena {
+      position: relative;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      min-height: 150px;
+    }
+    .beat-target {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 3px solid rgba(235, 196, 86, 0.85);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(235, 196, 86, 0.25);
+    }
+    .beat-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px solid #79c9ff;
+      transform: scale(1.85);
+      pointer-events: none;
+    }
+    .feint-card {
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      text-align: center;
+      min-width: 210px;
+    }
+    .feint-card[data-kind="commit"] {
+      border-color: #ef5c4c;
+      background: rgba(217, 59, 46, 0.22);
+      box-shadow: 0 0 20px rgba(239, 92, 76, 0.35);
+    }
+    .feint-card[data-kind="feint"] {
+      border-color: #e6b84c;
+      background: rgba(230, 184, 76, 0.16);
+    }
+    .feint-cue { font-size: 15px; font-weight: 800; margin: 0 0 4px; }
+    .feint-hint { font-size: 11.5px; color: var(--muted); margin: 0; }
+    .charge-bar {
+      position: relative;
+      width: 230px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .charge-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(95, 210, 126, 0.38);
+      border-left: 2px solid #5fd27e;
+      border-right: 2px solid #5fd27e;
+    }
+    .charge-needle {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 6px;
+      border-radius: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 8px #ffffff;
+      transform: translateX(-50%);
+    }
+    .drill-feedback {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 20px;
+      color: var(--sage);
+      margin: 4px 0;
+    }
+    .drill-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .drill-tap-btn {
+      flex: 1;
+      max-width: 220px;
+      min-height: 40px;
+      border: 1px solid var(--sage);
+      border-radius: 12px;
+      background: var(--sage);
+      color: var(--sage-ink);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .drill-tap-btn:hover:enabled {
+      background: #e3f0cb;
+      color: #162113;
+      border-color: #eef7dd;
+    }
+    .agent-ready-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      border: 1px solid #5fd27e;
+      background: rgba(95, 210, 126, 0.16);
+      color: #d6ffe0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Quick Spar canvas & Train drawer */
+    .spar-canvas-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #181c22;
+      margin-bottom: 8px;
+    }
+    .spar-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    .spar-caption-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .spar-caption-row > :first-child { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+    .spar-caption-row > :last-child { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+    .spar-practice {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .spar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .spar-controls select {
+      flex: 1 1 130px;
+      min-height: 30px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--field);
+    }
+    .choice-list {
+      display: grid;
+      gap: 6px;
+      margin: 6px 0 10px;
+    }
+    .choice-card {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--field);
+      text-align: left;
+    }
+    .choice-card[aria-pressed="true"] {
+      border-color: var(--sage);
+      background: rgba(213, 231, 181, 0.12);
+    }
+    .choice-card:disabled { opacity: 0.48; }
+    .choice-title { font-size: 12.5px; font-weight: 700; }
+    .choice-desc { font-size: 11px; color: var(--muted); }
+    .scouting-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .scouting-list li + li { margin-top: 4px; }
+
+    /* Snowfall / seasonal particles */
+    .season-snow {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .season-snow i {
+      position: absolute;
+      top: -10px;
+      left: var(--x, 20%);
+      width: var(--s, 4px);
+      height: var(--s, 4px);
+      border-radius: 50%;
+      background: #fff;
+      opacity: .75;
+      animation: snowfall var(--d, 14s) linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes snowfall {
+      from { transform: translate(0, 0); }
+      to { transform: translate(14px, 340px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .season-snow i { animation: none; opacity: .4; top: var(--y, 35%); }
+    }
+
+    /* Drawers */
+    .drawer {
+      margin: 0 0 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .drawer-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .drawer-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .small-btn {
+      min-height: 30px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .small-btn:hover:enabled { border-color: var(--muted); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status-line { margin: 6px 0; font-size: 12px; color: var(--muted); }
+    .status-line:empty { display: none; }
+    .status-line[data-copied="true"] { color: var(--sage); font-weight: 600; }
+
+    /* League drawer */
+    .league-count { margin: 6px 0 2px; font-size: 14px; font-weight: 700; }
+    .league-schedule { margin: 0 0 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; display: grid; gap: 4px; }
+    .league-schedule p { margin: 0; }
+    .league-royale.is-ready {
+      border-color: rgba(230, 184, 76, 0.72);
+      background: rgba(230, 184, 76, 0.16);
+      color: #ffe8a3;
+    }
+    .league-royale.is-countdown {
+      border-color: rgba(242, 168, 92, 0.56);
+      background: rgba(242, 168, 92, 0.12);
+      color: #ffdcb0;
+    }
+    .league-closed-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 168, 92, 0.55);
+      background: rgba(242, 168, 92, 0.14);
+      color: #ffdcb0;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .league-countdown-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(196, 224, 155, 0.45);
+      background: rgba(196, 224, 155, 0.11);
+      color: #eaf5d8;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .league-result-card {
+      margin: 0 0 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(230, 184, 76, 0.6);
+      background: linear-gradient(135deg, rgba(230, 184, 76, 0.16), rgba(45, 58, 38, 0.35));
+      display: grid;
+      gap: 7px;
+    }
+    .league-result-card[hidden] { display: none; }
+    .league-result-title { margin: 0; font-size: 13.5px; font-weight: 800; color: #ffe8a3; }
+    .league-result-own { margin: 0; font-size: 12px; font-weight: 700; color: var(--ink); }
+    .league-countdown-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .league-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .league-podium-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .league-entrants {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .league-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 6px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--field);
+      text-align: center;
+    }
+    .league-portrait {
+      width: 56px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .league-portrait-initial {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .league-tile-name { font-size: 12px; font-weight: 700; line-height: 1.2; }
+    .league-tile-coach { font-size: 10.5px; color: var(--muted); line-height: 1.2; }
+    .league-harnesses { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 2px; }
+    .league-harness { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .league-harness-antigravity { background: rgba(139, 110, 243, 0.18); border-color: rgba(167, 145, 248, 0.4); color: #dcd2ff; }
+    .league-harness-codex { background: rgba(126, 179, 116, 0.16); border-color: rgba(145, 198, 134, 0.36); color: #d5e7b5; }
+    .league-harness-copilot { background: rgba(88, 166, 255, 0.16); border-color: rgba(110, 180, 255, 0.36); color: #cce3ff; }
+    .league-owned-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 6px 12px;
+      border: 1px solid #6e7f68;
+      border-radius: 10px;
+      background: rgba(213, 231, 181, 0.08);
+    }
+    .league-owned-portrait { width: 42px; height: 38px; flex: none; display: grid; place-items: center; }
+    .league-owned-label { margin: 0; font-size: 13px; }
+    .league-owner-section { margin-top: 10px; }
+    .league-owner-heading { margin: 0 0 8px; text-align: center; font-size: 13px; font-weight: 600; }
+    .league-primary-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1px solid var(--sage);
+      border-radius: 10px;
+      background: var(--sage);
+      color: var(--sage-ink);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .league-primary-pill:hover:enabled { filter: brightness(1.06); }
+    .league-secondary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px 10px;
+      margin-top: 8px;
+    }
+    .subtle-btn {
+      min-height: 30px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .subtle-btn:hover:enabled {
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .url-box {
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--sage);
+      border-radius: 8px;
+      background: var(--field);
+      font-size: 11px;
+      overflow-x: auto;
+      user-select: text;
+    }
+    .pairing-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .pairing-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .league-footer {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Battle marks list */
+    .battle-mark-list { list-style: none; margin: 0; padding: 0; }
+    .battle-mark-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .battle-mark-list li + li {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .battle-mark-icon { flex: none; width: 28px; height: 33px; }
+    .battle-mark-replay { margin-top: 4px; }
+    .battle-mark-replay-btn {
+      min-height: 26px;
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--sage);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .battle-mark-replay-btn:hover:enabled { border-color: var(--sage); }
+
+    /* Diary */
+    .diary-group { padding: 8px 0; }
+    .diary-group + .diary-group { border-top: 1px solid var(--line); }
+    .diary-group h3 { margin: 0 0 4px; font-size: 12.5px; }
+    .diary-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3px 10px;
+      margin: 0;
+      font-size: 12px;
+    }
+    .diary-grid dt { color: var(--muted); }
+    .diary-grid dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .diary-stories { padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+    .diary-stories h3 { margin: 0 0 2px; font: 600 17px/1.25 Georgia, serif; }
+    .diary-story-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .diary-story-list li { padding-top: 8px; border-top: 1px solid var(--line); }
+    .diary-story-list strong { display: block; margin-bottom: 3px; color: var(--accent); font-size: 11.5px; }
+    .diary-story-list p { margin: 0; font: 13.5px/1.45 Georgia, serif; color: var(--ink); }
+    .diary-story-list:empty { display: none; }
+    .diary-celebration { margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 650; }
+    .diary-journal { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+    .diary-journal h3 { margin: 0 0 6px; font-size: 12px; font-weight: 700; }
+    .diary-journal-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.4; }
+    .diary-journal-list li { display: flex; align-items: flex-start; gap: 7px; }
+    .diary-journal-icon { flex: none; line-height: 1.3; }
+    .diary-totals { margin-top: 4px; }
+    .diary-totals > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+
+    /* Settings accordion */
+    details.settings-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 0 12px;
+    }
+    details.settings-card summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 42px;
+      cursor: pointer;
+      list-style: none;
+      font-weight: 600;
+    }
+    details.settings-card summary::-webkit-details-marker { display: none; }
+    .settings-summary-meta { font-size: 11.5px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .settings-body {
+      padding: 4px 0 12px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 10px;
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .field-row label { font-size: 12.5px; color: var(--ink); }
+    .field-row input[type="text"], .field-row select {
+      min-width: 0;
+      flex: 0 1 200px;
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--ink);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .check-row input { accent-color: var(--accent); }
+    @media (max-width: 280px) {
+      .league-entrants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    [data-keepsakes] { pointer-events: auto; }
+    [data-coat-tint="warm"] { filter: sepia(0.36) saturate(1.42) brightness(1.04); }
+    [data-coat-tint="ginger"] { filter: sepia(0.48) hue-rotate(-14deg) saturate(1.65) brightness(0.99); }
+    [data-coat-tint="cool"] { filter: sepia(0.34) hue-rotate(175deg) saturate(1.24) brightness(1.05); }
+    [data-coat-tint="midnight"] { filter: brightness(0.72) contrast(1.14) sepia(0.22) hue-rotate(192deg) saturate(1.18); }
+    [data-coat-tint="cream"] { filter: brightness(1.13) saturate(0.62) sepia(0.18); }
+    [data-coat-tint="rosy"] { filter: sepia(0.36) hue-rotate(-40deg) saturate(1.48) brightness(1.04); }
+    [data-coat-tint="lavender"] { filter: sepia(0.34) hue-rotate(232deg) saturate(1.28) brightness(1.03); }
+    [data-coat-tint="mint"] { filter: sepia(0.42) hue-rotate(102deg) saturate(0.88) brightness(1.04); }
+    .stage[data-accent="berry"] { background: radial-gradient(circle 126px at 50% 56%, rgba(239, 108, 138, 0.16) 0%, rgba(239, 108, 138, 0.06) 74%, rgba(239, 108, 138, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="gold"] { background: radial-gradient(circle 126px at 50% 56%, rgba(255, 210, 76, 0.16) 0%, rgba(255, 210, 76, 0.06) 74%, rgba(255, 210, 76, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="sky"] { background: radial-gradient(circle 126px at 50% 56%, rgba(99, 184, 255, 0.16) 0%, rgba(99, 184, 255, 0.06) 74%, rgba(99, 184, 255, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="plum"] { background: radial-gradient(circle 126px at 50% 56%, rgba(185, 136, 224, 0.16) 0%, rgba(185, 136, 224, 0.06) 74%, rgba(185, 136, 224, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="coral"] { background: radial-gradient(circle 126px at 50% 56%, rgba(255, 143, 107, 0.16) 0%, rgba(255, 143, 107, 0.06) 74%, rgba(255, 143, 107, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="teal"] { background: radial-gradient(circle 126px at 50% 56%, rgba(69, 199, 206, 0.16) 0%, rgba(69, 199, 206, 0.06) 74%, rgba(69, 199, 206, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="charcoal"] { background: radial-gradient(circle 126px at 50% 56%, rgba(138, 154, 168, 0.16) 0%, rgba(138, 154, 168, 0.06) 74%, rgba(138, 154, 168, 0.34) 79%, transparent 84%); }
+    .style-picker {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--field);
+    }
+    .style-picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .style-picker-head strong { font-size: 12.5px; }
+    .style-sync-note { font-size: 11px; color: var(--muted); }
+    .style-group { display: grid; gap: 5px; }
+    .style-group-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .style-swatch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .style-swatch-btn {
+      width: 28px;
+      height: 28px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .style-swatch-btn[aria-pressed="true"] { border-color: var(--ink); }
+    .style-swatch-btn:focus-visible, .style-aura-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .style-swatch-dot { width: 100%; height: 100%; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.25); display: block; }
+    .style-coat-default { background: linear-gradient(135deg, #f3e8d2 0%, #c8b698 100%); }
+    .style-coat-warm { background: linear-gradient(135deg, #ffe3a6 0%, #dfa145 100%); }
+    .style-coat-ginger { background: linear-gradient(135deg, #ffd1a3 0%, #d46d34 100%); }
+    .style-coat-cool { background: linear-gradient(135deg, #e1f2fc 0%, #83b4d8 100%); }
+    .style-coat-midnight { background: linear-gradient(135deg, #525e7a 0%, #242b3d 100%); }
+    .style-coat-cream { background: linear-gradient(135deg, #fffdf6 0%, #e7decb 100%); }
+    .style-coat-rosy { background: linear-gradient(135deg, #fcd8e2 0%, #de8ba4 100%); }
+    .style-coat-lavender { background: linear-gradient(135deg, #e8dcf8 0%, #a586d6 100%); }
+    .style-coat-mint { background: linear-gradient(135deg, #daf4e8 0%, #6fc29f 100%); }
+    .style-accent-forest { background: #4fae78; }
+    .style-accent-berry { background: #ef6c8a; }
+    .style-accent-gold { background: #ffd24c; }
+    .style-accent-sky { background: #63b8ff; }
+    .style-accent-plum { background: #b988e0; }
+    .style-accent-coral { background: #ff8f6b; }
+    .style-accent-teal { background: #45c7ce; }
+    .style-accent-charcoal { background: #8a9aa8; }
+    .style-aura-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+    .style-aura-btn {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11.5px;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+    .style-aura-btn[aria-pressed="true"] {
+      border-color: var(--sage);
+      background: var(--sage);
+      color: var(--sage-ink);
+      font-weight: 600;
+    }
+    .style-aura-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+  [data-keepsakes][hidden], [data-keepsakes] [hidden] { display: none !important; }
+  [data-keepsake] { appearance: none; display: grid; place-items: center; padding: 3px; width: 28px; height: 28px; min-width: 0; border: 0; border-radius: 9px; background: transparent; cursor: pointer; color: inherit; }
+  [data-keepsake] svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px #0003); }
+  [data-keepsake]:hover, [data-keepsake]:focus-visible { background: color-mix(in srgb, currentColor 13%, transparent); }
+  [data-keepsake]:focus-visible, #avatar:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  [data-keepsakes] [role=tooltip] { position: absolute; top: calc(100% + 6px); left: 0; width: min(212px, 72vw); padding: 8px 11px; font-size: 12px; font-weight: 500; line-height: 1.5; border-radius: 12px; border: 1px solid #87937c88; background: #222b20; color: #f4f9ef; box-shadow: 0 5px 16px #0002; pointer-events: none; z-index: 8; white-space: normal; }
+  [data-art-prop] { position: absolute; bottom: 8%; width: 32px; height: 32px; pointer-events: none; transform: translateX(-50%); }
+  [data-art-prop] svg { width: 100%; height: 100%; }
+  @media (prefers-color-scheme: light) {
+    [data-keepsakes] [role=tooltip] { color: #253720; background: #fffef7; }
+  }
+    #animal-tip { color: var(--muted); line-height: 1.5; margin: 0 0 10px; }
+    #suggest-name { flex: none; padding: 5px 9px; font-size: 12px; border-radius: 12px; }
+    :root[data-experimental-features="off"] [data-experimental="true"] { display: none !important; }
+    .preference-group {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      margin-top: 10px;
+      display: grid;
+      gap: 6px;
+    }
+    .preference-group h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .switch-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--field);
+      color: var(--ink);
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .switch-btn::after {
+      content: "";
+      width: 29px;
+      height: 18px;
+      flex: 0 0 29px;
+      border-radius: 20px;
+      background: radial-gradient(circle at 9px 9px, currentColor 5px, transparent 5.5px), color-mix(in srgb, currentColor 25%, transparent);
+    }
+    .switch-btn[aria-checked="true"] {
+      background: var(--sage);
+      color: var(--sage-ink);
+      border-color: var(--sage);
+    }
+    .switch-btn[aria-checked="true"]::after {
+      background: radial-gradient(circle at 20px 9px, currentColor 5px, transparent 5.5px), color-mix(in srgb, currentColor 25%, transparent);
+    }
+    .pref-textarea {
+      width: 100%;
+      resize: vertical;
+      background: var(--field);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      line-height: 1.5;
+    }
+    .instruction-box {
+      margin: 0;
+      padding: 10px 12px;
+      border-left: 2px solid var(--sage);
+      border-radius: 6px;
+      background: var(--field);
+      font-family: inherit;
+      font-size: 12px;
+      white-space: pre-wrap;
+      user-select: text;
+      overflow-wrap: anywhere;
+    }
+    .about-dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 16px;
+      margin: 0;
+      font-size: 12.5px;
+    }
+    .about-dl dt { color: var(--muted); }
+    .about-dl dd { margin: 0; font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div id="brand-badge" class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 128 128">
+          <defs><linearGradient id="hdrBg" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8b6ef3"/><stop offset="100%" stop-color="#5843be"/></linearGradient></defs>
+          <path d="M26 42 22 20l22 14c6-2 13-3 20-3s14 1 20 3l22-14-4 22c7 8 10 18 10 28 0 23-21 40-48 40S16 93 16 70c0-10 3-20 10-28Z" fill="url(#hdrBg)"/>
+          <rect x="43" y="61" width="7" height="18" rx="3.5" fill="#fff"/>
+          <rect x="55" y="52" width="7" height="36" rx="3.5" fill="#fff"/>
+          <rect x="67" y="57" width="7" height="26" rx="3.5" fill="#fff"/>
+          <rect x="79" y="64" width="7" height="12" rx="3.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="status-wrap">
+        <h1 id="status-heading" class="status-heading">Kiki is idle</h1>
+        <p id="status-sub" class="status-sub"></p>
+      </div>
+    </header>
+
+    <section id="stage" class="stage">
+      <div id="avatar-scene" class="avatar-scene" data-view="upper">
+        <div id="shelf-wrap" class="shelf-wrap">
+          <div class="shelf-row">
+            <button id="diary-notebook" class="diary-notebook" type="button" aria-label="Companion diary" title="Companion diary" aria-expanded="false">
+              <span class="notebook-cover" aria-hidden="true"></span>
+            </button>
+            <button id="battle-trophy" class="battle-trophy" type="button" aria-label="Trophies" aria-expanded="false" hidden>
+              <span id="battle-trophy-icon" aria-hidden="true"></span>
+              <span id="battle-trophy-count" class="battle-trophy-count" aria-hidden="true"></span>
+            </button>
+            <div id="shelf-keepsakes" class="shelf-keepsakes" aria-label="Bond keepsakes"></div>
+            <button id="league-royale" class="league-royale" type="button" aria-expanded="false">
+              <span class="league-royale-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 12.2 7 7.6 10 9.6 13 7.6 14.5 12.2z" fill="currentColor"/></svg>
+              </span>
+              <span id="league-royale-label">This week’s Royale</span>
+            </button>
+          </div>
+          <div id="battle-shelf" class="battle-shelf" aria-hidden="true"></div>
+        </div>
+        <div id="warmed-badge" class="warmed-badge" title="Warmed up for this week's Royale" hidden>
+          <span class="warmed-dot" aria-hidden="true"></span>
+          <span>Warmed up</span>
+        </div>
+        <button id="challenge-envelope" class="challenge-envelope" type="button" aria-label="Friendly challenge waiting" aria-expanded="false" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.2" y="4.2" width="15.6" height="11.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 5.5 10 10.8 17 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="challenge-envelope-label">Challenge</span>
+          <span id="challenge-envelope-count" class="challenge-envelope-count">1</span>
+        </button>
+        <div id="avatar" class="avatar" role="button"></div>
+        <div id="stage-fx" class="stage-fx" aria-hidden="true"></div>
+        <div id="play-toast" class="play-toast" role="status" hidden></div>
+
+        <!-- Interactive Signature-Move Timing Drill Overlay -->
+        <div id="drill-overlay" class="drill-overlay" hidden>
+          <div>
+            <div id="drill-agent-ready" class="agent-ready-bar" hidden>
+              <span>✨ Agent ready!</span>
+              <button id="drill-resume-btn" class="small-btn" type="button">Resume</button>
+            </div>
+            <div class="drill-top">
+              <p id="drill-title" class="drill-title">Timing Drill</p>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="drill-meta" class="drill-meta">Round 1/5 · Streak 0</span>
+                <button id="drill-close" class="small-btn" type="button">Done</button>
+              </div>
+            </div>
+          </div>
+          <div class="drill-arena">
+            <div id="drill-beat-stage" class="beat-target" hidden>
+              <div id="drill-beat-ring" class="beat-ring"></div>
+              <span id="drill-beat-center" style="font-weight:800;font-size:12px;color:#ffe699">WAIT</span>
+            </div>
+            <div id="drill-feint-stage" class="feint-card" hidden>
+              <p id="drill-feint-cue" class="feint-cue">Watch the rival…</p>
+              <p id="drill-feint-hint" class="feint-hint">Tap on real commits. Hold on feints!</p>
+            </div>
+            <div id="drill-charge-stage" style="display:grid;gap:8px;place-items:center" hidden>
+              <p id="drill-charge-prompt" class="muted" style="margin:0;color:#eef3f8;font-weight:600">Tap when the marker hits green!</p>
+              <div class="charge-bar">
+                <div id="drill-charge-zone" class="charge-zone" style="left:58%;width:22%"></div>
+                <div id="drill-charge-needle" class="charge-needle" style="left:10%"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div id="drill-feedback" class="drill-feedback"></div>
+            <div class="drill-actions">
+              <button id="drill-tap-btn" class="drill-tap-btn" type="button">STOMP!</button>
+              <button id="drill-retry-btn" class="small-btn" type="button" hidden>Again</button>
+            </div>
+          </div>
+        </div>
+        <div id="season-snow" class="season-snow" aria-hidden="true" hidden>
+          <i style="--x:8%;--y:15%;--s:4px;--d:13s;--delay:-2s"></i>
+          <i style="--x:24%;--y:42%;--s:3px;--d:16s;--delay:-7s"></i>
+          <i style="--x:41%;--y:22%;--s:5px;--d:12s;--delay:-4s"></i>
+          <i style="--x:63%;--y:58%;--s:4px;--d:15s;--delay:-9s"></i>
+          <i style="--x:79%;--y:31%;--s:3px;--d:14s;--delay:-1s"></i>
+          <i style="--x:91%;--y:70%;--s:5px;--d:17s;--delay:-6s"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wait-aware Play & Train strip -->
+    <div id="play-strip-wrap" class="play-strip-wrap">
+      <div id="wait-hint" class="wait-hint" hidden>
+        <span id="wait-hint-text">Agent is busy — warm up while you wait?</span>
+        <button id="wait-hint-drill" class="small-btn" type="button">Quick drill</button>
+      </div>
+      <div id="play-strip" class="play-strip">
+        <button id="toy-bag" class="play-pill" type="button" title="Drop a hanging sparring bag to punch">🥊 Bag</button>
+        <button id="toy-lift" class="play-pill" type="button" title="Pump tiny dumbbell reps">🏋️ Lift</button>
+        <button id="toy-jam" class="play-pill" type="button" title="Lo-fi music groove break">🎵 Jam</button>
+        <button id="toy-snack" class="play-pill" type="button" title="Give your companion a snackbar to unwrap and eat">🍫 Snack</button>
+      </div>
+      <div class="play-strip">
+        <button id="open-drill" class="play-pill play-pill-accent" type="button" title="Practice signature move timing">⚡ Drill</button>
+        <button id="open-spar" class="play-pill" type="button" title="Run a 15-second 1v1 Quick Spar">⚔️ Spar</button>
+        <button id="open-train" class="play-pill" type="button" title="Choose move variation & coaching cue">🎯 Train</button>
+      </div>
+    </div>
+
+    <!-- 15-Second Quick Spar drawer -->
+    <section id="spar-drawer" class="drawer" aria-label="15-second Quick Spar" hidden>
+      <div class="drawer-head">
+        <h2>15s Quick Spar</h2>
+        <div class="drawer-head-actions">
+          <button id="spar-again" class="small-btn" type="button">Spar again</button>
+          <button id="spar-close" class="small-btn" type="button">Close</button>
+        </div>
+      </div>
+      <div id="spar-agent-ready" class="agent-ready-bar" hidden>
+        <span>✨ Agent ready!</span>
+        <button id="spar-resume-btn" class="small-btn" type="button">Resume</button>
+      </div>
+      <div class="spar-canvas-wrap">
+        <canvas id="spar-canvas" class="spar-canvas" width="960" height="540" role="img" aria-label="Illustrated Quick Spar arena"></canvas>
+      </div>
+      <div class="spar-caption-row">
+        <span id="spar-caption">Pick a rival and test your move!</span>
+        <span id="spar-time" class="muted">0:00 / 0:15</span>
+      </div>
+      <p id="spar-practice" class="spar-practice" hidden></p>
+      <div class="spar-controls">
+        <select id="spar-rival" aria-label="Sparring rival">
+          <option value="">Local practice rival</option>
+        </select>
+        <button id="spar-challenge-btn" class="play-pill play-pill-accent" type="button" hidden>⚔️ Challenge</button>
+        <button id="spar-open-train" class="small-btn" type="button">Training choices</button>
+      </div>
+      <div id="spar-tip-card" class="spar-tip-card" hidden>
+        <div class="spar-tip-head">
+          <strong id="spar-tip-headline"></strong>
+          <button id="spar-tip-apply" class="small-btn" type="button" hidden>Use tip</button>
+        </div>
+        <p id="spar-tip-advice" class="spar-tip-advice"></p>
+      </div>
+      <p id="spar-mode" class="status-line"></p>
+      <p id="spar-challenge-status" class="status-line" role="status"></p>
+    </section>
+
+    <!-- Train & Equip drawer -->
+    <section id="train-drawer" class="drawer" aria-label="Train and coach companion" hidden>
+      <div class="drawer-head">
+        <h2 id="train-title">Train companion</h2>
+        <button id="train-close" class="small-btn" type="button">Close</button>
+      </div>
+      <p id="train-warmed-line" class="status-line"></p>
+      <div class="diary-group">
+        <h3 id="train-move-heading">Signature move variation</h3>
+        <div id="train-variations" class="choice-list"></div>
+      </div>
+      <div class="diary-group">
+        <h3>Coaching cue</h3>
+        <div id="train-cues" class="choice-list"></div>
+      </div>
+      <button id="train-equip-btn" class="league-primary-pill" type="button">Equip for next Royale</button>
+      <p id="train-status" class="status-line" style="text-align:center" role="status"></p>
+      <div class="diary-group">
+        <h3>Rival scouting notes</h3>
+        <ul id="train-notes" class="scouting-list"></ul>
+        <p id="train-no-notes" class="muted" style="margin:4px 0 0">Complete a timing drill or spar to log rival scouting notes.</p>
+      </div>
+    </section>
+
+    <!-- Unified 3-tab Companion League drawer -->
+    <section id="league-drawer" class="drawer" aria-label="Companion League" hidden>
+      <div class="drawer-head">
+        <h2 id="league-drawer-title">Companion League</h2>
+        <div class="drawer-head-actions">
+          <button id="league-refresh" class="small-btn" type="button">Refresh</button>
+          <button id="league-close" class="small-btn" type="button">Close</button>
+        </div>
+      </div>
+      <div class="league-tabs" role="tablist" aria-label="League sections">
+        <button id="league-tab-royale" class="league-tab" type="button" role="tab" aria-selected="true">👑 Weekly Royale</button>
+        <button id="league-tab-challenges" class="league-tab" type="button" role="tab" aria-selected="false">
+          <span>⚔️ Challenges</span>
+          <span id="league-tab-ch-badge" class="league-tab-badge" hidden></span>
+        </button>
+        <button id="league-tab-myleague" class="league-tab" type="button" role="tab" aria-selected="false">🏆 My League</button>
+      </div>
+
+      <div id="league-pane-royale" role="tabpanel">
+        <p id="league-status" class="status-line" role="status"></p>
+        <div id="league-event-body" hidden>
+          <div id="league-result-card" class="league-result-card" hidden>
+            <p id="league-result-title" class="league-result-title">🏆 Tonight’s Battle Royale is ready!</p>
+            <div class="league-result-actions">
+              <button id="league-result-watch" class="league-primary-pill" type="button">▶ Watch replay ↗</button>
+              <button id="league-result-reveal" class="subtle-btn" type="button" aria-expanded="false">Reveal podium</button>
+            </div>
+            <div id="league-result-spoilers" hidden>
+              <p id="league-result-own" class="league-result-own" hidden></p>
+              <ul id="league-result-podium" class="league-podium-list"></ul>
+            </div>
+          </div>
+          <p id="league-event-title" class="muted" style="margin:0 0 2px"></p>
+          <p id="league-count" class="league-count"></p>
+          <div class="league-schedule">
+            <p id="league-starts"></p>
+            <p id="league-cutoff"></p>
+            <div class="league-countdown-row">
+              <p id="league-countdown" class="league-countdown-box" hidden></p>
+              <button id="league-countdown-open" class="small-btn" type="button" hidden>Watch on web ↗</button>
+            </div>
+          </div>
+          <p id="league-empty" class="muted" hidden>No companions have entered yet.</p>
+          <ul id="league-entrants" class="league-entrants"></ul>
+          <div id="league-owned-card" class="league-owned-card" hidden>
+            <div id="league-owned-portrait" class="league-owned-portrait" aria-hidden="true"></div>
+            <p class="league-owned-label"><strong id="league-owned-name"></strong> · Your companion</p>
+          </div>
+        </div>
+        <div id="league-pairing-box" class="pairing-box" hidden>
+          <p id="league-pairing-note" class="muted" style="margin:0 0 6px"></p>
+          <p id="league-pairing-status" class="status-line" role="status"></p>
+          <pre id="league-pairing-url" class="url-box" tabindex="0"></pre>
+          <div class="pairing-actions">
+            <button id="league-pairing-open" class="small-btn" type="button">Open in browser</button>
+            <button id="league-pairing-copy" class="small-btn" type="button">Copy link</button>
+            <button id="league-pairing-check" class="small-btn" type="button">Check now</button>
+            <button id="league-pairing-cancel" class="subtle-btn" type="button">Cancel</button>
+          </div>
+        </div>
+        <div id="league-owner-section" class="league-owner-section" hidden>
+          <p id="league-owner-heading" class="league-owner-heading" hidden></p>
+          <p id="league-owner-copy" class="muted" style="text-align:center;margin:0 0 8px" hidden></p>
+          <button id="league-register" class="league-primary-pill" type="button" hidden>Register companion</button>
+          <button id="league-enter" class="league-primary-pill" type="button" hidden>Enter companion</button>
+          <button id="league-share" class="league-primary-pill" type="button" hidden>Share lineup</button>
+          <p id="league-action-status" class="status-line" style="text-align:center" role="status"></p>
+          <pre id="league-share-url" class="url-box" tabindex="0" hidden></pre>
+          <div id="league-secondary-actions" class="league-secondary-actions" hidden>
+            <button id="league-open-challenges" class="subtle-btn" type="button" hidden>Challenges</button>
+            <button id="league-open-profile" class="subtle-btn" type="button" hidden>View league profile</button>
+            <button id="league-sync-marks" class="subtle-btn" type="button" hidden>Sync trophies</button>
+            <button id="league-share-secondary" class="subtle-btn" type="button" hidden>Share lineup</button>
+            <button id="league-open-public" class="subtle-btn" type="button" hidden>View public lineup</button>
+            <button id="league-unlink" class="subtle-btn" type="button" hidden>Unlink</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="league-pane-challenges" role="tabpanel" hidden>
+        <p id="challenges-status" class="status-line" role="status"></p>
+        <div id="challenges-open-card" class="open-toggle-card" data-open="false" hidden>
+          <div class="open-toggle-info">
+            <div class="open-toggle-title">
+              <span id="challenges-open-dot" class="open-toggle-dot" data-open="false" aria-hidden="true"></span>
+              <span id="challenges-open-label">Open to challenges · OFF</span>
+            </div>
+            <p id="challenges-open-note" class="open-toggle-sub">Allow other coaches across Codex, Antigravity &amp; Copilot to challenge your companion.</p>
+          </div>
+          <button id="challenges-open-toggle" class="small-btn" type="button">Turn ON</button>
+        </div>
+        <div id="challenges-incoming-group" class="diary-group">
+          <h3>Incoming</h3>
+          <ul id="challenges-incoming" class="challenge-list"></ul>
+          <p id="challenges-no-incoming" class="muted" style="margin:4px 0 0">No incoming challenges waiting.</p>
+        </div>
+        <div id="challenges-opponents-group" class="diary-group" hidden>
+          <h3 id="challenges-opponents-head">Available opponents</h3>
+          <ul id="challenges-opponents" class="challenge-list"></ul>
+          <p id="challenges-no-opponents" class="muted" style="margin:4px 0 0" hidden>No companions are open to challenges right now.</p>
+        </div>
+        <div class="diary-group">
+          <h3 id="challenges-outgoing-head">Outgoing (0/3)</h3>
+          <ul id="challenges-outgoing" class="challenge-list"></ul>
+          <p id="challenges-no-outgoing" class="muted" style="margin:4px 0 0">No pending outgoing challenges.</p>
+        </div>
+        <div id="challenges-recent-group" class="diary-group" hidden>
+          <h3>Rivalries &amp; results</h3>
+          <ul id="challenges-recent" class="challenge-list"></ul>
+        </div>
+        <div class="league-secondary-actions">
+          <button id="challenges-open-site" class="subtle-btn" type="button">Open Challenges on League</button>
+        </div>
+      </div>
+
+      <div id="league-pane-myleague" role="tabpanel" hidden>
+        <div id="myleague-life-group" class="diary-group">
+          <h3>Companion Life</h3>
+          <p id="myleague-life-summary" class="muted" style="margin:4px 0 6px">Play mini-games, collect keepsakes, and unlock diary memories on Companion League.</p>
+          <button id="myleague-open-life" class="subtle-btn" type="button">Open Companion Life ↗</button>
+        </div>
+        <div class="diary-group">
+          <h3>Rivalries</h3>
+          <ul id="myleague-rivalries" class="challenge-list"></ul>
+          <p id="myleague-no-rivalries" class="muted" style="margin:4px 0 0">No rival match history yet. Challenge an opponent to start a rivalry!</p>
+        </div>
+        <div class="diary-group">
+          <h3>Trophies &amp; battle marks</h3>
+          <ul id="myleague-marks" class="battle-mark-list"></ul>
+          <p id="myleague-no-marks" class="muted" style="margin:4px 0 0">No trophies or medals synced yet.</p>
+        </div>
+        <div class="league-secondary-actions">
+          <button id="myleague-sync-btn" class="subtle-btn" type="button">Sync trophies</button>
+          <button id="myleague-open-profile" class="subtle-btn" type="button" hidden>View league profile</button>
+          <button id="myleague-open-site" class="subtle-btn" type="button">Open Companion League ↗</button>
+        </div>
+      </div>
+
+      <p class="league-footer">Optional. Public lineup fields only; your coding diary and chat stay on this computer.</p>
+    </section>
+
+    <!-- Battle marks drawer -->
+    <section id="marks-drawer" class="drawer" aria-label="Battle marks" hidden>
+      <div class="drawer-head">
+        <h2 id="marks-title">Battle marks</h2>
+        <button id="marks-close" class="small-btn" type="button">Close</button>
+      </div>
+      <ul id="marks-list" class="battle-mark-list"></ul>
+      <p id="marks-empty" class="muted" hidden>No battle marks recorded yet.</p>
+      <p class="muted" style="margin:8px 0 0">Recorded in matches and kept on this computer. Marks are only for show.</p>
+    </section>
+
+    <!-- Diary drawer -->
+    <section id="diary-drawer" class="drawer" aria-label="Companion diary" hidden>
+      <div class="drawer-head">
+        <h2>Companion diary</h2>
+        <button id="diary-close" class="small-btn" type="button">Close</button>
+      </div>
+      <section class="diary-stories" aria-labelledby="diary-story-title">
+        <h3 id="diary-story-title">Storybook</h3>
+        <p class="muted" style="margin:2px 0 0;font-size:11.5px">Fictional stories from your companion’s world. Previously recorded local Antigravity work counts toward new chapters, across chats.</p>
+        <p id="diary-celebration" class="diary-celebration" role="status" hidden></p>
+        <ol id="diary-stories" class="diary-story-list"></ol>
+        <p id="diary-next-story" class="muted" style="margin:6px 0 0;font-size:11.5px"></p>
+      </section>
+      <section class="diary-journal" id="diary-journal-section" aria-labelledby="diary-journal-title">
+        <h3 id="diary-journal-title">What we did · Local only</h3>
+        <ul id="diary-journal" class="diary-journal-list"></ul>
+      </section>
+      <details class="diary-totals">
+        <summary>Local activity totals</summary>
+        <div class="diary-group">
+          <h3>Today</h3>
+          <dl class="diary-grid">
+            <dt>Coding training</dt><dd id="diary-today-training">0/20</dd>
+            <dt>Play bonus</dt><dd id="diary-today-play">0/5</dd>
+            <dt>Bond</dt><dd id="diary-bond">Lv.1 · 0</dd>
+            <dt>Chats</dt><dd id="diary-today-chats">0</dd>
+            <dt>Requests</dt><dd id="diary-today-requests">0</dd>
+            <dt>Time together</dt><dd id="diary-today-time">0m</dd>
+          </dl>
+        </div>
+        <div class="diary-group">
+          <h3>This week</h3>
+          <dl class="diary-grid">
+            <dt>Training</dt><dd id="diary-week-training">0</dd>
+            <dt>Chats</dt><dd id="diary-week-chats">0</dd>
+            <dt>Requests</dt><dd id="diary-week-requests">0</dd>
+            <dt>Time together</dt><dd id="diary-week-time">0m</dd>
+          </dl>
+        </div>
+        <div class="diary-group">
+          <h3>All time</h3>
+          <dl class="diary-grid">
+            <dt>Days together</dt><dd id="diary-all-days">0</dd>
+            <dt>Training points</dt><dd id="diary-all-training">0</dd>
+            <dt>Time together</dt><dd id="diary-all-time">0m</dd>
+          </dl>
+        </div>
+        <div class="diary-group">
+          <h3>Models (private)</h3>
+          <dl id="diary-models" class="diary-grid"></dl>
+          <p id="diary-no-models" class="muted" style="margin:4px 0 0">No model usage recorded yet.</p>
+        </div>
+        <p class="muted" style="margin:8px 0 0">Kept only on this computer. Coding training counts finished tool-using requests (up to 20/day); Play &amp; Drills add a separate Play Bonus (up to 5/day).</p>
+      </details>
+    </section>
+
+    <!-- Avatar settings -->
+    <details id="avatar-settings" class="settings-card">
+      <summary>
+        <span id="settings-summary-title">Avatar · Kiki</span>
+        <span id="settings-summary-meta" class="settings-summary-meta">Cat · Upper body · Illustrated</span>
+      </summary>
+      <div class="settings-body">
+        <label class="check-row"><input id="opt-show-avatar" type="checkbox" checked> Show avatar</label>
+        <div class="field-row">
+          <label for="opt-name">Name your companion</label>
+          <input id="opt-name" type="text" maxlength="40" value="Kiki">
+        </div>
+        <div class="field-row">
+          <label for="opt-avatar">Avatar</label>
+          <select id="opt-avatar">
+            <option value="cat">Cat</option>
+            <option value="owl">Owl</option>
+            <option value="bear">Bear</option>
+            <option value="rabbit">Rabbit</option>
+            <option value="tiger">Tiger</option>
+            <option value="mouse">Mouse</option>
+            <option value="octopus">Octopus</option>
+            <option value="dog">Dog</option>
+            <option value="lion">Lion</option>
+            <option value="penguin">Penguin</option>
+            <option value="panda">Panda</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <p id="animal-tip"></p>
+          <button type="button" id="suggest-name"></button>
+        </div>
+        <div class="field-row" data-experimental="true">
+          <label for="opt-look">Look</label>
+          <select id="opt-look">
+            <option value="illustrated">Illustrated</option>
+            <option value="classic">Classic</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="opt-view">View</label>
+          <select id="opt-view">
+            <option value="upper">Upper body</option>
+            <option value="head">Head &amp; shoulders</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="opt-season">Holiday look</label>
+          <select id="opt-season">
+            <option value="auto">Auto (calendar)</option>
+            <option value="off">Off</option>
+            <option value="christmas">Christmas</option>
+            <option value="st-nicholas">St. Nicholas</option>
+            <option value="lucia">Lucia</option>
+            <option value="new-year">New Year</option>
+            <option value="valentine">Valentine</option>
+            <option value="easter">Easter</option>
+            <option value="midsummer">Midsummer</option>
+            <option value="halloween">Halloween</option>
+          </select>
+        </div>
+        <div id="style-picker" class="style-picker" role="group" aria-labelledby="style-picker-title">
+          <div class="style-picker-head">
+            <strong id="style-picker-title">Style · Color, Ring &amp; Aura</strong>
+            <span id="style-sync-note" class="style-sync-note" role="status"></span>
+          </div>
+          <div class="style-group">
+            <span class="style-group-label">Animal color</span>
+            <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Animal color"></div>
+          </div>
+          <div class="style-group">
+            <span class="style-group-label">Ring &amp; glow</span>
+            <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Ring and glow color"></div>
+          </div>
+          <div class="style-group">
+            <span class="style-group-label">Aura</span>
+            <div id="style-aura-grid" class="style-aura-grid" role="group" aria-label="Floating aura"></div>
+          </div>
+        </div>
+        <label class="check-row"><input id="opt-show-marks" type="checkbox" checked> Show battle marks</label>
+        <label class="check-row"><input id="opt-keep-diary" type="checkbox" checked> Keep a diary</label>
+        <div id="opt-preview-move-row" class="field-row" hidden>
+          <label for="opt-preview-move">Animation</label>
+          <select id="opt-preview-move" aria-describedby="opt-preview-status"></select>
+        </div>
+        <div id="opt-preview-row" class="field-row" hidden>
+          <label>Signature move</label>
+          <button id="opt-preview-btn" class="small-btn" type="button" aria-describedby="opt-preview-status">Preview animation</button>
+        </div>
+        <p id="opt-preview-status" role="status" hidden></p>
+      </div>
+    </details>
+
+    <!-- Your preferences -->
+    <details id="preferences-settings" class="settings-card">
+      <summary>
+        <span>Your preferences</span>
+        <span id="pref-summary-meta" class="settings-summary-meta"></span>
+      </summary>
+      <div class="settings-body">
+        <div class="field-row">
+          <label for="pref-user-name">What should I call you?</label>
+          <input id="pref-user-name" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="muted" style="margin:0">Your name is optional. Use up to 40 characters.</p>
+        <div><button id="pref-save-name" class="small-btn" type="button" disabled>Save your name</button></div>
+        <p id="pref-name-status" class="muted" role="status" style="margin:0"></p>
+        <div class="preference-group">
+          <h3 id="pref-reply-heading">How Kiki replies</h3>
+          <button id="pref-reply-toggle" class="switch-btn" type="button" role="switch" aria-checked="false">Thoughtful replies</button>
+          <p class="muted" style="margin:0">Add your own reply guidance to the instruction.</p>
+          <div id="pref-reply-editor" class="field-row" hidden>
+            <label for="pref-reply-text">Instruction wording</label>
+            <textarea id="pref-reply-text" class="pref-textarea" rows="5" maxlength="1000"></textarea>
+          </div>
+          <div><button id="pref-save-reply" class="small-btn" type="button" disabled>Save reply preference</button></div>
+          <p id="pref-reply-status" class="muted" role="status" style="margin:0"></p>
+        </div>
+        <div id="pref-instruction-group" class="preference-group" hidden>
+          <h3>Instruction to send in this chat</h3>
+          <pre id="pref-instruction" class="instruction-box" tabindex="0"></pre>
+          <p class="muted" style="margin:0">Paste and send it once to guide future replies in this chat.</p>
+          <div><button id="pref-copy-instruction" class="small-btn" type="button">Copy instruction for this chat</button></div>
+          <p id="pref-copy-status" class="muted" role="status" style="margin:0"></p>
+        </div>
+      </div>
+    </details>
+
+    <!-- About Companion -->
+    <details id="about-settings" class="settings-card">
+      <summary>
+        <span>About Companion</span>
+      </summary>
+      <div class="settings-body">
+        <dl class="about-dl">
+          <dt>Running version</dt><dd id="about-running">Unknown</dd>
+          <dt>Installed version</dt><dd id="about-installed">Unknown</dd>
+        </dl>
+        <p id="about-status" class="muted" role="status" style="margin:0"></p>
+        <div><button id="about-check" class="small-btn" type="button">Check versions</button></div>
+      </div>
+    </details>
+  </main>
+  <script>/* __PANEL_SCRIPT__ */</script>
+</body>
+</html>

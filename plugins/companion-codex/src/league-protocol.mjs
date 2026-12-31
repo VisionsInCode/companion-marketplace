@@ -607,6 +607,7 @@ export function createLeagueProtocol({
       lineup,
       settledMatch,
       publicEventUrl,
+      siteOrigin: client.apiOrigin,
       link: sanitizeLeagueLink(effectiveLink, { authExpired, publicEventUrl, profileUrl }),
       owner: owner ? {
         eventId: owner.eventId,
