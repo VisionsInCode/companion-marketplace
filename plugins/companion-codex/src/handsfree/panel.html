@@ -61,13 +61,13 @@
     [data-coat-tint="rosy"] { filter: sepia(0.36) hue-rotate(-40deg) saturate(1.48) brightness(1.04); }
     [data-coat-tint="lavender"] { filter: sepia(0.34) hue-rotate(232deg) saturate(1.28) brightness(1.03); }
     [data-coat-tint="mint"] { filter: sepia(0.42) hue-rotate(102deg) saturate(0.88) brightness(1.04); }
-    .stage[data-accent="berry"] { box-shadow: inset 0 0 0 2px rgba(239, 108, 138, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(239, 108, 138, 0.14), transparent 72%); }
-    .stage[data-accent="gold"] { box-shadow: inset 0 0 0 2px rgba(255, 210, 76, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 210, 76, 0.14), transparent 72%); }
-    .stage[data-accent="sky"] { box-shadow: inset 0 0 0 2px rgba(99, 184, 255, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(99, 184, 255, 0.14), transparent 72%); }
-    .stage[data-accent="plum"] { box-shadow: inset 0 0 0 2px rgba(185, 136, 224, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(185, 136, 224, 0.14), transparent 72%); }
-    .stage[data-accent="coral"] { box-shadow: inset 0 0 0 2px rgba(255, 143, 107, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(255, 143, 107, 0.14), transparent 72%); }
-    .stage[data-accent="teal"] { box-shadow: inset 0 0 0 2px rgba(69, 199, 206, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(69, 199, 206, 0.14), transparent 72%); }
-    .stage[data-accent="charcoal"] { box-shadow: inset 0 0 0 2px rgba(138, 154, 168, 0.52); background: radial-gradient(ellipse at 50% 62%, rgba(138, 154, 168, 0.14), transparent 72%); }
+    .stage[data-accent="berry"] { background: radial-gradient(circle 126px at 50% 56%, rgba(239, 108, 138, 0.16) 0%, rgba(239, 108, 138, 0.06) 74%, rgba(239, 108, 138, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="gold"] { background: radial-gradient(circle 126px at 50% 56%, rgba(255, 210, 76, 0.16) 0%, rgba(255, 210, 76, 0.06) 74%, rgba(255, 210, 76, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="sky"] { background: radial-gradient(circle 126px at 50% 56%, rgba(99, 184, 255, 0.16) 0%, rgba(99, 184, 255, 0.06) 74%, rgba(99, 184, 255, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="plum"] { background: radial-gradient(circle 126px at 50% 56%, rgba(185, 136, 224, 0.16) 0%, rgba(185, 136, 224, 0.06) 74%, rgba(185, 136, 224, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="coral"] { background: radial-gradient(circle 126px at 50% 56%, rgba(255, 143, 107, 0.16) 0%, rgba(255, 143, 107, 0.06) 74%, rgba(255, 143, 107, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="teal"] { background: radial-gradient(circle 126px at 50% 56%, rgba(69, 199, 206, 0.16) 0%, rgba(69, 199, 206, 0.06) 74%, rgba(69, 199, 206, 0.34) 79%, transparent 84%); }
+    .stage[data-accent="charcoal"] { background: radial-gradient(circle 126px at 50% 56%, rgba(138, 154, 168, 0.16) 0%, rgba(138, 154, 168, 0.06) 74%, rgba(138, 154, 168, 0.34) 79%, transparent 84%); }
     .style-picker { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); margin-top: 8px; }
     .style-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .style-picker-head strong { font-size: 13px; }
@@ -995,16 +995,16 @@
         <p id="season-help" class="field-help">Automatic follows this computer's date: Christmas and snow 1–26 December, with St Nicholas headwear on 6 December and Lucia on 13 December; New Year 31 December–1 January; Valentine 14 February; Western Easter Friday–Monday; Midsummer weekend; Halloween 24 October–1 November. Manual Christmas, St Nicholas and Lucia include snow.</p>
         <div id="style-picker" class="style-picker" role="group" aria-labelledby="style-picker-title">
           <div class="style-picker-head">
-            <strong id="style-picker-title">Style · Coat, Color &amp; Aura</strong>
+            <strong id="style-picker-title">Style · Color, Ring &amp; Aura</strong>
             <span id="style-sync-note" class="style-sync-note" role="status"></span>
           </div>
           <div class="style-group">
-            <span class="style-group-label">Coat</span>
-            <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Coat color"></div>
+            <span class="style-group-label">Animal color</span>
+            <div id="style-coat-grid" class="style-swatch-row" role="group" aria-label="Animal color"></div>
           </div>
           <div class="style-group">
-            <span class="style-group-label">Signature color</span>
-            <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Signature color"></div>
+            <span class="style-group-label">Ring &amp; glow</span>
+            <div id="style-accent-grid" class="style-swatch-row" role="group" aria-label="Ring and glow color"></div>
           </div>
           <div class="style-group">
             <span class="style-group-label">Aura</span>
@@ -4022,14 +4022,27 @@
           const parsed = result?.isError ? null : parseLeagueLineupPayload(result?._meta?.league);
           leagueData = parsed ?? { status: 'unavailable', lineup: null, publicEventUrl: null, link: { linked: false, companionId: null, name: null, coachName: null, authExpired: false, publicEventUrl: null, profileUrl: null }, owner: null, ownerUnavailable: false, linkError: false, pendingPairing: null, marksSync: null };
           if (leagueData.marksSync?.updated) void refreshBattleMarks();
-          const remoteWardrobe = leagueData.remoteSettings?.wardrobe;
-          if (remoteWardrobe && !settingsPending && !leagueActionPending) {
-            const rw = normalizeWardrobe(remoteWardrobe);
-            const rwKey = `${rw.coat}|${rw.accent}|${rw.aura}`;
-            if (rwKey !== lastAutoSyncedWardrobeKey && !wardrobeEquals(rw, appearance.wardrobe)) {
-              lastAutoSyncedWardrobeKey = rwKey;
+          const remoteSettings = leagueData.remoteSettings;
+          if (remoteSettings && !settingsPending && !leagueActionPending) {
+            const rw = normalizeWardrobe(remoteSettings.wardrobe);
+            const rKey = `${remoteSettings.name || ''}|${remoteSettings.animal || ''}|${rw.coat}|${rw.accent}|${rw.aura}`;
+            const needsName = Boolean(remoteSettings.name && remoteSettings.name !== names.companionName);
+            const needsAnimal = Boolean(remoteSettings.animal && Object.hasOwn(animalLabels, remoteSettings.animal) && remoteSettings.animal !== appearance.avatarId);
+            const needsWardrobe = Boolean(remoteSettings.wardrobe && !wardrobeEquals(rw, appearance.wardrobe));
+            if (rKey !== lastAutoSyncedWardrobeKey && (needsName || needsAnimal || needsWardrobe)) {
+              lastAutoSyncedWardrobeKey = rKey;
               styleSyncNote = 'Synced from Companion League';
-              void selectAppearance({ wardrobe: rw });
+              if (needsName) {
+                void control('select-names', { ...ids(), ...names, companionName: remoteSettings.name })
+                  .then(res => { if (res?.profile) { profile = res.profile; profileRevision++; readNames({ names: res.profile.names }); renderControls(); } })
+                  .catch(() => {});
+              }
+              if (needsAnimal || needsWardrobe) {
+                void selectAppearance({
+                  ...(needsAnimal ? { avatarId: remoteSettings.animal } : {}),
+                  ...(needsWardrobe ? { wardrobe: rw } : {}),
+                });
+              }
             }
           }
           if (leagueData.pendingPairing) {

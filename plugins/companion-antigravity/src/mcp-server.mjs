@@ -11,7 +11,7 @@ import { wardrobeEquals } from './wardrobe-style.mjs';
 
 export const PANEL_URI = 'ui://companion/panel.html';
 export const PANEL_MIME = 'text/html;profile=mcp-app';
-export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.97' };
+export const SERVER_INFO = { name: 'companion-antigravity', version: '0.2.98' };
 const SUPPORTED_PROTOCOL_VERSION = '2025-11-25';
 
 const APP_ONLY = { ui: { visibility: ['app'] } };
@@ -569,13 +569,14 @@ export function createCompanionServer({
               return ok(toolOk('Style sync unavailable.', { synced: false, remoteSettings: null, ...state }));
             }
             const current = await loadProfile(dataDir);
-            let updated = false;
-            if (!wardrobeEquals(current.wardrobe, remoteSettings.wardrobe)) {
-              await updateProfile(dataDir, { wardrobe: remoteSettings.wardrobe });
-              updated = true;
-            }
+            const patch = {};
+            if (remoteSettings.name && remoteSettings.name !== current.companionName) patch.companionName = remoteSettings.name;
+            if (remoteSettings.animal && remoteSettings.animal !== current.avatarId) patch.avatarId = remoteSettings.animal;
+            if (!wardrobeEquals(current.wardrobe, remoteSettings.wardrobe)) patch.wardrobe = remoteSettings.wardrobe;
+            const updated = Object.keys(patch).length > 0;
+            if (updated) await updateProfile(dataDir, patch);
             const state = await buildState();
-            return ok(toolOk('Companion style synced.', { synced: true, updated, remoteSettings, ...state }));
+            return ok(toolOk('Companion settings synced.', { synced: true, updated, remoteSettings, ...state }));
           }
           case 'check_versions': {
             const versions = await readVersionInfo();
@@ -588,11 +589,13 @@ export function createCompanionServer({
           case 'lineup': {
             const eventId = typeof args.eventId === 'string' && args.eventId.trim() ? args.eventId.trim() : 'current';
             const snap = await league.snapshot(eventId, { syncMarks: true });
-            if (snap.remoteSettings?.wardrobe) {
+            if (snap.remoteSettings) {
               const current = await loadProfile(dataDir);
-              if (!wardrobeEquals(current.wardrobe, snap.remoteSettings.wardrobe)) {
-                await updateProfile(dataDir, { wardrobe: snap.remoteSettings.wardrobe });
-              }
+              const patch = {};
+              if (snap.remoteSettings.name && snap.remoteSettings.name !== current.companionName) patch.companionName = snap.remoteSettings.name;
+              if (snap.remoteSettings.animal && snap.remoteSettings.animal !== current.avatarId) patch.avatarId = snap.remoteSettings.animal;
+              if (snap.remoteSettings.wardrobe && !wardrobeEquals(current.wardrobe, snap.remoteSettings.wardrobe)) patch.wardrobe = snap.remoteSettings.wardrobe;
+              if (Object.keys(patch).length > 0) await updateProfile(dataDir, patch);
             }
             return ok(toolOk('Companion League lineup.', snap));
           }
